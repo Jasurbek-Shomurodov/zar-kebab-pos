@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { barPath, labelStride, niceStep, niceTicks, smoothPath, tooltipLeft } from '../src/lib/chartScale.js'
+import { readPageSource } from './helpers/sourceGuard.js'
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
@@ -46,7 +47,7 @@ test('x labels thin out and the hover card stays inside the chart', () => {
 })
 
 test('every bar chart takes its look from the shared chart kit', () => {
-  const analysis = read('src/pages/AccountingAnalysis.jsx')
+  const analysis = readPageSource('src/pages/AccountingAnalysis.jsx')
   for (const name of ['DailySpendingChart', 'DailyIncomeChart', 'TrendChart']) {
     const start = analysis.indexOf(`function ${name}(`)
     const body = analysis.slice(start, analysis.indexOf('\nfunction ', start + 10))

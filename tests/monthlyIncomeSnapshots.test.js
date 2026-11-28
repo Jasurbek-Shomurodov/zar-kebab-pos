@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readPageSource } from './helpers/sourceGuard.js'
 import fs from 'node:fs'
 
 import {
@@ -19,7 +20,7 @@ const completedDayMigration = fs.readFileSync(
 )
 const loader = fs.readFileSync(new URL('../src/lib/monthlyIncome.js', import.meta.url), 'utf8')
 const dashboard = fs.readFileSync(new URL('../src/pages/AdminDashboard.jsx', import.meta.url), 'utf8')
-const analysis = fs.readFileSync(new URL('../src/pages/AccountingAnalysis.jsx', import.meta.url), 'utf8')
+const analysis = readPageSource('src/pages/AccountingAnalysis.jsx')
 const monthlyChart = fs.readFileSync(new URL('../src/components/MonthlyIncomeChart.jsx', import.meta.url), 'utf8')
 const settings = fs.readFileSync(new URL('../src/pages/AdminSettings.jsx', import.meta.url), 'utf8')
 const db = fs.readFileSync(new URL('../src/lib/db.js', import.meta.url), 'utf8')

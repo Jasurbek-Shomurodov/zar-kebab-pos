@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildHourlyComparison, buildMonthGlance, buildPeriodHighlights, buildTodayGlance, buildWeekdayAverages } from '../src/lib/dashboardInsights.js'
+import { readPageSource } from './helpers/sourceGuard.js'
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const accessors = { hourOf: order => order.hour, revenueOf: order => order.amount }
@@ -117,7 +118,7 @@ test('Dashboard and Financial analysis draw their insights from the shared helpe
   assert.match(panel, /loadAccountingMonthlyBreakdown\(2\)/)
   assert.match(panel, /<BarChart\b/)
   assert.match(panel, /<Shimmer\b/)
-  const analysis = read('src/pages/AccountingAnalysis.jsx')
+  const analysis = readPageSource('src/pages/AccountingAnalysis.jsx')
   assert.match(analysis, /buildPeriodHighlights\(/)
   assert.match(analysis, /<PeriodHighlights\b/)
 })

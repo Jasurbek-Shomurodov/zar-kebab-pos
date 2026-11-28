@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { readPageSource } from './helpers/sourceGuard.js'
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
-const reports = read('src/pages/Reports.jsx')
+const reports = readPageSource('src/pages/Reports.jsx')
 const expenses = read('src/pages/Expenses.jsx')
 const dashboard = read('src/pages/AdminDashboard.jsx')
 const history = read('src/pages/AccountingHistory.jsx')

@@ -18,9 +18,10 @@ import {
   spendingGroupOfCategory,
 } from '../src/lib/accountingAnalysis.js'
 import { filterAccountingHistoryRows } from '../src/lib/accounting.js'
+import { readPageSource } from './helpers/sourceGuard.js'
 
 const migration = readFileSync(new URL('../migrations/278_payment_fees_and_cost_checks.sql', import.meta.url), 'utf8')
-const page = readFileSync(new URL('../src/pages/AccountingAnalysis.jsx', import.meta.url), 'utf8')
+const page = readPageSource('src/pages/AccountingAnalysis.jsx')
 
 test('bank fees become calculated expense rows per day and channel', () => {
   const fees = normalizePaymentFees({

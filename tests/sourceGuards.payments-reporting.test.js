@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { functionBody, readSource, root, sourceFiles } from './helpers/sourceGuard.js'
+import { functionBody, readSource, root, sourceFiles, readPageSource } from './helpers/sourceGuard.js'
 
 test('cashier waits for authenticated POS hydration before showing totals', () => {
   const appContext = readSource('src/store/AppContext.jsx')
@@ -21,7 +21,7 @@ test('cashier waits for authenticated POS hydration before showing totals', () =
 })
 
 test('delete-paid-orders editors can change completed-order payment methods individually', () => {
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const permissions = readSource('src/lib/permissions.js')
   const appContext = readSource('src/store/AppContext.jsx')
   const db = readSource('src/lib/db.js')
@@ -71,7 +71,7 @@ test('delete-paid-orders editors can change completed-order payment methods indi
 })
 
 test('completed order payment metadata uses a full-width responsive amount layout', () => {
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const metaStart = reports.indexOf('{/* Order meta */}')
   const meta = reports.slice(metaStart, reports.indexOf('{/* Items */}', metaStart))
   const badges = reports.slice(reports.indexOf('function PayBadge'), reports.indexOf('function KpiCard'))
@@ -86,7 +86,7 @@ test('completed order payment metadata uses a full-width responsive amount layou
 })
 
 test('reports use the shared Daily Bazaar range calendar', () => {
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const rangePicker = readSource('src/components/DateRangePicker.jsx')
 
   assert.match(reports, /import DateRangePicker from '\.\.\/components\/DateRangePicker'/)
@@ -98,7 +98,7 @@ test('reports use the shared Daily Bazaar range calendar', () => {
 })
 
 test('reports closeout localizes labels and date while filter controls stay aligned', () => {
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const exportCloseout = functionBody(reports, 'exportCloseout')
 
   assert.match(reports, /cash: 'Наличные'/)
@@ -196,7 +196,7 @@ test('CashierBill uses loyalty wallet controls instead of percent card discounts
 
 test('new cashier payments use cash or terminal while historical card reporting stays intact', () => {
   const cashier = readSource('src/pages/CashierBill.jsx')
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const expenses = readSource('src/lib/expenses.js')
   const payMethodsBlock = cashier.slice(cashier.indexOf('const PAY_METHODS = ['), cashier.indexOf('function payLabel'))
   const correctionStart = reports.indexOf('{canChangePaymentMethod && !getOrderPaymentBreakdown(order)')
@@ -523,7 +523,7 @@ test('AdminSettings persists the average daily employee meal and forecasts prese
   const dbHealth = readSource('src/lib/dbHealth.js')
   const monthlyEstimate = readSource('src/pages/MonthlyEstimate.jsx')
   const salaryMessages = readSource('api/telegram/_lib/salaryMessages.js')
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const accounting = readSource('src/pages/Expenses.jsx')
   const accountingHistory = readSource('src/pages/AccountingHistory.jsx')
   const expenses = readSource('src/lib/expenses.js')
@@ -735,7 +735,7 @@ test('paid order deletion is routed through feature-gated RPC and wired to cashi
   const dashboard = readSource('src/pages/AdminDashboard.jsx')
   const cashier = readSource('src/pages/CashierBill.jsx')
   const cashierTables = readSource('src/pages/CashierTables.jsx')
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
 
   assert.match(appContext, /'DELETE_ORDER'/)
   assert.match(reducer, /case 'DELETE_ORDER'/)
@@ -804,7 +804,7 @@ test('owner and admin Cashier access includes moving bills back to tables', () =
 })
 
 test('report figures roll after a reload instead of finishing behind the shimmer', () => {
-  const reports = readFileSync(new URL('../src/pages/Reports.jsx', import.meta.url), 'utf8')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const rolling = readFileSync(new URL('../src/components/RollingNumber.jsx', import.meta.url), 'utf8')
   assert.match(reports, /<RollingHold hold=\{reportsLoading\}>\s*<div hidden=\{reportsLoading/)
   assert.match(reports, /\{roll \? <RollingValue value=\{value\} \/> : value\}/)

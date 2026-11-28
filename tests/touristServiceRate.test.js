@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { getConfiguredServiceRatePct } from '../src/lib/serviceRates.js'
 import { DEFAULT_SETTINGS } from '../src/store/reducerHelpers.js'
 import { ordersReducer } from '../src/store/ordersReducer.js'
+import { readPageSource } from './helpers/sourceGuard.js'
 
 function state(overrides = {}) {
   return {
@@ -211,7 +212,7 @@ test('all operational and historical fallbacks use the price-mode service settin
   const cashier = read('src/pages/CashierBill.jsx')
   const cashierCheckout = read('src/lib/cashierCheckout.js')
   const receipt = read('src/pages/Receipt.jsx')
-  const reports = read('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const appContext = read('src/store/AppContext.jsx')
   const db = read('src/lib/db.js')
 

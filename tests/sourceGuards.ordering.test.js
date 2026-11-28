@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { functionBody, readSource, root, sourceFiles } from './helpers/sourceGuard.js'
+import { functionBody, readSource, root, sourceFiles, readPageSource } from './helpers/sourceGuard.js'
 
 test('CartPanel exposes in-flight send state from its parent', () => {
   const source = readSource('src/components/CartPanel.jsx')
@@ -418,7 +418,7 @@ test('delivery order type is wired through POS surfaces and reports', () => {
   const appContext = readSource('src/store/AppContext.jsx')
   const reducer = readSource('src/store/ordersReducer.js')
   const db = readSource('src/lib/db.js')
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const waiterTables = readSource('src/pages/WaiterTables.jsx')
   const waiterOrder = readSource('src/pages/WaiterOrder.jsx')
   const migration = readSource('migrations/045_delivery_order_type.sql')
@@ -765,7 +765,7 @@ test('cancelled kitchen items stay excluded from billing and operational totals'
 })
 
 test('completed order details do not show kitchen-cancelled items', () => {
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
 
   assert.match(reports, /isCancelledOrderItem/)
   assert.match(reports, /\(fetchedItems \|\| getOrderItems\(order\)\)\.filter\(item => !isCancelledOrderItem\(item\)\)/)

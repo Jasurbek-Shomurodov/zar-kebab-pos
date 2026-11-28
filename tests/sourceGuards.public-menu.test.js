@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { functionBody, readAdminMenuSource, readSource, root, sourceFiles } from './helpers/sourceGuard.js'
+import { functionBody, readAdminMenuSource, readSource, root, sourceFiles, readPageSource } from './helpers/sourceGuard.js'
 
 test('Catering public page is routed and has Russian SEO and contact CTAs', () => {
   const app = readSource('src/App.jsx')
@@ -248,7 +248,7 @@ test('menu item discounts use old_price for display and public deals', () => {
 test('menu costs stay private, snapshot onto sold items, and drive profit outputs', () => {
   const adminMenu = readAdminMenuSource()
   const dashboard = readSource('src/pages/AdminDashboard.jsx')
-  const accountingPage = readSource('src/pages/AccountingAnalysis.jsx')
+  const accountingPage = readPageSource('src/pages/AccountingAnalysis.jsx')
   const accountingKpi = readSource('src/components/AccountingKpi.jsx')
   const accounting = readSource('src/lib/accounting.js')
   const db = readSource('src/lib/db.js')
@@ -462,7 +462,7 @@ test('menu items support and display nutrition values', () => {
   const productCards = readSource('src/components/MenuProductCards.jsx')
   const cartPanel = readSource('src/components/CartPanel.jsx')
   const cashierBill = readSource('src/pages/CashierBill.jsx')
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const telegramMiniApp = readSource('src/pages/TelegramMiniApp.jsx')
   const nutrition = readSource('src/lib/nutrition.js')
 

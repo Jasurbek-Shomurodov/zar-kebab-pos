@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 
 import { getOrderItemCategoryId } from '../src/lib/analytics.js'
+import { readPageSource } from './helpers/sourceGuard.js'
 
 const migration = fs.readFileSync(
   new URL('../migrations/147_financial_report_history_snapshots.sql', import.meta.url),
   'utf8'
 )
-const reports = fs.readFileSync(new URL('../src/pages/Reports.jsx', import.meta.url), 'utf8')
+const reports = readPageSource('src/pages/Reports.jsx')
 const accounting = fs.readFileSync(new URL('../src/pages/Expenses.jsx', import.meta.url), 'utf8')
 const accountingHistory = fs.readFileSync(new URL('../src/pages/AccountingHistory.jsx', import.meta.url), 'utf8')
 const monthlyEstimate = fs.readFileSync(new URL('../src/pages/MonthlyEstimate.jsx', import.meta.url), 'utf8')

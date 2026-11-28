@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { functionBody, readSource, root, sourceFiles } from './helpers/sourceGuard.js'
+import { functionBody, readSource, root, sourceFiles, readPageSource } from './helpers/sourceGuard.js'
 
 test('expenses page is feature-gated, persisted, and included in owner reports net income', () => {
   const app = readSource('src/App.jsx')
   const sidebar = readSource('src/components/UnifiedSidebar.jsx')
   const permissions = readSource('src/lib/permissions.js')
   const expenses = readSource('src/pages/Expenses.jsx')
-  const analysis = readSource('src/pages/AccountingAnalysis.jsx')
+  const analysis = readPageSource('src/pages/AccountingAnalysis.jsx')
   const expenseLib = readSource('src/lib/expenses.js')
   const accountingLib = readSource('src/lib/accounting.js')
   const salaries = readSource('src/pages/Salaries.jsx')
@@ -16,7 +16,7 @@ test('expenses page is feature-gated, persisted, and included in owner reports n
   const employeeHistory = readSource('src/pages/EmployeeSalaryHistory.jsx')
   const salaryHistoryLib = readSource('src/lib/salaryHistory.js')
   const monthlyEstimate = readSource('src/pages/MonthlyEstimate.jsx')
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const migration = readSource('migrations/048_expenses.sql')
   const salaryMigration = readSource('migrations/054_employee_salary_profiles.sql')
   const salaryUpgradeMigration = readSource('migrations/055_employee_salary_rate_amount_upgrade.sql')
@@ -612,7 +612,7 @@ test('Accounting overview uses a summary while historical pages retain complete 
   const accounting = readSource('src/pages/Expenses.jsx')
   const allAccounting = readSource('src/pages/AccountingHistory.jsx')
   const estimate = readSource('src/pages/MonthlyEstimate.jsx')
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   const dashboard = readSource('src/pages/AdminDashboard.jsx')
 
   assert.match(historyLoader, /\.gte\('paid_at', bounds\.instantFrom\)/)
@@ -687,7 +687,7 @@ test('Daily Bazaar filter toolbar uses one responsive range calendar with intern
 })
 
 test('Reports period totals live only in the Overview tab so detail tabs never look like they filter them', () => {
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   assert.match(reports, /const TABS = \[\n[^\n]*key: 'overview'/)
   assert.match(reports, /useState\('overview'\)/)
   const overview = reports.slice(reports.indexOf("{activeTab === 'overview' && ("), reports.indexOf('{/* Detail tabs'))

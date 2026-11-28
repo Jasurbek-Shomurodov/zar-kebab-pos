@@ -42,16 +42,37 @@ export function functionBody(source, functionName) {
   assert.fail(`${functionName} body should close`)
 }
 
-// The menu admin page plus the modules split out of it, read as one source so
-// guards written against the page keep covering the code that moved.
-export const ADMIN_MENU_SOURCES = [
-  'src/pages/AdminMenu.jsx',
-  'src/components/adminMenu/menuFormFields.jsx',
-  'src/components/adminMenu/menuMediaUpload.jsx',
-  'src/components/adminMenu/OptionGroupsEditor.jsx',
-  'src/lib/menuOptionGroups.js',
-]
+// Pages split into modules, read as one source (page first) so guards written
+// against a page keep covering the code that moved out of it.
+export const PAGE_MODULES = {
+  'src/pages/AdminMenu.jsx': [
+    'src/components/adminMenu/menuFormFields.jsx',
+    'src/components/adminMenu/menuMediaUpload.jsx',
+    'src/components/adminMenu/OptionGroupsEditor.jsx',
+    'src/lib/menuOptionGroups.js',
+  ],
+  'src/pages/Reports.jsx': [
+    'src/components/reports/reportPrimitives.jsx',
+    'src/components/reports/ExpenseBreakdownDialog.jsx',
+    'src/components/reports/DishSalesTab.jsx',
+    'src/components/reports/ReportBreakdownTabs.jsx',
+    'src/components/reports/OrderHistoryTab.jsx',
+  ],
+  'src/pages/AccountingAnalysis.jsx': [
+    'src/components/analysis/analysisText.js',
+    'src/components/analysis/analysisPrimitives.jsx',
+    'src/components/analysis/AnalysisGrowth.jsx',
+    'src/components/analysis/AnalysisIncome.jsx',
+    'src/components/analysis/AnalysisMoneyFlow.jsx',
+  ],
+}
+
+export function readPageSource(path) {
+  return [path, ...(PAGE_MODULES[path] || [])].map(readSource).join('\n')
+}
+
+export const ADMIN_MENU_SOURCES = ['src/pages/AdminMenu.jsx', ...PAGE_MODULES['src/pages/AdminMenu.jsx']]
 
 export function readAdminMenuSource() {
-  return ADMIN_MENU_SOURCES.map(readSource).join('\n')
+  return readPageSource('src/pages/AdminMenu.jsx')
 }

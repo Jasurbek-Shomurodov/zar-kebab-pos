@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { buildDishAnalysisFromRpc } from '../src/lib/reportsRpc.js'
+import { readPageSource } from './helpers/sourceGuard.js'
 
 test('dish analysis from the reader keeps unsold menu dishes and fills sold ones', () => {
   const menuItems = [
@@ -48,7 +49,7 @@ test('dish analysis from the reader maps selected detail and keeps set revenue a
 })
 
 test('reports page reads every figure from the reader functions, not the full order list', () => {
-  const source = readFileSync(new URL('../src/pages/Reports.jsx', import.meta.url), 'utf8')
+  const source = readPageSource('src/pages/Reports.jsx')
   assert.match(source, /loadReportsOverview\(reportArgs\)/)
   assert.match(source, /loadReportsOrderPage\(\{/)
   assert.match(source, /const kpiRevenue\s+= Number\(overview\.kpi\?\.revenue\)/)

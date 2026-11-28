@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { readPageSource } from './helpers/sourceGuard.js'
 
-const reports = readFileSync(new URL('../src/pages/Reports.jsx', import.meta.url), 'utf8')
+const reports = readPageSource('src/pages/Reports.jsx')
 const workspaceDialog = readFileSync(new URL('../src/components/WorkspaceDialog.jsx', import.meta.url), 'utf8')
 
 test('reports left-after-expenses card opens a period expense breakdown', () => {

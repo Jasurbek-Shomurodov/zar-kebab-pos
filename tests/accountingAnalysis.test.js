@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readPageSource } from './helpers/sourceGuard.js'
 import { readFileSync } from 'node:fs'
 import {
   ANALYSIS_MAX_CATEGORIES,
@@ -139,7 +140,7 @@ test('Financial analysis is its own drawer tab behind its own Team access', () =
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
   const sidebar = readFileSync(new URL('../src/components/UnifiedSidebar.jsx', import.meta.url), 'utf8')
   const accounting = readFileSync(new URL('../src/pages/Expenses.jsx', import.meta.url), 'utf8')
-  const analysis = readFileSync(new URL('../src/pages/AccountingAnalysis.jsx', import.meta.url), 'utf8')
+  const analysis = readPageSource('src/pages/AccountingAnalysis.jsx')
   assert.match(app, /path="\/admin\/financial-analysis"[\s\S]*?page="financial_analysis"><AccountingAnalysis \/>/)
   assert.match(app, /path="\/admin\/financial-analysis\/estimate"[\s\S]*?page="financial_analysis"><MonthlyEstimate \/>/)
   assert.match(app, /path="\/admin\/accounting\/analysis" element=\{<Navigate to="\/admin\/financial-analysis" replace \/>\}/)

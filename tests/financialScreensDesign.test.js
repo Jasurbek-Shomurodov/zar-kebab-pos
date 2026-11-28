@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { formatCompactCurrency, formatPercent } from '../src/lib/formatCurrency.js'
+import { readPageSource } from './helpers/sourceGuard.js'
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
@@ -77,7 +78,7 @@ test('the break-even breakdown translates the tax word in Russian and English', 
 })
 
 test('financial dialogs use the shared WorkspaceDialog shell', () => {
-  const analysis = read('src/pages/AccountingAnalysis.jsx')
+  const analysis = readPageSource('src/pages/AccountingAnalysis.jsx')
   const history = read('src/components/BreakEvenTargetHistoryDialog.jsx')
   for (const [name, source] of [['AccountingAnalysis', analysis], ['BreakEvenTargetHistoryDialog', history]]) {
     assert.match(source, /<WorkspaceDialog/, name)
@@ -88,7 +89,7 @@ test('financial dialogs use the shared WorkspaceDialog shell', () => {
 })
 
 test('trend data loads behind a chart-shaped shimmer, never a spinner', () => {
-  const analysis = read('src/pages/AccountingAnalysis.jsx')
+  const analysis = readPageSource('src/pages/AccountingAnalysis.jsx')
   assert.match(analysis, /\) : !trendRows \? \(\s+<TrendShimmer label=\{l\.loading\} \/>/)
   const flow = analysis.slice(analysis.indexOf('function MoneyFlowCard('), analysis.indexOf('const PNL_ROW'))
   assert.doesNotMatch(flow, /Loader2|animate-spin/)

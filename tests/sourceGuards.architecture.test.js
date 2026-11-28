@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { functionBody, readSource, root, sourceFiles } from './helpers/sourceGuard.js'
+import { functionBody, PAGE_MODULES, readSource, root, sourceFiles, readPageSource } from './helpers/sourceGuard.js'
 
 test('App ProfileSync depends on stable profile fields and dispatch', () => {
   const source = readSource('src/App.jsx')
@@ -392,7 +392,7 @@ test('global AppShell mobile drawer overlays content consistently', () => {
   assert.match(shell, /<div className="fixed inset-0 flex overflow-hidden/)
   assert.match(shell, /<main ref=\{contentRef\} className="relative flex-1 min-h-0 overflow-y-auto/)
   // A page-level scroller nested inside <main> stops scrolling and clips dropdowns on iOS Safari.
-  const reports = readSource('src/pages/Reports.jsx')
+  const reports = readPageSource('src/pages/Reports.jsx')
   assert.match(reports, /<div className="flex min-h-full bg-\[#f6f5f3\]">/)
   assert.doesNotMatch(reports, /flex h-full overflow-hidden bg-\[#f6f5f3\]/)
   // The phone dish picker stacks categories above dishes, so the dish list must take the remaining height and scroll.
@@ -512,4 +512,15 @@ test('date formatting is centralized on Tashkent UTC plus five instead of device
   assert.match(source, /getUTCFullYear/)
   assert.match(source, /getUTCHours/)
   assert.doesNotMatch(source, /\.getFullYear\(\)|\.getMonth\(\)|\.getDate\(\)|\.getHours\(\)|\.getMinutes\(\)/)
+})
+
+test('pages split into modules use every module the guards read with them', () => {
+  for (const [page, modules] of Object.entries(PAGE_MODULES)) {
+    const all = [page, ...modules].map(readSource)
+    for (const modulePath of modules) {
+      const name = modulePath.split('/').pop().replace(/\.jsx?$/, '')
+      // Each module is imported by the page or by a sibling module of the same page.
+      assert.ok(all.some(source => new RegExp(`from '[./]+(?:[\\w]+/)*${name}(?:\\.jsx?)?'`).test(source)), `${page}: ${modulePath}`)
+    }
+  }
 })

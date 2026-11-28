@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { readPageSource } from './helpers/sourceGuard.js'
 
 function source(path) {
   return readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -54,7 +55,7 @@ test('native dropdowns get a padded chevron that beats Tailwind padding utilitie
 
 test('Accounting KPI cards shimmer while totals load instead of showing dashes', () => {
   const kpi = source('src/components/AccountingKpi.jsx')
-  const pages = source('src/pages/Expenses.jsx') + source('src/pages/AccountingAnalysis.jsx')
+  const pages = source('src/pages/Expenses.jsx') + readPageSource('src/pages/AccountingAnalysis.jsx')
   assert.match(kpi, /function Kpi\(\{[^}]*loading = false \}\)/)
   assert.match(kpi, /\{loading\s*\? <Shimmer className="mt-2 h-\[26px\] w-36 max-w-full" \/>/)
   assert.ok((pages.match(/<Kpi loading=\{loading\}/g) || []).length >= 10)
