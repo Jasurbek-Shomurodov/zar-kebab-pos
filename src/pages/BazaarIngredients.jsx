@@ -12,6 +12,7 @@ import { getMenuItemOptionGroups } from '../components/MenuProductCards'
 import { useApp } from '../store/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { collectPagedRows } from '../lib/orderHistory'
 import { canEditFeature, canViewPage } from '../lib/permissions'
 import { getItemName } from '../lib/i18n'
 import { isActiveMenuItem } from '../lib/menuItems'
@@ -130,12 +131,14 @@ export default function BazaarIngredients() {
     setError('')
     setLoadFailure(null)
     try {
-      const { data, error: loadError } = await supabase
+      // Paged past PostgREST's 1000-row cap; product_key keeps pages stable.
+      const data = await collectPagedRows((from, to) => supabase
         .from('bazaar_product_catalog')
         .select(INGREDIENT_COLUMNS)
         .eq('is_catalog_managed', true)
         .order('product_name')
-      if (loadError) throw loadError
+        .order('product_key')
+        .range(from, to))
       setIngredients(data || [])
       // Saved categories may have no ingredients yet; before migration 214 the table is absent.
       const { data: categoryRows, error: categoryLoadError } = await supabase

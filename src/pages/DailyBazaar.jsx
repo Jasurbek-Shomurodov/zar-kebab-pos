@@ -30,6 +30,7 @@ import { OperationalError, OperationalLoading } from '../components/OperationalS
 import { useApp } from '../store/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { collectPagedRows } from '../lib/orderHistory'
 import { canEditFeature } from '../lib/permissions'
 import { formatCurrency, formatPercent } from '../lib/formatCurrency'
 import { formatLongDate } from '../lib/dateFormat'
@@ -501,13 +502,17 @@ export default function DailyBazaar() {
             .eq('status', 'active')
             .neq('role', 'guest')
             .order('full_name'),
-          supabase
+          // Paged past PostgREST's 1000-row cap; product_key keeps pages stable.
+          collectPagedRows((from, to) => supabase
             .from('bazaar_product_catalog')
             .select('product_key, product_name, category, unit, normal_unit_price, is_active, is_catalog_managed, last_purchase_date, updated_at')
             .eq('is_catalog_managed', true)
             .eq('is_active', true)
             .order('last_purchase_date', { ascending: false })
-            .order('updated_at', { ascending: false }),
+            .order('updated_at', { ascending: false })
+            .order('product_key')
+            .range(from, to))
+            .then(data => ({ data, error: null }), error => ({ data: null, error })),
         ])
         if (!active) return
         if (!profilesResult.error) setEmployees(profilesResult.data || [])

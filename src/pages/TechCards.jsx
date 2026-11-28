@@ -16,6 +16,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react'
 import AppShell from '../components/AppShell'
+import { collectPagedRows } from '../lib/orderHistory'
 import BazaarIngredientPicker from '../components/BazaarIngredientPicker'
 import MenuItemPicker from '../components/MenuItemPicker'
 import TechCardPdfDownload from '../components/TechCardPdfDownload'
@@ -175,14 +176,19 @@ function TechCardImage({ item, className = '' }) {
 }
 
 async function loadTechCards() {
-  const [cardsResult, ingredientsResult, componentsResult] = await Promise.all([
-    supabase.from('menu_item_tech_cards').select('*').order('updated_at', { ascending: false }),
-    supabase.from('menu_item_tech_card_ingredients').select('*').order('sort_order', { ascending: true }),
-    supabase.from('menu_item_tech_card_components').select('*').order('sort_order', { ascending: true }),
+  // Paged: PostgREST returns at most 1000 rows, and a truncated ingredient list
+  // would show (and save) a wrong recipe cost. Unique tiebreakers keep pages stable.
+  const [cards, ingredients, components] = await Promise.all([
+    collectPagedRows((from, to) => supabase.from('menu_item_tech_cards').select('*')
+      .order('updated_at', { ascending: false }).order('menu_item_id').order('variant_option_id').range(from, to)),
+    collectPagedRows((from, to) => supabase.from('menu_item_tech_card_ingredients').select('*')
+      .order('sort_order', { ascending: true }).order('id').range(from, to)),
+    collectPagedRows((from, to) => supabase.from('menu_item_tech_card_components').select('*')
+      .order('sort_order', { ascending: true }).order('id').range(from, to)),
   ])
-  if (cardsResult.error) throw cardsResult.error
-  if (ingredientsResult.error) throw ingredientsResult.error
-  if (componentsResult.error) throw componentsResult.error
+  const cardsResult = { data: cards }
+  const ingredientsResult = { data: ingredients }
+  const componentsResult = { data: components }
 
   const ingredientsByItemId = new Map()
   for (const ingredient of ingredientsResult.data || []) {
@@ -354,12 +360,15 @@ export default function TechCards() {
     if (!loaded || loadError) return undefined
     let active = true
     setBazaarIngredientsError('')
-    supabase
+    collectPagedRows((from, to) => supabase
       .from('bazaar_product_catalog')
       .select('product_key, product_name, category, unit, normal_unit_price, pieces_per_unit')
       .eq('is_catalog_managed', true)
       .eq('is_active', true)
       .order('product_name')
+      .order('product_key')
+      .range(from, to))
+      .then(data => ({ data, error: null }), error => ({ data: null, error }))
       .then(({ data, error }) => {
         if (!active) return
         if (error) {
