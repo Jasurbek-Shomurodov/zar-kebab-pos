@@ -26,21 +26,21 @@
 - Category reports prefer the snapshot over the product's current category.
 - `employee_daily_meal_expenses` supplies frozen completed-day employee-meal values.
 - KPI rules cannot be inserted into finalized periods; bounded recovery eventually fills older missing KPI/meal dates.
-- Daily ingredient consumption: Tech Card usage from paid, non-cancelled quantities and service-only `order_item_tech_card_ingredient_snapshots`, incl. nested components; kg, litres, counts; incompatible units never combined.
+- Daily ingredient consumption: Tech Card usage from paid, uncancelled quantities and service-only `order_item_tech_card_ingredient_snapshots`, incl. nested components; kg, litres, counts; incompatible units never combined.
 - Ingredient value uses saved Tech Card prices. Report missing snapshots as uncovered sales; never fill from today’s recipe.
 
 ## Dashboard
 
 - Recent orders and receipt/delete controls live in Reports; `202` deletes only today's Tashkent payment date (creation fallback), owners too. Tests: `tests/orderDeletion.test.js`.
 - Sales by Category lists every category sold today.
-- Product Contribution ranks ten products by revenue: quantity, share, snapshot profit, margin; missing snapshots show unavailable profit.
+- Product Contribution ranks ten products by revenue: quantity, share, snapshot profit, margin; missing snapshots: no profit.
 - Never invent products/categories. Monthly Busy Hours (`192`–`193`): 12 two-hour buckets for the Tashkent month by `created_at`, one indexed month, no order details, tied peaks highlighted.
 - Charts: one kit (DESIGN.md › Charts), `src/components/charts/`, `src/lib/chartScale.js`; they only draw. Tests: `tests/chartKit.test.js`.
 - Monthly/ten-day income charts: 12 months, zero labels hidden. Red dotted break-even per bar: average of its completed days' `260` targets (`breakEvenTarget.js`). Calculated (`263`, `dailyBreakEven.js`): cron saves each day once, dated that day; newest is current; Settings shows yesterday read-only. Past months: immutable snapshots; this month: completed days.
 - `157` backfills history; a daily cron finalizes last month. Completed months are never rescanned.
 - Daily income (`286`): per-day `payment_method_income`; `buildDailyIncome` stacks methods (rest = other), running avg
-- `dashboardInsights.js`: hourly today vs yesterday to the hour, This month (Financial analysis access: `286`, `261`, `260`), At a glance. Tests: `dashboardInsights.test.js`
-- Monthly avg: paid cafe income / calendar days; current month uses completed days (zero on day one).
+- `dashboardInsights.js`: hourly today vs yesterday to the hour, This month (Financial analysis access: `286`, `261`, `260`), At a glance (Analysis, Reports); tests `dashboardInsights.test.js`
+- Monthly avg: paid cafe income / calendar days; this month uses completed days (zero on day one)
 
 ## Accounting
 

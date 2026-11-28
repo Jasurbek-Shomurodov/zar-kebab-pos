@@ -194,3 +194,33 @@ export function buildPeriodHighlights({ incomeDays = null, spendingDays = [], ca
     momentumPct: firstHalf && half >= 3 ? Math.round(((secondHalf - firstHalf) / firstHalf) * 100) : null,
   }
 }
+
+/**
+ * Reports overview at a glance, from the rows the Reports SQL readers already
+ * return (281–283): the dish sold most and the one that earned most, the top
+ * category, the busiest hour, the leading order type, payment method and
+ * waiter. Only quantities and income: no costs, so it is safe for every role
+ * that may open Reports.
+ */
+export function buildReportHighlights(overview = {}, items = {}) {
+  const top = (rows, value) => (rows || []).reduce((best, row) => (value(row) > (best ? value(best) : 0) ? row : best), null)
+  const revenue = row => Number(row?.revenue) || 0
+  const total = rows => sum((rows || []).map(revenue))
+  const share = (row, rows) => (row && total(rows) > 0 ? Math.round((revenue(row) / total(rows)) * 100) : null)
+  const byQty = top(items?.by_product, row => Number(row?.qty) || 0)
+  const byRevenue = top(items?.by_product, revenue)
+  const category = top(items?.by_category, revenue)
+  const hour = top(overview?.hourly, revenue)
+  const type = top(overview?.order_types, revenue)
+  const method = top(overview?.payment_methods, revenue)
+  const waiter = top(overview?.waiters, revenue)
+  return {
+    topDishByQty: byQty ? { menuItemId: byQty.menu_item_id ?? null, name: byQty.item_name || '', qty: Number(byQty.qty) || 0 } : null,
+    topDishByRevenue: byRevenue ? { menuItemId: byRevenue.menu_item_id ?? null, name: byRevenue.item_name || '', revenue: revenue(byRevenue), sharePct: share(byRevenue, items?.by_product) } : null,
+    topCategory: category ? { categoryId: category.category_id ?? null, revenue: revenue(category), sharePct: share(category, items?.by_category) } : null,
+    busiestHour: hour ? { hour: Number(hour.hour), revenue: revenue(hour), orders: Number(hour.orders) || 0 } : null,
+    topOrderType: type ? { type: type.type, revenue: revenue(type), sharePct: share(type, overview?.order_types) } : null,
+    topPaymentMethod: method ? { method: method.method, revenue: revenue(method), sharePct: share(method, overview?.payment_methods) } : null,
+    topWaiter: waiter ? { name: waiter.name || '', revenue: revenue(waiter), orders: Number(waiter.orders) || 0 } : null,
+  }
+}

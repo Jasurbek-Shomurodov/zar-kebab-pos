@@ -137,3 +137,28 @@ test('drawer rows are links grouped by what the owner is doing', () => {
   assert.match(sidebar, /key: 'financial_analysis',[\s\S]{0,300}group: 'money'/)
   assert.match(sidebar, /key: 'team',[\s\S]{0,200}group: 'admin'/)
 })
+
+test('report highlights pick the leaders from the Reports readers without costs', async () => {
+  const { buildReportHighlights } = await import('../src/lib/dashboardInsights.js')
+  const highlights = buildReportHighlights(
+    {
+      hourly: [{ hour: 12, revenue: 300, orders: 4 }, { hour: 19, revenue: 900, orders: 9 }],
+      order_types: [{ type: 'dine_in', revenue: 900 }, { type: 'take_away', revenue: 300 }],
+      payment_methods: [{ method: 'cash', revenue: 400 }, { method: 'card', revenue: 800 }],
+      waiters: [{ name: 'A', revenue: 700, orders: 6 }, { name: 'B', revenue: 500, orders: 7 }],
+    },
+    {
+      by_product: [{ menu_item_id: 1, item_name: 'Tea', qty: 40, revenue: 200, cost: 50 }, { menu_item_id: 2, item_name: 'Kebab', qty: 10, revenue: 1000, cost: 400 }],
+      by_category: [{ category_id: 'c1', revenue: 1000 }, { category_id: 'c2', revenue: 200 }],
+    },
+  )
+  assert.deepEqual(highlights.topDishByQty, { menuItemId: 1, name: 'Tea', qty: 40 })
+  assert.deepEqual(highlights.topDishByRevenue, { menuItemId: 2, name: 'Kebab', revenue: 1000, sharePct: 83 })
+  assert.deepEqual(highlights.topCategory, { categoryId: 'c1', revenue: 1000, sharePct: 83 })
+  assert.deepEqual(highlights.busiestHour, { hour: 19, revenue: 900, orders: 9 })
+  assert.equal(highlights.topOrderType.sharePct, 75)
+  assert.equal(highlights.topPaymentMethod.method, 'card')
+  assert.equal(highlights.topWaiter.name, 'A')
+  assert.ok(!JSON.stringify(highlights).includes('cost'))
+  assert.equal(buildReportHighlights().busiestHour, null)
+})

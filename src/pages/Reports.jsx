@@ -69,6 +69,12 @@ import {
 import { loadReportsAccountingBundle } from '../lib/accountingSummary'
 import { getAccountingQuickRange } from '../lib/accounting'
 import { RollingHold, RollingValue } from '../components/RollingNumber'
+import { buildReportHighlights } from '../lib/dashboardInsights'
+import BarChart from '../components/charts/BarChart'
+import { ChartLegend } from '../components/charts/ChartKit'
+
+// Hours other than the peak: the brand orange, lighter, still a mark colour in both themes.
+const HOUR_REST_COLOR = 'color-mix(in srgb, var(--ws-primary) 45%, var(--ws-card))'
 
 /** Payment method with fallback */
 function getPaymentMethod(o) {
@@ -447,7 +453,7 @@ function DishMetric({ icon: Icon, iconCls, label, value, sub }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="ws-caption">{label}</p>
-          <p className={`mt-1 break-words text-xl font-semibold leading-tight tracking-[-.02em] tabular-nums ${iconCls || 'text-[#22201d]'}`}><RollingValue value={value} /></p>
+          <p className={`mt-1 whitespace-nowrap text-xl font-semibold leading-tight tracking-[-.02em] tabular-nums ${iconCls || 'text-[#22201d]'}`}><RollingValue value={value} /></p>
         </div>
         <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#efece9] text-[#68655f]">
           <Icon size={16} />
@@ -930,7 +936,7 @@ function DishSalesTab({ reportArgs, loadExportOrders, menuItems, categories, lan
         />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="ws-panel">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="ws-heading">{selectedDishKey === ALL_DISHES_KEY ? s.mostSold[lang] : s.sources[lang]}</h2>
@@ -1157,13 +1163,16 @@ function ByHourTab({ hourlyRows, lang }) {
   const activeHours = hours.filter(h => h.count > 0)
   if (activeHours.length === 0) return <EmptyState lang={lang} />
 
-  const maxRev = Math.max(...hours.map(h => h.revenue), 1)
   const peak   = hours[peakIdx]
+  // The trading day only: from the first to the last hour that sold.
+  const firstHour = activeHours[0].hour
+  const lastHour = activeHours[activeHours.length - 1].hour
+  const chartHours = hours.slice(firstHour, lastHour + 1)
 
   return (
     <div>
       {/* Peak summary cards */}
-      <div className="grid grid-cols-3 gap-4 mb-5">
+      <div className="mb-5 grid grid-cols-1 gap-4 min-[420px]:grid-cols-3">
         {[
           { label: lang === 'ru' ? 'Пиковый час' : lang === 'uz' ? 'Eng faol soat' : 'Peak hour',
             value: `${String(peak.hour).padStart(2, '0')}:00` },
@@ -1174,39 +1183,37 @@ function ByHourTab({ hourlyRows, lang }) {
         ].map(({ label, value }) => (
           <div key={label} className="ws-panel">
             <p className="ws-caption mb-1">{label}</p>
-            <p className="break-words text-xl font-semibold leading-tight tracking-[-.02em] tabular-nums text-[#22201d]">{value}</p>
+            <p className="whitespace-nowrap text-xl font-semibold leading-tight tracking-[-.02em] tabular-nums text-[#22201d]">{value}</p>
           </div>
         ))}
       </div>
 
-      {/* Hourly bars */}
+      {/* Hourly columns from the shared chart kit: the peak hour in brand orange. */}
       <div className="ws-panel">
-        <div className="space-y-2">
-          {activeHours.map(h => {
-            const isPeak = h.hour === peakIdx
-            const pct    = Math.round(h.revenue / maxRev * 100)
-            return (
-              <div key={h.hour} className="flex items-center gap-3">
-                <span className="w-12 text-[12px] font-medium tabular-nums text-[#68655f] flex-shrink-0 text-right">
-                  {String(h.hour).padStart(2, '0')}:00
-                </span>
-                <div className="flex-1 h-7 bg-[#efece9] rounded-lg overflow-hidden">
-                  <div
-                    className="h-full rounded-lg flex items-center px-2 transition-all"
-                    style={{ width: `${Math.max(pct, 2)}%`, background: isPeak ? '#ff5a00' : 'rgb(255 90 0 / 45%)' }}
-                  >
-                    {pct > 15 && (
-                      <span className="text-xs font-semibold tabular-nums text-white truncate">{formatCurrency(h.revenue)}</span>
-                    )}
-                  </div>
-                </div>
-                <span className="ws-caption w-16 text-right flex-shrink-0">
-                  {h.count} {lang === 'ru' ? 'зак.' : lang === 'uz' ? 'brt.' : 'orders'}
-                </span>
-              </div>
-            )
+        <ChartLegend
+          label={lang === 'ru' ? 'Доход по часам' : lang === 'uz' ? 'Soatlik daromad' : 'Income by hour'}
+          items={[
+            { key: 'peak', label: lang === 'ru' ? 'Пиковый час' : lang === 'uz' ? 'Eng faol soat' : 'Peak hour', color: 'var(--ws-primary)' },
+            { key: 'rest', label: lang === 'ru' ? 'Другие часы' : lang === 'uz' ? 'Boshqa soatlar' : 'Other hours', color: HOUR_REST_COLOR },
+          ]}
+        />
+        <BarChart
+          rows={chartHours}
+          rowKey={h => h.hour}
+          series={[{ key: 'rest', color: HOUR_REST_COLOR }, { key: 'peak', color: 'var(--ws-primary)' }]}
+          stacked
+          value={(h, key) => ((key === 'peak') === (h.hour === peakIdx) ? h.revenue : 0)}
+          lang={lang}
+          minSlot={18}
+          xLabel={h => `${String(h.hour).padStart(2, '0')}:00`}
+          rowLabel={h => `${String(h.hour).padStart(2, '0')}:00 · ${formatCurrency(h.revenue)}`}
+          ariaLabel={lang === 'ru' ? 'Доход по часам' : lang === 'uz' ? 'Soatlik daromad' : 'Income by hour'}
+          tooltip={h => ({
+            title: `${String(h.hour).padStart(2, '0')}:00–${String((h.hour + 1) % 24).padStart(2, '0')}:00`,
+            rows: [{ key: 'revenue', label: lang === 'ru' ? 'Доход' : lang === 'uz' ? 'Daromad' : 'Income', color: h.hour === peakIdx ? 'var(--ws-primary)' : HOUR_REST_COLOR, value: formatCurrency(h.revenue) }],
+            footer: [{ key: 'orders', label: lang === 'ru' ? 'Заказов' : lang === 'uz' ? 'Buyurtmalar' : 'Orders', value: String(h.count) }],
           })}
-        </div>
+        />
       </div>
     </div>
   )
@@ -1253,7 +1260,7 @@ function PaymentMethodsTab({ paymentRows, lang }) {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="ws-caption">{cfg.label[lang] || cfg.label.en}</p>
-                  <p className="mt-1 break-words text-xl font-semibold leading-tight tracking-[-.02em] tabular-nums text-[#22201d]"><RollingValue value={formatCurrency(d.revenue)} /></p>
+                  <p className="mt-1 whitespace-nowrap text-xl font-semibold leading-tight tracking-[-.02em] tabular-nums text-[#22201d]"><RollingValue value={formatCurrency(d.revenue)} /></p>
                 </div>
                 <span className="w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center bg-[#efece9] text-[#68655f]">
                   <Icon size={16} />
@@ -1351,7 +1358,7 @@ function OrderTypesTab({ typeRows, lang }) {
               <p className="ws-caption">{row.label}</p>
               <span className="ws-count">{row.pct}%</span>
             </div>
-            <p className="break-words text-[clamp(20px,1.7vw,24px)] font-semibold leading-tight tracking-[-.02em] tabular-nums text-[#22201d]"><RollingValue value={formatCurrency(row.revenue)} /></p>
+            <p className="whitespace-nowrap text-[clamp(20px,1.7vw,24px)] font-semibold leading-tight tracking-[-.02em] tabular-nums text-[#22201d]"><RollingValue value={formatCurrency(row.revenue)} /></p>
             <p className="ws-caption mt-1 tabular-nums">
               {row.orders} {lang === 'uz' ? 'buyurtma' : lang === 'ru' ? 'заказов' : 'orders'} · {row.items} {lang === 'uz' ? 'dona' : lang === 'ru' ? 'поз.' : 'items'}
             </p>
@@ -2022,6 +2029,51 @@ function OrderHistoryTab({ reportArgs, reloadKey, menuItemMap, lang, navigate, s
 // MAIN PAGE
 // ─────────────────────────────────────────────────────────────────────────────
 
+const HIGHLIGHT_LABELS = {
+  uz: { title: 'Bir qarashda', sub: 'Davrning yetakchilari. Bosib, to‘liq hisobotni oching.', mostSold: 'Eng ko‘p sotilgan taom', topEarner: 'Eng ko‘p daromad bergan taom', topCategory: 'Yetakchi kategoriya', busiestHour: 'Eng band soat', topType: 'Asosiy buyurtma turi', topMethod: 'Asosiy to‘lov usuli', topWaiter: 'Yetakchi ofitsiant', pcs: 'dona', orders: 'buyurtma', ofIncome: 'daromadning {pct}' },
+  ru: { title: 'С одного взгляда', sub: 'Лидеры периода. Нажмите, чтобы открыть полный отчёт.', mostSold: 'Самое продаваемое блюдо', topEarner: 'Самое доходное блюдо', topCategory: 'Ведущая категория', busiestHour: 'Самый загруженный час', topType: 'Главный тип заказа', topMethod: 'Главный способ оплаты', topWaiter: 'Лучший официант', pcs: 'шт.', orders: 'заказов', ofIncome: '{pct} дохода' },
+  en: { title: 'At a glance', sub: 'The period’s leaders. Tap one to open its full report.', mostSold: 'Most sold dish', topEarner: 'Top earning dish', topCategory: 'Top category', busiestHour: 'Busiest hour', topType: 'Main order type', topMethod: 'Main payment method', topWaiter: 'Top waiter', pcs: 'pcs', orders: 'orders', ofIncome: '{pct} of income' },
+}
+
+// The Overview's leaders at one look; each cell opens the tab that explains it.
+function ReportHighlights({ highlights, menuItemMap, categories, lang, onOpenTab }) {
+  const t = HIGHLIGHT_LABELS[lang] || HIGHLIGHT_LABELS.en
+  const share = pct => (pct == null ? '' : t.ofIncome.replace('{pct}', `${pct}%`))
+  const dishName = dish => {
+    const item = dish?.menuItemId != null ? menuItemMap[dish.menuItemId] : null
+    return (item && (item[`name_${lang}`] || item.name_en || item.name_uz || item.name_ru)) || dish?.name || '—'
+  }
+  const category = highlights.topCategory?.categoryId ? categories.find(row => row.id === highlights.topCategory.categoryId) : null
+  const hour = h => `${String(h).padStart(2, '0')}:00–${String((h + 1) % 24).padStart(2, '0')}:00`
+  const cells = [
+    { key: 'qty', tab: 'best_selling', label: t.mostSold, value: highlights.topDishByQty && dishName(highlights.topDishByQty), sub: highlights.topDishByQty && `${formatGroupedNumber(highlights.topDishByQty.qty)} ${t.pcs}` },
+    { key: 'earner', tab: 'best_selling', label: t.topEarner, value: highlights.topDishByRevenue && dishName(highlights.topDishByRevenue), sub: highlights.topDishByRevenue && `${formatCurrency(highlights.topDishByRevenue.revenue)} · ${share(highlights.topDishByRevenue.sharePct)}` },
+    { key: 'category', tab: 'by_category', label: t.topCategory, value: highlights.topCategory && (category ? getCategoryName(category, lang) : '—'), sub: highlights.topCategory && `${formatCurrency(highlights.topCategory.revenue)} · ${share(highlights.topCategory.sharePct)}` },
+    { key: 'hour', tab: 'by_hour', label: t.busiestHour, value: highlights.busiestHour && hour(highlights.busiestHour.hour), sub: highlights.busiestHour && `${formatCurrency(highlights.busiestHour.revenue)} · ${highlights.busiestHour.orders} ${t.orders}` },
+    { key: 'type', tab: 'order_types', label: t.topType, value: highlights.topOrderType && (ORDER_TYPE_LABELS[highlights.topOrderType.type]?.[lang] || ORDER_TYPE_LABELS[highlights.topOrderType.type]?.en || highlights.topOrderType.type), sub: highlights.topOrderType && share(highlights.topOrderType.sharePct) },
+    { key: 'method', tab: 'payment_methods', label: t.topMethod, value: highlights.topPaymentMethod && ((PAY_CFG[highlights.topPaymentMethod.method] || PAY_CFG.unknown).label[lang] || (PAY_CFG[highlights.topPaymentMethod.method] || PAY_CFG.unknown).label.en), sub: highlights.topPaymentMethod && share(highlights.topPaymentMethod.sharePct) },
+    { key: 'waiter', tab: 'waiter_performance', label: t.topWaiter, value: highlights.topWaiter?.name, sub: highlights.topWaiter && `${formatCurrency(highlights.topWaiter.revenue)} · ${highlights.topWaiter.orders} ${t.orders}` },
+  ].filter(cell => cell.value)
+  if (!cells.length) return null
+  return (
+    <section className="ws-panel" aria-labelledby="reports-highlights-heading">
+      <div className="mb-4">
+        <h2 id="reports-highlights-heading" className="ws-heading">{t.title}</h2>
+        <p className="ws-caption mt-0.5">{t.sub}</p>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+        {cells.map(cell => (
+          <button key={cell.key} type="button" onClick={() => onOpenTab(cell.tab)} className="min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3 text-left transition-colors hover:bg-[#ebe8e5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5a00]">
+            <span className="ws-caption block truncate">{cell.label}</span>
+            <span className="mt-1 block truncate text-base font-semibold leading-tight text-[#22201d]">{cell.value}</span>
+            {cell.sub && <span className="ws-caption mt-1 block leading-snug tabular-nums">{cell.sub}</span>}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function ReportsSkeleton({ canViewExpenses, lang, overview }) {
   return (
     <div role="status" aria-busy="true" className="space-y-5">
@@ -2158,6 +2210,7 @@ export default function Reports() {
   // ── KPI ───────────────────────────────────────────────────────────────────
 
   const overview = useMemo(() => reportsState.overview || {}, [reportsState.overview])
+  const reportHighlights = useMemo(() => buildReportHighlights(overview, reportsState.items || {}), [overview, reportsState.items])
   const kpiRevenue   = Number(overview.kpi?.revenue) || 0
   const kpiLoyaltyIncome = Number(overview.kpi?.loyalty) || 0
   const kpiOrders    = Number(overview.kpi?.orders) || 0
@@ -2589,6 +2642,13 @@ export default function Reports() {
                   <KpiCard icon={ShoppingBag} label={l.numOrders} value={kpiOrders} />
                   <KpiCard icon={BarChart2}   label={l.avgOrder}  value={formatCurrency(kpiAvg)} />
                 </div>
+                <ReportHighlights
+                  highlights={reportHighlights}
+                  menuItemMap={menuItemMap}
+                  categories={state.categories}
+                  lang={lang}
+                  onOpenTab={setActiveTab}
+                />
                 <section className="ws-panel">
                   <div className="mb-4">
                     <h2 className="ws-heading">
