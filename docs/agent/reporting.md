@@ -2,7 +2,7 @@
 
 ## Entry points
 
-- UI: `src/pages/AdminDashboard.jsx`, `src/pages/Reports.jsx`, `src/pages/AccountingAnalysis.jsx`, `src/pages/Expenses.jsx`, `src/pages/AccountingHistory.jsx`; split modules in `src/components/reports/`, `src/components/analysis/`
+- UI: `src/pages/AdminDashboard.jsx`, `src/pages/Reports.jsx`, `src/pages/AccountingAnalysis.jsx`, `src/pages/Expenses.jsx`, `src/pages/AccountingHistory.jsx`; modules: `src/components/reports/`, `src/components/analysis/`
 - Shared logic: `src/lib/dashboardAnalytics.js`, `src/lib/monthlyIncome.js`, `src/lib/dishSales.js`, `src/lib/profit.js`, `src/lib/orderHistory.js`, `src/lib/accountingSummary.js`, `src/lib/closeout.js`
 - Snapshot schema: migrations `114`, `147`, `157` and aggregate RPCs
 - Tests: `tests/dashboardAnalytics.test.js`, `tests/monthlyIncomeSnapshots.test.js`, `tests/dishSales.test.js`, `tests/profit.test.js`, `tests/orderHistory.test.js`, `tests/financialHistorySnapshots.test.js`, `tests/sourceGuards.accounting-reporting.test.js`
@@ -52,7 +52,7 @@
 - `187`–`188`: categories; movement only for added (`is_catalog_managed`) ingredients, archived ones with history included. Filters and sorting run locally, no refetch.
 - Ten-day income (`190`–`191`): latest 20 periods (1–10, 11–20, 21–end) through a chosen month; ≤8 indexed months, no today/future, cached, empty months hidden, stable month colours. Tests: `tests/weeklyIncome.test.js`.
 - Reports overview, item, dish and order-list data: SQL readers (`281`–`283`, `src/lib/reportsRpc.js`), Closeout included. Only Excel (`src/lib/sheetKit.js`) loads the full range.
-- Dish Analysis: All dishes ranks 30 direct sellers. Selection shows description, sources, hours/log. Add frozen `tech_card_component_snapshot` quantities × parent quantity; deduplicate orders. No inferred recipes/legacy contents or added set revenue. Tests: `tests/dishSales.test.js`, Excel `dishSalesExport.test.js`.
+- Dish Analysis: All dishes (`293` totals) ranks 30 direct sellers. Selection shows description, sources, hours/log. Add frozen `tech_card_component_snapshot` quantities × parent quantity; deduplicate orders. No inferred recipes/legacy contents or added set revenue. Tests: `tests/dishSales.test.js`, Excel `dishSalesExport.test.js`.
 - Dish sales: loading/errors are never zero. Low sellers: 15 active products incl. unsold.
 - Dish reconciliation helper keeps saved inputs and coverage/residual checks (no UI panel). Period remainder includes calculated meals, excludes opening balances. Closeout variance without counted balances is Not measured. Tests: `tests/closeout.test.js`.
 - `210`: see [salary orders](salary-orders.md).

@@ -490,8 +490,8 @@ export function DishSalesTab({ reportArgs, loadExportOrders, menuItems, categori
         <DishMetric
           icon={ShoppingBag}
           label={s.orders[lang] || s.orders.en}
-          value={analysis.totals.orders}
-          sub={`${s.avgOrder[lang] || s.avgOrder.en}: ${formatQuantity(analysis.totals.averagePerOrder)}`}
+          value={analysis.totals.orders ?? '—'}
+          sub={`${s.avgOrder[lang] || s.avgOrder.en}: ${analysis.totals.averagePerOrder == null ? '—' : formatQuantity(analysis.totals.averagePerOrder)}`}
         />
         <DishMetric
           icon={DollarSign}

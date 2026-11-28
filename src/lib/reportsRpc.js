@@ -116,14 +116,26 @@ export function buildDishAnalysisFromRpc(rpc, menuItems = [], selectedDishKey = 
   ))
 
   const sel = rpc?.selected
-  if (!sel || selectedDishKey === ALL_DISHES_KEY) {
+  if (!sel) {
+    // Before 293 the reader sent no totals for all dishes. Sum what the dish rows
+    // know; distinct orders cannot be summed, so they stay unknown (null), not 0.
+    const all = selectedDishKey === ALL_DISHES_KEY
+    const quantity = all ? dishes.reduce((sum, dish) => sum + (dish.quantity || 0), 0) : 0
+    const soldAt = dishes.flatMap(dish => [dish.firstSoldAt, dish.lastSoldAt]).filter(Boolean).sort()
     return {
       dishes,
       selectedDish: null,
       sources: [],
       totals: {
-        quantity: 0, directQuantity: 0, includedQuantity: 0, revenue: 0,
-        orders: 0, saleLines: 0, averagePerOrder: 0, firstSoldAt: null, lastSoldAt: null,
+        quantity,
+        directQuantity: quantity,
+        includedQuantity: 0,
+        revenue: all ? dishes.reduce((sum, dish) => sum + (dish.revenue || 0), 0) : 0,
+        orders: all && quantity > 0 ? null : 0,
+        saleLines: all ? dishes.reduce((sum, dish) => sum + (dish.saleLines || 0), 0) : 0,
+        averagePerOrder: all && quantity > 0 ? null : 0,
+        firstSoldAt: all ? soldAt[0] || null : null,
+        lastSoldAt: all ? soldAt[soldAt.length - 1] || null : null,
       },
       daily: [],
       hourly: [],
@@ -135,7 +147,7 @@ export function buildDishAnalysisFromRpc(rpc, menuItems = [], selectedDishKey = 
   const orders = Number(sel.orders) || 0
   return {
     dishes,
-    selectedDish: dishes.find(dish => dish.key === selectedDishKey) || null,
+    selectedDish: selectedDishKey === ALL_DISHES_KEY ? null : dishes.find(dish => dish.key === selectedDishKey) || null,
     sources: (sel.sources || []).map(row => ({
       key: row.key,
       name: row.name,
@@ -171,7 +183,7 @@ export function buildDishAnalysisFromRpc(rpc, menuItems = [], selectedDishKey = 
       saleLines: Number(row.sale_lines) || 0,
     })),
     sales: (sel.sales || []).map(row => ({
-      dishKey: selectedDishKey,
+      dishKey: row.dish_key || selectedDishKey,
       menuItemId: null,
       dishName: row.dish_name,
       orderId: row.order_id,

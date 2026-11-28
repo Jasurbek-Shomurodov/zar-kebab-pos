@@ -1176,6 +1176,10 @@ export default {
   {
    "filename": "292_hide_order_item_costs_from_staff.sql",
    "sha256": "21a18368f5f1bd8cc92859c153e752a29dfa543bbec68d1c046e456faf513426"
+  },
+  {
+   "filename": "293_reports_all_dishes_totals.sql",
+   "sha256": "b474fe5ee37d452b2c3767e26ab9a9e420dd6bc9bee3c890aefec50ccd2dbece"
   }
  ],
  "functions": [
@@ -1916,8 +1920,8 @@ export default {
   },
   {
    "name": "get_reports_dish_sales",
-   "filename": "282_reports_dish_sale_context.sql",
-   "md5": "3cfa4db86dc01b44796ac113e08430bc"
+   "filename": "293_reports_all_dishes_totals.sql",
+   "md5": "ac01e155aebc1f67c982fbb3d3370729"
   },
   {
    "name": "get_reports_filter_options",
