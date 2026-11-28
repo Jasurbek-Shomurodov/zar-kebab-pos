@@ -551,13 +551,13 @@ function LuxPriceRow({ item, lang, pricing, formatPrice }) {
           </span>
         ))}
       </p>
-      <p className="lux-title ml-auto flex flex-shrink-0 flex-col items-end text-right text-[14px] font-semibold leading-tight sm:text-[15px]">
+      <p className="lux-title ml-auto flex min-w-0 max-w-full flex-col items-end text-right text-[14px] font-semibold leading-tight sm:text-[15px]">
         {pricing.discounted && (
           <EditorialPrice amount={pricing.oldPrice} formatPrice={formatPrice} className="lux-muted text-xs font-normal line-through" />
         )}
         <span className={pricing.discounted ? 'lux-gold' : ''}>
           <EditorialPrice amount={pricing.price} formatPrice={formatPrice} />
-          {pricing.maxPrice > pricing.price && <> – <EditorialPrice amount={pricing.maxPrice} formatPrice={formatPrice} /></>}
+          {pricing.maxPrice > pricing.price && <> <span className="whitespace-nowrap">– <EditorialPrice amount={pricing.maxPrice} formatPrice={formatPrice} /></span></>}
           {priceUnit && <span className="lux-muted text-[length:max(0.8em,12px)]">{priceUnit}</span>}
         </span>
       </p>
@@ -940,7 +940,7 @@ export function PublicDishDetailPage({ item, category, lang, onBack, formatPrice
             <div className={`flex flex-shrink-0 flex-col items-end pt-1.5 md:!flex-row md:!items-baseline md:gap-3 md:!pt-0 ${stackPrice ? '!items-start !pt-0' : ''}`}>
               <p className={`whitespace-nowrap font-semibold ${stackPrice ? 'text-[19px] sm:text-[21px]' : 'text-[21px] sm:text-[24px]'}`} style={{ color: ui.title }}>
                 <EditorialPrice amount={pricing.price} formatPrice={formatPrice} />
-                {pricing.maxPrice > pricing.price && <> – <EditorialPrice amount={pricing.maxPrice} formatPrice={formatPrice} /></>}
+                {pricing.maxPrice > pricing.price && <> <span className="whitespace-nowrap">– <EditorialPrice amount={pricing.maxPrice} formatPrice={formatPrice} /></span></>}
                 {priceUnit && <span className="text-[0.6em] font-normal" style={{ color: ui.muted }}>{priceUnit}</span>}
               </p>
               {pricing.discounted && (

@@ -854,7 +854,7 @@ export default function MonthlyEstimate() {
                 lang={lang}
               />
 
-              <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1fr]">
                 <FlowSection
                   title={l.moneyCame}
                   total={totalInflow}
@@ -1120,9 +1120,9 @@ function FlowSection({ title, total, rows, emptyText }) {
       {rows.length === 0 ? (
         <div className="ws-empty"><p>{emptyText}</p></div>
       ) : (
-        <div className="grid gap-5 md:grid-cols-[150px_1fr] md:items-center">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-[150px_minmax(0,1fr)] md:items-center">
           <Donut rows={rows} total={total} />
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             {rows.map(row => {
               const width = total > 0 ? Math.max(4, Math.round((row.amount / total) * 100)) : 0
               return (
@@ -1130,7 +1130,7 @@ function FlowSection({ title, total, rows, emptyText }) {
                   <div className="mb-1.5 flex items-center justify-between gap-3">
                     <span className="flex min-w-0 items-center gap-2 text-sm text-[#22201d]">
                       <span aria-hidden="true" className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
-                      <span className="truncate">{row.label}</span>
+                      <span className="min-w-0 truncate">{row.label}</span>
                     </span>
                     <span className="flex-shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-[#22201d]">{formatCurrency(row.amount)}</span>
                   </div>

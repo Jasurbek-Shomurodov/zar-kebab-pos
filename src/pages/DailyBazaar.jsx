@@ -1529,7 +1529,7 @@ function BazaarAnalytics({ l, lang, summary, categoryFilter, dateFrom, dateTo })
         <MetricCard label={l.activeDays} value={summary.activeDays} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <AnalyticsSection title={l.dailySpend}>
           <div className="max-h-[390px] space-y-2 overflow-y-auto pr-1">
             {summary.daily.map(row => {
@@ -1559,7 +1559,7 @@ function BazaarAnalytics({ l, lang, summary, categoryFilter, dateFrom, dateTo })
         </AnalyticsSection>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.8fr_1.2fr]">
         <AnalyticsSection title={l.paymentSpend}>
           <div className="space-y-3">
             {summary.payments.map(row => {

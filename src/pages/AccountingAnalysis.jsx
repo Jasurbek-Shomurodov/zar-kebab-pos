@@ -1171,7 +1171,7 @@ export default function AccountingAnalysis() {
                 breakEvenFor={targetForPeriod}
               />
 
-              <div className="grid gap-5 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <ChartCard title={l.categoriesTitle} help="categories" description={l.categoriesSub}>
                   <DonutChart
                     lang={lang}
@@ -1503,13 +1503,13 @@ function StatCell({ label, value, sub, tone, help = null }) {
 function InvestorSupportBars({ months, l, lang }) {
   const max = Math.max(...months.map(row => row.amount), 0)
   return (
-    <div>
+    <div className="min-w-0">
       <p className="ws-caption mb-2">{l.supportByMonth}</p>
       <div className="overflow-x-auto"><div className="flex h-32 items-end gap-1" role="list">
         {months.map(row => {
           const name = formatMonthYear(row.key, lang, row.key)
           return (
-            <div key={row.key} role="listitem" className="flex h-full min-w-[60px] flex-1 flex-col items-center justify-end gap-1" title={`${name}: ${formatCurrency(row.amount)}`}>
+            <div key={row.key} role="listitem" className="relative flex h-full min-w-[60px] flex-1 flex-col items-center justify-end gap-1" title={`${name}: ${formatCurrency(row.amount)}`}>
               {row.amount > 0 && <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-[#2a78d6]">{formatCompactCurrency(row.amount, lang)}</span>}
               <div className={`w-full max-w-[28px] rounded-t-md ${row.amount > 0 ? 'bg-[#2a78d6]' : 'bg-[#efece9]'}`} style={{ height: row.amount > 0 && max > 0 ? `${Math.max(6, (row.amount / max) * 80)}%` : '3px' }} />
               <span className="text-xs text-[#68655f]">{name.slice(0, 3)}</span>
@@ -1528,7 +1528,7 @@ function InvestorSupportPanel({ investor, payback, status, l, lang }) {
   let body
   if (status === 'loading') {
     body = (
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-3"><Shimmer className="h-4 w-40" /><Shimmer className="h-9 w-64" /><Shimmer className="h-2.5 w-full" /><Shimmer className="h-10 w-full" /></div>
         <Shimmer className="h-32 w-full rounded-xl" />
       </div>
@@ -1543,11 +1543,11 @@ function InvestorSupportPanel({ investor, payback, status, l, lang }) {
     const n = investor.monthCount
     body = (
       <>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="min-w-0 space-y-3">
             <div>
               <p className="ws-caption">{investor.firstMonth ? fillText(l.investedSince, { month: formatMonthYear(investor.firstMonth, lang, investor.firstMonth) }) : l.investedTotal}</p>
-              <p className="mt-1 whitespace-nowrap text-[clamp(28px,2.6vw,38px)] font-semibold leading-tight tracking-[-.02em] tabular-nums text-[#2a78d6]"><RollingText text={formatCurrency(investor.invested)} /></p>
+              <p className="mt-1 whitespace-nowrap text-[clamp(24px,2.6vw,38px)] font-semibold leading-tight tracking-[-.02em] tabular-nums text-[#2a78d6]"><RollingText text={formatCurrency(investor.invested)} /></p>
             </div>
             {payback && (
               <>
@@ -1724,7 +1724,7 @@ function MonthlySpendingCard({ spending, status, l, lang, categoryName, onRetry 
             {spending.months.map(month => {
               const name = formatMonthYear(month.key, lang, month.key)
               return (
-                <div key={month.key} role="listitem" className="flex h-full min-w-[60px] flex-1 flex-col items-center justify-end gap-1" title={`${name}: ${formatCurrency(month.total)}`}>
+                <div key={month.key} role="listitem" className="relative flex h-full min-w-[60px] flex-1 flex-col items-center justify-end gap-1" title={`${name}: ${formatCurrency(month.total)}`}>
                   <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-[#68655f]">{month.total > 0 ? formatCompactCurrency(month.total, lang) : ''}</span>
                   <div className="flex w-full max-w-[28px] flex-col-reverse overflow-hidden rounded-t-md" style={{ height: `${Math.max(month.total > 0 ? 4 : 0, (month.total / max) * 82)}%` }}>
                     {month.parts.map(part => <div key={part.key} style={{ height: `${(part.amount / month.total) * 100}%`, backgroundColor: colorOf[part.key] }} />)}
@@ -1964,7 +1964,7 @@ function OwnerProfitCard({ overview, status, l, lang, onOpen }) {
   } else {
     const max = Math.max(...overview.months.map(row => Math.abs(row.ownerProfit)), 1)
     body = (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div className="min-w-0 space-y-3">
           <div>
             <p className="ws-caption">{fillText(l.ownerProfitTotal, { n: overview.count })}</p>
@@ -2116,12 +2116,12 @@ function GrowthSection({ growth, overview, profitRows, periodTotals, breakEven, 
 
       {cashflowStatus === 'ready' && periodTotals && <PeriodTotalsCard totals={periodTotals} l={l} lang={lang} />}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <RecordsCard overview={overview} l={l} lang={lang} />
         <BreakEvenCard summary={breakEven} l={l} lang={lang} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard title={l.profitTitle} help="profit" description={l.profitSub}>
           {cashflowStatus === 'ready'
             ? <TrendChart rows={profitRows} styleKey="totals" interval="month" breakEvenFor={null} l={l} lang={lang} />
