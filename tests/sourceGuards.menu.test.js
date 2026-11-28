@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { functionBody, readSource, root, sourceFiles } from './helpers/sourceGuard.js'
+import { functionBody, readAdminMenuSource, readSource, root, sourceFiles } from './helpers/sourceGuard.js'
 
 test('AdminMenu keeps upload errors inside the matching media fields', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const imageField = functionBody(source, 'ImageUploadField')
   const galleryField = functionBody(source, 'MediaGalleryField')
 
@@ -13,7 +13,7 @@ test('AdminMenu keeps upload errors inside the matching media fields', () => {
 })
 
 test('AdminMenu accepts verified images and product video without client recompression', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const validator = functionBody(source, 'validateMenuImage')
   const uploadField = functionBody(source, 'MediaGalleryField')
 
@@ -97,7 +97,7 @@ test('R2 deletion and upload stay inside flat menu image prefixes', () => {
 })
 
 test('AdminMenu cleans up replaced or cancelled uploaded menu images', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const uploadField = functionBody(source, 'ImageUploadField')
   const galleryField = functionBody(source, 'MediaGalleryField')
   const adminMenu = functionBody(source, 'AdminMenu')
@@ -160,7 +160,7 @@ test('ImageLoadShimmer shows cached images that loaded before onLoad fires', () 
 })
 
 test('AdminMenu item descriptions support multiline text and bold markup', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const body = functionBody(source, 'DescriptionField')
 
   assert.match(source, /Bold/)
@@ -188,21 +188,21 @@ test('menu product descriptions render new lines and bold safely', () => {
 })
 
 test('AdminMenu sortable item card does not reference upload error state', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const body = functionBody(source, 'SortableItemCard')
 
   assert.doesNotMatch(body, /\berror\b/)
 })
 
 test('AdminMenu has one upload error render per media field', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const matches = source.match(/\{error && <p/g) || []
 
   assert.equal(matches.length, 2)
 })
 
 test('AdminMenu preserves menu scroll when returning from product editor', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const appShell = readSource('src/components/AppShell.jsx')
   const openEditItem = functionBody(adminMenu, 'openEditItem')
   const openNewItem = functionBody(adminMenu, 'openNewItem')
@@ -223,7 +223,7 @@ test('AdminMenu preserves menu scroll when returning from product editor', () =>
 
 test('AdminMenu categories use a dedicated responsive editor page', () => {
   const app = readSource('src/App.jsx')
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
 
   assert.match(app, /path="\/admin\/menu\/category\/:categoryId"/)
   assert.match(adminMenu, /const isCategoryEditorPage = !!categoryId/)
@@ -310,7 +310,7 @@ test('public and waiter menu cards stay dense enough for tablet browsing', () =>
 })
 
 test('cashier-only menu items are hidden from customer menus but available to cashier quick items', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const publicMenu = readSource('src/pages/PublicMenu.jsx')
   const waiterOrder = readSource('src/pages/WaiterOrder.jsx')
   const telegram = readSource('src/pages/TelegramMiniApp.jsx')
@@ -352,7 +352,7 @@ test('cashier-only menu items are hidden from customer menus but available to ca
 })
 
 test('public-hidden menu items stay available to waiter table ordering', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const waiterOrder = readSource('src/pages/WaiterOrder.jsx')
   const publicMenu = readSource('src/pages/PublicMenu.jsx')
   const telegram = readSource('src/pages/TelegramMiniApp.jsx')
@@ -378,7 +378,7 @@ test('public-hidden menu items stay available to waiter table ordering', () => {
 })
 
 test('hidden menu categories are hidden from customer-facing menus only', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const publicMenu = readSource('src/pages/PublicMenu.jsx')
   const waiterOrder = readSource('src/pages/WaiterOrder.jsx')
   const telegram = readSource('src/pages/TelegramMiniApp.jsx')
@@ -412,7 +412,7 @@ test('hidden menu categories are hidden from customer-facing menus only', () => 
 })
 
 test('waiter-hidden menu categories are hidden from waiter table ordering only', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const publicMenu = readSource('src/pages/PublicMenu.jsx')
   const waiterOrder = readSource('src/pages/WaiterOrder.jsx')
   const telegram = readSource('src/pages/TelegramMiniApp.jsx')
@@ -436,7 +436,7 @@ test('waiter-hidden menu categories are hidden from waiter table ordering only',
 })
 
 test('selected categories can be hidden only from Tourist-priced menus', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const waiterOrder = readSource('src/pages/WaiterOrder.jsx')
   const publicMenu = readSource('src/pages/PublicMenu.jsx')
   const guestCart = readSource('src/lib/guestCart.js')
@@ -457,7 +457,7 @@ test('selected categories can be hidden only from Tourist-priced menus', () => {
 })
 
 test('menu item availability controls waiter visibility without a redundant waiter-hide setting', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const publicMenu = readSource('src/pages/PublicMenu.jsx')
   const waiterOrder = readSource('src/pages/WaiterOrder.jsx')
   const telegram = readSource('src/pages/TelegramMiniApp.jsx')
@@ -492,7 +492,7 @@ test('menu item availability controls waiter visibility without a redundant wait
 })
 
 test('selected staff can bypass category schedules only in waiter ordering', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const waiterOrder = readSource('src/pages/WaiterOrder.jsx')
   const publicMenu = readSource('src/pages/PublicMenu.jsx')
   const telegram = readSource('src/pages/TelegramMiniApp.jsx')
@@ -550,7 +550,7 @@ test('availability affects only waiter visibility while public-hidden remains cu
 })
 
 test('AdminMenu visibility badges name the affected menu scope', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const itemStatus = functionBody(adminMenu, 'itemVisibilityStatusLabel')
   const categoryStatus = functionBody(adminMenu, 'categoryVisibilityStatusLabel')
 
@@ -572,7 +572,7 @@ test('AdminMenu visibility badges name the affected menu scope', () => {
 })
 
 test('AdminMenu read-only category rows keep their columns aligned', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const categoryRow = functionBody(adminMenu, 'SortableCatRow')
 
   assert.match(adminMenu, /const CAT_EDIT_GRID =/)
@@ -584,7 +584,7 @@ test('AdminMenu read-only category rows keep their columns aligned', () => {
 })
 
 test('AdminMenu visibility toggles show scoped loading feedback', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const toggleButton = functionBody(source, 'VisibilityToggleButton')
   const adminMenu = functionBody(source, 'AdminMenu')
 
@@ -604,7 +604,7 @@ test('AdminMenu visibility toggles show scoped loading feedback', () => {
 })
 
 test('meal availability changes require Manage Menu access in the UI and database', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const permissions = readSource('src/lib/permissions.js')
   const db = readSource('src/lib/db.js')
   const migration = readSource('migrations/122_menu_item_availability_manage_menu_access.sql')
@@ -642,7 +642,7 @@ test('meal availability changes require Manage Menu access in the UI and databas
 })
 
 test('public menu hiding is owner-only in the product editor and database', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const permissions = readSource('src/lib/permissions.js')
   const migration = readSource('migrations/121_owner_only_menu_item_public_visibility.sql')
   const adminMenu = functionBody(source, 'AdminMenu')
@@ -667,7 +667,7 @@ test('public menu hiding is owner-only in the product editor and database', () =
 })
 
 test('menu catalog archival follows Manage Menu in the UI and database', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const permissions = readSource('src/lib/permissions.js')
   const migration = readSource('migrations/223_manage_menu_catalog_archival.sql')
   const adminMenu = functionBody(source, 'AdminMenu')
@@ -706,7 +706,7 @@ test('menu catalog archival follows Manage Menu in the UI and database', () => {
 })
 
 test('AdminMenu edit save stays disabled until product fields change', () => {
-  const source = readSource('src/pages/AdminMenu.jsx')
+  const source = readAdminMenuSource()
   const adminMenu = functionBody(source, 'AdminMenu')
 
   assert.match(source, /function getItemFormFingerprint\(form = \{\}\)/)
@@ -720,7 +720,7 @@ test('AdminMenu edit save stays disabled until product fields change', () => {
 
 test('menu management uses one logical feature access without a duplicate edit toggle', () => {
   const permissions = readSource('src/lib/permissions.js')
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const team = readSource('src/pages/AdminUsers.jsx')
   const imageAuth = readSource('api/menu-image/_lib/auth.js')
   const imageUpload = readSource('api/menu-image/upload.js')
@@ -797,7 +797,7 @@ test('menu and category writes surface Supabase errors', () => {
 })
 
 test('menu item titles and descriptions are trimmed in the editor, app writes, and database', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const db = readSource('src/lib/db.js')
   const i18n = readSource('src/lib/i18n.js')
   const migration = readSource('migrations/104_trim_menu_item_text.sql')
@@ -820,7 +820,7 @@ test('menu item deletion is soft-delete only so history analytics keep lookup co
   const db = readSource('src/lib/db.js')
   const menuReducer = readSource('src/store/menuReducer.js')
   const appContext = readSource('src/store/AppContext.jsx')
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const cartPanel = readSource('src/components/CartPanel.jsx')
   const menuItems = readSource('src/lib/menuItems.js')
   const migration = readSource('migrations/078_menu_item_safe_delete.sql')
@@ -884,7 +884,7 @@ test('category deletion archives report context and hard catalog deletes are blo
   const db = readSource('src/lib/db.js')
   const menuReducer = readSource('src/store/menuReducer.js')
   const appContext = readSource('src/store/AppContext.jsx')
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const menuItems = readSource('src/lib/menuItems.js')
   const migration = readSource('migrations/115_archive_menu_catalog_deletions.sql')
 
@@ -904,7 +904,7 @@ test('Manage Menu Archive tab restores archived items and categories without del
   const db = readSource('src/lib/db.js')
   const menuReducer = readSource('src/store/menuReducer.js')
   const appContext = readSource('src/store/AppContext.jsx')
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
 
   assert.match(db, /case 'RESTORE_MENU_ITEM': \{[\s\S]*?\.from\('menu_items'\)[\s\S]*?\.update\(\{ deleted_at: null \}\)/)
   assert.match(db, /case 'RESTORE_CATEGORY': \{[\s\S]*?\.from\('menu_categories'\)[\s\S]*?\.update\(\{ deleted_at: null \}\)/)
@@ -917,4 +917,13 @@ test('Manage Menu Archive tab restores archived items and categories without del
   assert.match(adminMenu, /state\.menuItems\s*\.filter\(isDeletedMenuItem\)/)
   assert.match(functionBody(adminMenu, 'restoreArchived'), /if \(!canDeleteMenuCatalog/)
   assert.doesNotMatch(functionBody(adminMenu, 'restoreArchived'), /window\.confirm|alert\(/)
+})
+
+test('the menu admin page imports every module split out of it', () => {
+  const page = readSource('src/pages/AdminMenu.jsx')
+  for (const path of ['../components/adminMenu/menuFormFields', '../components/adminMenu/menuMediaUpload', '../components/adminMenu/OptionGroupsEditor', '../lib/menuOptionGroups']) {
+    assert.match(page, new RegExp(`from '${path.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}'`), path)
+  }
+  // The pure variant conversion has no React or Supabase dependency.
+  assert.doesNotMatch(readSource('src/lib/menuOptionGroups.js'), /from 'react'|supabase/)
 })

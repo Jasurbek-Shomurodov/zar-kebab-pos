@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { functionBody, readSource, root, sourceFiles } from './helpers/sourceGuard.js'
+import { functionBody, readAdminMenuSource, readSource, root, sourceFiles } from './helpers/sourceGuard.js'
 
 test('Catering public page is routed and has Russian SEO and contact CTAs', () => {
   const app = readSource('src/App.jsx')
@@ -112,7 +112,7 @@ test('MenuCategoryScroller scrolls inside the nearest app content scroller', () 
 })
 
 test('Admin menu pins collapsed categories to its AppShell scroll area', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const scroller = readSource('src/components/MenuCategoryScroller.jsx')
 
   assert.match(adminMenu, /sectionPrefix="admin-menu-category"[\s\S]*scrollContainerRef=\{shellScrollRef\}/)
@@ -223,7 +223,7 @@ test('the Zar Kebab public website follows the system language until a visitor p
 })
 
 test('menu item discounts use old_price for display and public deals', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const publicMenu = readSource('src/pages/PublicMenu.jsx')
   const productCards = readSource('src/components/MenuProductCards.jsx')
   const telegram = readSource('src/pages/TelegramMiniApp.jsx')
@@ -246,7 +246,7 @@ test('menu item discounts use old_price for display and public deals', () => {
 })
 
 test('menu costs stay private, snapshot onto sold items, and drive profit outputs', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const dashboard = readSource('src/pages/AdminDashboard.jsx')
   const accountingPage = readSource('src/pages/AccountingAnalysis.jsx')
   const accountingKpi = readSource('src/components/AccountingKpi.jsx')
@@ -345,7 +345,7 @@ test('menu costs stay private, snapshot onto sold items, and drive profit output
 })
 
 test('AdminMenu product editor formats price inputs while storing digits', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const moneyInput = readSource('src/lib/moneyInput.js')
   const moneyField = functionBody(adminMenu, 'MoneyField')
   const pricingFields = functionBody(adminMenu, 'PricingFields')
@@ -354,7 +354,7 @@ test('AdminMenu product editor formats price inputs while storing digits', () =>
   assert.match(moneyInput, /export function normalizeMoneyInput/)
   assert.match(moneyInput, /export function formatMoneyInput/)
   assert.match(moneyInput, /export function numberFromMoneyInput/)
-  assert.match(adminMenu, /import \{ formatMoneyInput, normalizeMoneyInput, numberFromMoneyInput \} from '\.\.\/lib\/moneyInput'/)
+  assert.match(adminMenu, /import \{ formatMoneyInput, normalizeMoneyInput, numberFromMoneyInput \} from '(\.\.\/)+lib\/moneyInput'/)
   assert.match(moneyField, /type="text"/)
   assert.match(moneyField, /inputMode="numeric"/)
   assert.match(moneyField, /value=\{formatMoneyInput\(value\)\}/)
@@ -377,7 +377,7 @@ test('AdminMenu product editor formats price inputs while storing digits', () =>
 })
 
 test('menu items expose generated immutable external provider ids', () => {
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const db = readSource('src/lib/db.js')
   const reducer = readSource('src/store/menuReducer.js')
   const dbHealth = readSource('src/lib/dbHealth.js')
@@ -457,7 +457,7 @@ test('menu items support and display nutrition values', () => {
   const millilitresMigration = readSource('migrations/034_menu_item_millilitres.sql')
   const stockMigration = readSource('migrations/050_menu_item_stock_count.sql')
   const dbHealth = readSource('src/lib/dbHealth.js')
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const categoryScroller = readSource('src/components/MenuCategoryScroller.jsx')
   const productCards = readSource('src/components/MenuProductCards.jsx')
   const cartPanel = readSource('src/components/CartPanel.jsx')
@@ -519,7 +519,7 @@ test('menu items support required option variants with parent product ids', () =
   const selectedOptionsMigration = readSource('migrations/072_order_item_selected_options.sql')
   const dbHealth = readSource('src/lib/dbHealth.js')
   const dbHealthScript = readSource('scripts/check-db-health.js')
-  const adminMenu = readSource('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const productCards = readSource('src/components/MenuProductCards.jsx')
   const waiterOrder = readSource('src/pages/WaiterOrder.jsx')
   const cartReducer = readSource('src/store/cartReducer.js')

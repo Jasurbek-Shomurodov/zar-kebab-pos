@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { readAdminMenuSource } from './helpers/sourceGuard.js'
 
 function source(path) {
   return readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -42,7 +43,7 @@ test('Tech Cards exposes a prominent meal-category filter with counts and locali
 
 test('Tech Cards omit categories that do not require recipes', () => {
   const page = source('src/pages/TechCards.jsx')
-  const adminMenu = source('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const helpers = source('src/lib/techCards.js')
 
   assert.match(helpers, /'alcohol',[\s\S]*'utensils',[\s\S]*'carbonated drinks'/)
@@ -218,13 +219,13 @@ test('mobile tech-card save button is hidden by a wrapper because ws-btn display
 })
 
 test('menu product editor links directly to its tech card', () => {
-  const adminMenu = source('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   assert.match(adminMenu, /navigate\(`\/admin\/tech-cards\/\$\{encodeURIComponent\(form\.id\)\}`\)/)
 })
 
 test('saved tech-card cost replaces and locks the current menu real cost only', () => {
   const migration = source('migrations/155_tech_card_real_costs.sql')
-  const adminMenu = source('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const techCards = source('src/pages/TechCards.jsx')
   const db = source('src/lib/db.js')
 

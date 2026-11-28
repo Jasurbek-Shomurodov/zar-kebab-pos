@@ -41,3 +41,17 @@ export function functionBody(source, functionName) {
 
   assert.fail(`${functionName} body should close`)
 }
+
+// The menu admin page plus the modules split out of it, read as one source so
+// guards written against the page keep covering the code that moved.
+export const ADMIN_MENU_SOURCES = [
+  'src/pages/AdminMenu.jsx',
+  'src/components/adminMenu/menuFormFields.jsx',
+  'src/components/adminMenu/menuMediaUpload.jsx',
+  'src/components/adminMenu/OptionGroupsEditor.jsx',
+  'src/lib/menuOptionGroups.js',
+]
+
+export function readAdminMenuSource() {
+  return ADMIN_MENU_SOURCES.map(readSource).join('\n')
+}

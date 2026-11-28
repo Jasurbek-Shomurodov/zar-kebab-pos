@@ -1,24 +1,32 @@
 import { eligibleCategoryProfileIds } from '../lib/categoryScheduleAccess'
 import { formatWriteError } from '../lib/writeErrorMessage'
 import { orderTypeLabel } from '../lib/orderTypes'
-import React, { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import WorkspaceDialog from '../components/WorkspaceDialog'
-import TimePicker24 from '../components/TimePicker24'
 import { Shimmer } from '../components/PageShimmer'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  DndContext, closestCenter, pointerWithin, PointerSensor, TouchSensor,
-  useSensor, useSensors, DragOverlay,
+  DndContext,
+  closestCenter,
+  pointerWithin,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  DragOverlay,
 } from '@dnd-kit/core'
 import {
-  SortableContext, useSortable,
-  arrayMove, rectSortingStrategy, verticalListSortingStrategy,
+  SortableContext,
+  useSortable,
+  arrayMove,
+  rectSortingStrategy,
+  verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useApp } from '../store/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { t, getItemName, getCategoryName } from '../lib/i18n'
-import { formatCurrency, formatPercent } from '../lib/formatCurrency'
+import { formatCurrency } from '../lib/formatCurrency'
 import { formatLongDateTime } from '../lib/dateFormat'
 import { DEFAULT_MENU_PREP_MINUTES, menuPrepTimeLabel, normalizeMenuPrepMinutes } from '../lib/menuPrepTime'
 import { gramsLabel, kcalLabel, millilitresLabel, servesLabel } from '../lib/nutrition'
@@ -43,52 +51,71 @@ import {
 } from '../lib/menuItems'
 import MenuWeekdayPicker from '../components/MenuWeekdayPicker'
 import {
-  Plus, Edit2, Trash2, Archive, X, UtensilsCrossed,
-  Search, LayoutGrid, List, Tag, FolderOpen, GripVertical,
-  ImagePlus, Loader2, Bold, Eye, EyeOff, Lock, Clock3, ClipboardList, RotateCcw, Snowflake,
+  Plus,
+  Edit2,
+  Trash2,
+  Archive,
+  UtensilsCrossed,
+  Search,
+  LayoutGrid,
+  List,
+  Tag,
+  FolderOpen,
+  GripVertical,
+  Loader2,
+  Eye,
+  EyeOff,
+  Lock,
+  Clock3,
+  ClipboardList,
+  RotateCcw,
+  Snowflake,
 } from 'lucide-react'
 import { OperationalError, OperationalLoading } from '../components/OperationalState'
 import { useAppDataStatus } from '../store/appHooks'
-import MenuMedia from '../components/MenuMedia'
 import { supabase } from '../lib/supabase'
-import { formatMoneyInput, normalizeMoneyInput, numberFromMoneyInput } from '../lib/moneyInput'
+import { numberFromMoneyInput } from '../lib/moneyInput'
 import {
   canChangeMenuItemAvailability,
   canChangeMenuItemPublicVisibility,
   canDeleteMenuCatalog as canDeleteMenuCatalogForProfile,
   canEditMenu as canEditMenuForProfile,
-  canViewPage, normalizeRole,
+  canViewPage,
+  normalizeRole,
 } from '../lib/permissions'
-import { getSaleProfitSummary } from '../lib/profit'
-import { getRequiredMenuItemCost, hasRequiredMenuItemCost, isTechCardMenuItemCost } from '../lib/menuItemCosts'
-import { isTechCardEligibleMenuItem, parseTechCardCostOverruns, techCardEditorPath } from '../lib/techCards'
+import { getRequiredMenuItemCost, hasRequiredMenuItemCost } from '../lib/menuItemCosts'
+import {
+  isTechCardEligibleMenuItem,
+  parseTechCardCostOverruns,
+  techCardEditorPath,
+} from '../lib/techCards'
 import TechCardCostOverrunList from '../components/TechCardCostOverrunList'
+import { getMenuItemMediaUrls, hasMenuItemImage, normalizeMenuMediaUrls } from '../lib/menuMedia'
+import { invalidMenuNameFields, trimMenuItemTextFields, trimMenuItemTextValue } from '../lib/menuItemText'
+import { MENU_SALE_UNIT_PIECE, menuPriceUnitSuffix, normalizeMenuSaleUnit } from '../lib/menuSaleUnits'
+import { optionGroupsToEditor, editorToOptionGroups, editorToVariantCosts } from '../lib/menuOptionGroups'
 import {
-  getMenuItemMediaUrls,
-  hasMenuItemImage,
-  isMenuVideoUrl,
-  MENU_IMAGE_ACCEPT,
-  MENU_IMAGE_MIME_TYPES,
-  MENU_PRODUCT_MEDIA_ACCEPT,
-  MENU_VIDEO_MIME_TYPES,
-  normalizeMenuMediaUrls,
-} from '../lib/menuMedia'
-import { invalidMenuNameFields, menuNameHasValidStart, trimMenuItemTextFields, trimMenuItemTextValue } from '../lib/menuItemText'
+  deleteMenuImageFromR2,
+  SafeMenuImage,
+  ImageUploadField,
+  MediaGalleryField,
+} from '../components/adminMenu/menuMediaUpload'
 import {
-  MENU_SALE_UNIT_KG,
-  MENU_SALE_UNIT_PIECE,
-  menuPriceUnitSuffix,
-  menuSaleUnitLabel,
-  normalizeMenuSaleUnit,
-} from '../lib/menuSaleUnits'
+  Modal,
+  closeDialogLabel,
+  ScheduleTimeField,
+  Field,
+  menuNameStartError,
+  ItemMarginBadge,
+  PricingFields,
+  SaleUnitField,
+  DescriptionField,
+} from '../components/adminMenu/menuFormFields'
+import { OptionGroupsEditor } from '../components/adminMenu/OptionGroupsEditor'
 
 // ── Shared primitives ─────────────────────────────────────────────────────────
 
 const ADMIN_MENU_SCROLL_KEY = 'zar-admin-menu-scroll-top'
-const MENU_IMAGE_TYPES = new Set(MENU_IMAGE_MIME_TYPES)
-const MENU_PRODUCT_MEDIA_TYPES = new Set([...MENU_IMAGE_MIME_TYPES, ...MENU_VIDEO_MIME_TYPES])
-const MAX_MENU_MEDIA_BYTES = 4 * 1024 * 1024
-
 function saveAdminMenuScrollPosition(scrollTop) {
   if (typeof sessionStorage === 'undefined') return
   const normalized = Math.max(0, Math.round(Number(scrollTop) || 0))
@@ -110,624 +137,6 @@ function takeSavedAdminMenuScrollPosition() {
 function clearSavedAdminMenuScrollPosition() {
   if (typeof sessionStorage === 'undefined') return
   sessionStorage.removeItem(ADMIN_MENU_SCROLL_KEY)
-}
-
-function validateMenuImage(file, allowVideo = false) {
-  const allowedTypes = allowVideo ? MENU_PRODUCT_MEDIA_TYPES : MENU_IMAGE_TYPES
-  if (!allowedTypes.has(String(file?.type || '').toLowerCase())) {
-    throw new Error(allowVideo
-      ? 'Only JPEG, PNG, WebP, GIF, AVIF, MP4, or WebM menu media is allowed'
-      : 'Only JPEG, PNG, WebP, GIF, or AVIF images are allowed')
-  }
-  if (Number(file?.size || 0) > MAX_MENU_MEDIA_BYTES) throw new Error('File must be 4 MB or smaller')
-  return file
-}
-
-async function getAuthToken() {
-  const { data: { session } } = await supabase.auth.getSession()
-  return session?.access_token || ''
-}
-
-async function uploadMenuImageToR2({ file, type, entityId }) {
-  const token = await getAuthToken()
-  const body = new FormData()
-  body.append('file', file)
-  body.append('type', type)
-  if (entityId) body.append('entityId', entityId)
-
-  const response = await fetch('/api/menu-image/upload', {
-    method: 'POST',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body,
-  })
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.error || 'Could not upload image')
-  return data
-}
-
-function formatMenuImageUploadError(lang, message) {
-  const text = String(message || '')
-  return text
-}
-
-async function deleteMenuImageFromR2(imageUrl) {
-  if (!imageUrl) return
-  const token = await getAuthToken()
-  await fetch('/api/menu-image/delete', {
-    method: 'DELETE',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ url: imageUrl }),
-  })
-}
-
-function SafeMenuImage({ src, alt = '', className = '', fallbackClassName = '', iconSize = 28 }) {
-  return (
-    <MenuMedia
-      src={src}
-      alt={alt}
-      className={className}
-      containerClassName={fallbackClassName || 'h-full w-full'}
-      fallback={
-        <div className={`bg-orange-50 flex items-center justify-center ${fallbackClassName}`}>
-          <UtensilsCrossed size={iconSize} className="text-orange-200" />
-        </div>
-      }
-    />
-  )
-}
-
-// Every pop-up of this page is the shared WorkspaceDialog: dialog semantics, focus trap,
-// Escape, a pinned title and a body that scrolls on its own.
-function Modal({ title, onClose, children, closeLabel, closeDisabled = false, variant = 'sheet', size = 'lg', footer = null, notice = null, initialFocusRef }) {
-  return (
-    <WorkspaceDialog
-      title={title}
-      onClose={onClose}
-      closeLabel={closeLabel}
-      variant={variant}
-      size={size}
-      busy={closeDisabled}
-      footer={footer}
-      notice={notice}
-      initialFocusRef={initialFocusRef}
-    >
-      {children}
-    </WorkspaceDialog>
-  )
-}
-
-function closeDialogLabel(lang) {
-  return lang === 'uz' ? 'Yopish' : lang === 'ru' ? 'Закрыть' : 'Close'
-}
-
-// Schedule time in 24-hour form (the native time input follows the device locale and shows AM/PM).
-// The stored value stays "HH:MM"; an empty value means "always shown", so the field can be cleared.
-function ScheduleTimeField({ label, value, onChange, lang, disabled = false }) {
-  const time = String(value || '').slice(0, 5)
-  const labels = {
-    hour: lang === 'uz' ? 'Soat' : lang === 'ru' ? 'Часы' : 'Hour',
-    minute: lang === 'uz' ? 'Daqiqa' : lang === 'ru' ? 'Минуты' : 'Minute',
-    done: lang === 'uz' ? 'Tayyor' : lang === 'ru' ? 'Готово' : 'Done',
-    clear: lang === 'uz' ? 'Vaqtni tozalash' : lang === 'ru' ? 'Очистить время' : 'Clear time',
-  }
-  const pick = next => {
-    const [hour = '', minute = ''] = String(next || '').split(':')
-    onChange(`${hour || '00'}:${minute || '00'}`)
-  }
-  return (
-    <div className="flex min-w-0 items-end gap-1">
-      <div className="min-w-0 flex-1">
-        <TimePicker24
-          value={time}
-          onChange={pick}
-          label={label}
-          hourLabel={labels.hour}
-          minuteLabel={labels.minute}
-          doneLabel={labels.done}
-          className="ws-input"
-          disabled={disabled}
-        />
-      </div>
-      {time && (
-        <button
-          type="button"
-          onClick={() => onChange('')}
-          disabled={disabled}
-          aria-label={`${labels.clear}: ${label}`}
-          title={labels.clear}
-          className="ws-btn ws-btn-ghost ws-btn-sm ws-btn-icon shrink-0"
-        >
-          <X aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  )
-}
-
-function Field({ label, type = 'text', value, onChange, placeholder, error = '', ...inputProps }) {
-  return (
-    <div>
-      <label className="ws-caption mb-1.5 block font-medium">{label}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        aria-invalid={error ? true : undefined}
-        {...inputProps}
-        className={`ws-input ${error ? '!border-red-400' : ''}`}
-      />
-      {error ? <p role="alert" className="mt-1 text-xs font-medium text-[#c4262c]">{error}</p> : null}
-    </div>
-  )
-}
-
-function menuNameStartError(lang, value) {
-  if (menuNameHasValidStart(value)) return ''
-  return lang === 'uz'
-    ? 'Nom bosh harf yoki raqam bilan boshlanishi kerak'
-    : lang === 'ru'
-      ? 'Название должно начинаться с заглавной буквы или цифры'
-      : 'Name must start with a capital letter or a number'
-}
-
-function MoneyField({ label, value, onChange, placeholder, className = '', labelClassName = '', ...inputProps }) {
-  const formattedPlaceholder = formatMoneyInput(placeholder) || placeholder
-  return (
-    <div>
-      <label className={labelClassName || 'ws-caption mb-1.5 block font-medium'}>{label}</label>
-      <input
-        type="text"
-        inputMode="numeric"
-        value={formatMoneyInput(value)}
-        onChange={event => onChange({ target: { value: normalizeMoneyInput(event.target.value) } })}
-        placeholder={formattedPlaceholder}
-        autoComplete="off"
-        {...inputProps}
-        className={className || 'ws-input tabular-nums'}
-      />
-    </div>
-  )
-}
-
-function formatProfitPct(value, lang) {
-  if (value == null) return '—'
-  return formatPercent(value, lang)
-}
-
-function ItemMarginBadge({ item, lang }) {
-  if (item.cost_price == null || String(item.cost_price).trim() === '') return null
-  const summary = getSaleProfitSummary(item.price, item.cost_price)
-  if (!summary) return null
-  const label = lang === 'uz' ? 'Marja' : lang === 'ru' ? 'Маржа' : 'Margin'
-  return (
-    <span className={`ws-badge tabular-nums ${summary.profit >= 0 ? 'ws-tone-positive' : 'ws-tone-negative'}`}>
-      {label}: {formatProfitPct(summary.marginPct, lang)}
-    </span>
-  )
-}
-
-function ProfitMarginPreview({ price, cost, lang, inheritedCost = false }) {
-  if (String(price ?? '').trim() === '' || String(cost ?? '').trim() === '') return null
-  const summary = getSaleProfitSummary(numberFromMoneyInput(price), numberFromMoneyInput(cost))
-  if (!summary) return null
-
-  const labels = lang === 'uz'
-    ? { profit: 'Sotuv foydasi', margin: 'Marja', markup: 'Ustama', inherited: 'Asosiy tannarx' }
-    : lang === 'ru'
-      ? { profit: 'Прибыль с продажи', margin: 'Маржа', markup: 'Наценка', inherited: 'Себестоимость товара' }
-      : { profit: 'Profit per sale', margin: 'Margin', markup: 'Markup', inherited: 'Parent cost' }
-  const margin = formatProfitPct(summary.marginPct, lang)
-  const markup = formatProfitPct(summary.markupPct, lang)
-  const positive = summary.profit >= 0
-
-  return (
-    <div className={`flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3 py-2 ${positive ? 'border-[#e4e1de] bg-[#f6f5f3]' : 'border-[#c4262c]/30 bg-[#c4262c]/[.06]'}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="ws-caption font-medium">{labels.profit}</span>
-        {inheritedCost && <span className="ws-badge">{labels.inherited}</span>}
-      </div>
-      <div className={`flex items-center gap-2 text-sm font-semibold tabular-nums ${positive ? 'text-[#1d7a52]' : 'text-[#c4262c]'}`}>
-        <span>{formatCurrency(summary.profit)}</span>
-        <span className={`ws-badge ${positive ? 'ws-tone-positive' : 'ws-tone-negative'}`}>{labels.margin}: {margin}</span>
-        <span className="ws-badge">{labels.markup}: {markup}</span>
-      </div>
-    </div>
-  )
-}
-
-function PricingFields({ form, setF, lang, compact = false, costRequired = false }) {
-  const priceUnit = menuPriceUnitSuffix(form.sale_unit, lang)
-  const techCardCost = isTechCardMenuItemCost(form)
-  const labels = lang === 'uz'
-    ? {
-        title: 'Narx va foyda',
-        private: 'Ichki ma’lumot',
-        current: 'Hozirgi narx',
-        old: 'Eski narx',
-        cost: 'Haqiqiy tannarx',
-        hint: 'Tannarx faqat sof foydani hisoblash uchun ishlatiladi. Menyu, buyurtma va cheklarda ko‘rsatilmaydi.',
-        techCardHint: 'Bu tannarx texnologik kartadan hisoblangan. Uni o‘zgartirish uchun texnologik kartani tahrirlang.',
-        required: 'Yangi mahsulot uchun haqiqiy tannarx majburiy.',
-      }
-    : lang === 'ru'
-      ? {
-          title: 'Цена и прибыль',
-          private: 'Внутренние данные',
-          current: 'Текущая цена',
-          old: 'Старая цена',
-          cost: 'Реальная себестоимость',
-          hint: 'Себестоимость используется только для расчёта чистой прибыли. Она не показывается в меню, заказах и чеках.',
-          techCardHint: 'Эта себестоимость рассчитана по техкарте. Чтобы изменить её, отредактируйте техкарту.',
-          required: 'Для нового товара реальная себестоимость обязательна.',
-        }
-      : {
-          title: 'Pricing and profit',
-          private: 'Internal data',
-          current: 'Current price',
-          old: 'Old price',
-          cost: 'Real cost',
-          hint: 'Cost is used only to calculate net profit. It is never shown in menus, orders, or receipts.',
-          techCardHint: 'This cost is calculated from the tech card. Edit the tech card to change it.',
-          required: 'Real cost is required for every new product.',
-        }
-  const missingRequiredCost = costRequired && !hasRequiredMenuItemCost(form.cost_price)
-
-  return (
-    <div className={`rounded-xl border border-[#e4e1de] ${compact ? 'p-3' : 'p-4'}`}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="ws-heading">{labels.title}</p>
-        <span className="ws-badge">
-          <Lock size={12} />
-          {labels.private}
-        </span>
-      </div>
-      <div className={`grid gap-3 ${compact ? 'sm:grid-cols-1' : 'sm:grid-cols-3'}`}>
-        <MoneyField label={`${labels.current} (UZS${priceUnit})`} value={form.price} onChange={setF('price')} placeholder="35000" />
-        <MoneyField label={`${labels.old} (UZS)`} value={form.old_price} onChange={setF('old_price')} placeholder="40000" />
-        <MoneyField
-          label={`${labels.cost} (UZS${priceUnit})${costRequired ? ' *' : ''}`}
-          value={form.cost_price}
-          onChange={setF('cost_price')}
-          placeholder="18000"
-          required={costRequired}
-          disabled={techCardCost}
-          aria-required={costRequired}
-          aria-invalid={missingRequiredCost}
-          className={`ws-input tabular-nums disabled:cursor-not-allowed disabled:!bg-[#efece9] disabled:!text-[#68655f] ${
-            missingRequiredCost ? '!border-[#c4262c]' : ''
-          }`}
-          labelClassName={`ws-caption mb-1.5 block font-medium ${missingRequiredCost ? '!text-[#c4262c]' : ''}`}
-        />
-      </div>
-      {costRequired && (
-        <p className={`ws-caption mt-2 font-medium ${missingRequiredCost ? '!text-[#c4262c]' : ''}`}>
-          * {labels.required}
-        </p>
-      )}
-      <div className="mt-3">
-        <ProfitMarginPreview price={form.price} cost={form.cost_price} lang={lang} />
-      </div>
-      <p className="ws-caption mt-3">
-        {techCardCost ? labels.techCardHint : labels.hint}
-      </p>
-    </div>
-  )
-}
-
-function SaleUnitField({ value, onChange, lang }) {
-  const label = lang === 'uz' ? 'Sotish birligi' : lang === 'ru' ? 'Единица продажи' : 'Sold by'
-  const hint = normalizeMenuSaleUnit(value) === MENU_SALE_UNIT_KG
-    ? (lang === 'uz' ? 'Narx va tannarx 1 kg uchun. Ofitsiant vaznni o‘nlik son bilan kiritadi.' : lang === 'ru' ? 'Цена и себестоимость указаны за 1 кг. Официант вводит вес дробным числом.' : 'Price and real cost are per 1 kg. The waiter enters a decimal weight.')
-    : (lang === 'uz' ? 'Miqdor faqat butun dona bilan kiritiladi.' : lang === 'ru' ? 'Количество вводится только целыми штуками.' : 'Quantity is entered in whole items.')
-
-  return (
-    <label className="block">
-      <span className="ws-caption mb-1.5 block font-medium">{label}</span>
-      <select
-        value={normalizeMenuSaleUnit(value)}
-        onChange={onChange}
-        className="ws-input"
-      >
-        <option value={MENU_SALE_UNIT_PIECE}>{menuSaleUnitLabel(MENU_SALE_UNIT_PIECE, lang)}</option>
-        <option value={MENU_SALE_UNIT_KG}>{menuSaleUnitLabel(MENU_SALE_UNIT_KG, lang)}</option>
-      </select>
-      <span className="ws-caption mt-1.5 block">{hint}</span>
-    </label>
-  )
-}
-
-function DescriptionField({ label, value, onChange, onBlur, lang }) {
-  const textareaRef = useRef(null)
-  const boldLabel = lang === 'uz' ? 'Qalin' : lang === 'ru' ? 'Жирный' : 'Bold'
-
-  function updateValue(nextValue) {
-    onChange({ target: { value: nextValue } })
-  }
-
-  function applyBold() {
-    const textarea = textareaRef.current
-    if (!textarea) return
-    const start = textarea.selectionStart
-    const end = textarea.selectionEnd
-    const current = String(value || '')
-    const selected = current.slice(start, end)
-    const insert = selected ? `**${selected}**` : '**bold**'
-    const nextValue = `${current.slice(0, start)}${insert}${current.slice(end)}`
-    updateValue(nextValue)
-    window.requestAnimationFrame(() => {
-      textarea.focus()
-      const cursorStart = selected ? start + insert.length : start + 2
-      const cursorEnd = selected ? cursorStart : start + 6
-      textarea.setSelectionRange(cursorStart, cursorEnd)
-    })
-  }
-
-  return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <label className="ws-caption block font-medium">{label}</label>
-        <button
-          type="button"
-          onClick={applyBold}
-          title={boldLabel}
-          aria-label={boldLabel}
-          className="ws-btn ws-btn-outline ws-btn-sm ws-btn-icon"
-        >
-          <Bold size={15} />
-        </button>
-      </div>
-      <textarea
-        ref={textareaRef}
-        value={value}
-        onChange={onChange}
-        onBlur={onBlur}
-        rows={4}
-        className="ws-input !h-auto min-h-[112px] resize-y leading-6"
-      />
-    </div>
-  )
-}
-
-function ImageUploadField({ label, value, onChange, onUploadComplete, lang, type, entityId, allowVideo = false }) {
-  const fileRef = useRef(null)
-  const [uploading, setUploading] = useState(false)
-  const [error, setError] = useState('')
-
-  async function handleFile(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    const input = e.target
-    setUploading(true)
-    setError('')
-    try {
-      const previousUrl = value
-      const data = await uploadMenuImageToR2({ file: validateMenuImage(file, allowVideo), type, entityId })
-      onChange({ target: { value: data.url } })
-      await onUploadComplete?.({ newUrl: data.url, previousUrl })
-    } catch (err) {
-      setError(`${t(lang, 'uploadError')}: ${formatMenuImageUploadError(lang, err.message)}`)
-    } finally {
-      setUploading(false)
-      input.value = ''
-    }
-  }
-
-  return (
-    <div>
-      <label className="ws-caption mb-1.5 block font-medium">{label}</label>
-      <div className="flex gap-2 items-center">
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          disabled={uploading}
-          className="ws-btn ws-btn-outline ws-btn-sm !h-11 border-dashed !border-[#dcd9d6]"
-        >
-          {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />}
-          {uploading ? t(lang, 'uploading') : t(lang, 'upload')}
-        </button>
-        <input
-          type="text"
-          value={value}
-          onChange={onChange}
-          placeholder="https://..."
-          className="ws-input flex-1"
-        />
-        <input
-          ref={fileRef}
-          type="file"
-          accept={allowVideo ? MENU_PRODUCT_MEDIA_ACCEPT : MENU_IMAGE_ACCEPT}
-          className="hidden"
-          onChange={handleFile}
-        />
-      </div>
-      {value && (
-        <MenuMedia
-          src={value}
-          alt={t(lang, allowVideo ? 'mediaPreview' : 'imagePreview')}
-          controls={allowVideo}
-          autoPlay={false}
-          className={`mt-2 rounded-[10px] border border-[#e4e1de] bg-[#f6f5f3] object-cover object-center ${allowVideo ? 'h-24 w-36' : 'h-20 w-20'}`}
-        />
-      )}
-      {allowVideo && <p className="ws-caption mt-1.5">{t(lang, 'mediaHelp')}</p>}
-      {error && <p role="alert" className="ws-notice ws-tone-negative mt-2 !py-2 !text-[13px]">{error}</p>}
-    </div>
-  )
-}
-
-function MediaGalleryField({ label, values, onChange, onUploadComplete, lang, entityId, required = false }) {
-  const fileRef = useRef(null)
-  const [urlDraft, setUrlDraft] = useState('')
-  const [uploading, setUploading] = useState(false)
-  const [error, setError] = useState('')
-  const mediaUrls = normalizeMenuMediaUrls(values)
-
-  async function handleFiles(event) {
-    const input = event.target
-    const files = [...(input.files || [])]
-    if (files.length === 0) return
-
-    setUploading(true)
-    setError('')
-    const nextUrls = [...mediaUrls]
-    const failed = []
-    for (const file of files) {
-      try {
-        const data = await uploadMenuImageToR2({
-          file: validateMenuImage(file, true),
-          type: 'product',
-          entityId,
-        })
-        nextUrls.push(data.url)
-        await onUploadComplete?.({ newUrl: data.url, previousUrl: '' })
-      } catch (uploadError) {
-        failed.push(uploadError.message)
-      }
-    }
-    onChange(normalizeMenuMediaUrls(nextUrls))
-    if (failed.length > 0) {
-      setError(`${t(lang, 'uploadError')}: ${formatMenuImageUploadError(lang, failed[0])}`)
-    }
-    setUploading(false)
-    input.value = ''
-  }
-
-  function addUrl() {
-    const value = urlDraft.trim()
-    if (!/^https?:\/\//i.test(value)) {
-      setError(t(lang, 'invalidMediaUrl'))
-      return
-    }
-    onChange(normalizeMenuMediaUrls([...mediaUrls, value]))
-    setUrlDraft('')
-    setError('')
-  }
-
-  function removeUrl(url) {
-    onChange(mediaUrls.filter(value => value !== url))
-    setError('')
-  }
-
-  function makeCover(url) {
-    onChange([url, ...mediaUrls.filter(value => value !== url)])
-  }
-
-  const missingRequiredImage = required && !hasMenuItemImage(mediaUrls)
-
-  return (
-    <div>
-      <label className={`ws-caption mb-1.5 block font-medium ${missingRequiredImage ? '!text-[#c4262c]' : ''}`}>{label}{required ? ' *' : ''}</label>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          disabled={uploading}
-          className="ws-btn ws-btn-outline ws-btn-sm !h-11 border-dashed !border-[#dcd9d6]"
-        >
-          {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />}
-          {uploading ? t(lang, 'uploading') : t(lang, 'upload')}
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept={MENU_PRODUCT_MEDIA_ACCEPT}
-          multiple
-          className="hidden"
-          onChange={handleFiles}
-        />
-        <div className="flex min-w-0 flex-1 gap-2">
-          <input
-            type="url"
-            value={urlDraft}
-            onChange={event => setUrlDraft(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                addUrl()
-              }
-            }}
-            placeholder="https://..."
-            className="ws-input flex-1"
-          />
-          <button
-            type="button"
-            onClick={addUrl}
-            disabled={!urlDraft.trim()}
-            className="ws-btn ws-btn-outline ws-btn-sm !h-11"
-          >
-            <Plus size={14} />
-            {t(lang, 'addMediaUrl')}
-          </button>
-        </div>
-      </div>
-
-      {mediaUrls.length > 0 ? (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {mediaUrls.map((url, index) => (
-            <div key={url} className={`overflow-hidden rounded-[10px] border bg-white ${index === 0 ? 'border-[#ff5a00]' : 'border-[#e4e1de]'}`}>
-              <div className="relative aspect-square overflow-hidden bg-[#f6f5f3]">
-                <MenuMedia
-                  src={url}
-                  alt={`${t(lang, 'mediaPreview')} ${index + 1}`}
-                  controls={isMenuVideoUrl(url)}
-                  autoPlay={false}
-                  className="h-full w-full object-cover object-center"
-                  containerClassName="h-full w-full"
-                  fallback={
-                    <div className="flex h-full w-full items-center justify-center bg-[#f6f5f3]">
-                      <UtensilsCrossed size={22} className="text-[#a8a49e]" />
-                    </div>
-                  }
-                />
-                {index === 0 && (
-                  <span className="ws-badge absolute left-2 top-2 !border-transparent !bg-[#cc4800] !text-white">
-                    {t(lang, 'mediaCover')}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => removeUrl(url)}
-                  title={t(lang, 'deleteMedia')}
-                  aria-label={`${t(lang, 'deleteMedia')} ${index + 1}`}
-                  className="ws-btn ws-btn-outline ws-btn-danger ws-btn-sm ws-btn-icon absolute right-2 top-2"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-              {index > 0 && (
-                <button
-                  type="button"
-                  onClick={() => makeCover(url)}
-                  className="flex h-11 w-full items-center justify-center gap-1 border-t border-[#e4e1de] text-[13px] font-medium text-[#68655f] transition-colors hover:bg-[#ebe8e5] hover:text-[#22201d]"
-                >
-                  {t(lang, 'makeMediaCover')}
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="ws-caption mt-3 rounded-[10px] border border-dashed border-[#dcd9d6] bg-[#f6f5f3] px-3 py-5 text-center">
-          {t(lang, 'mediaEmpty')}
-        </div>
-      )}
-      <p className="ws-caption mt-1.5">{t(lang, 'mediaHelp')}</p>
-      {required && (
-        <p className={`ws-caption mt-1.5 font-medium ${missingRequiredImage ? '!text-[#c4262c]' : ''}`}>
-          * {lang === 'uz'
-            ? 'Yangi mahsulot uchun kamida bitta rasm majburiy.'
-            : lang === 'ru'
-              ? 'Для нового товара нужно хотя бы одно фото.'
-              : 'At least one photo is required for every new product.'}
-        </p>
-      )}
-      {error && <p role="alert" className="ws-notice ws-tone-negative mt-2 !py-2 !text-[13px]">{error}</p>}
-    </div>
-  )
 }
 
 function OrangeBtn({ onClick, icon: Icon, children, small }) {
@@ -1391,322 +800,6 @@ function getCategoryFormFingerprint(value = {}) {
     always_visible_game_club: !!value.always_visible_game_club,
     always_visible_profile_ids: normalizeCategoryAlwaysVisibleProfileIds(value.always_visible_profile_ids),
   })
-}
-
-function parseOptionGroupsValue(value) {
-  if (!value) return []
-  if (Array.isArray(value)) return value
-  if (typeof value !== 'string') return []
-  try {
-    const parsed = JSON.parse(value)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-function optionGroupsToEditor(value, variantCosts = {}) {
-  const protectedVariantCosts = variantCosts && typeof variantCosts === 'object' && !Array.isArray(variantCosts)
-    ? variantCosts
-    : {}
-  return parseOptionGroupsValue(value).flatMap((group, groupIndex) => {
-    const options = Array.isArray(group.options) ? group.options : []
-    return options.map((option, optionIndex) => {
-      const id = String(option.id || `option-${groupIndex + 1}-${optionIndex + 1}`)
-      return {
-        id,
-        name_uz: option.label_uz || option.label || option.name || '',
-        name_ru: option.label_ru || option.label || option.name || '',
-        name_en: option.label_en || option.label || option.name || '',
-        price: option.price ?? option.variant_price ?? '',
-        cost_price: Object.prototype.hasOwnProperty.call(protectedVariantCosts, id) ? protectedVariantCosts[id] : '',
-        stock_count: option.stock_count ?? option.stockCount ?? '',
-        public_hidden: option.public_hidden === true || option.publicHidden === true || option.available === false,
-        waiter_hidden: option.waiter_hidden === true || option.waiterHidden === true || option.available === false,
-      }
-    })
-  })
-}
-
-function safeOptionId(value, fallback) {
-  return String(value || fallback)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '') || fallback
-}
-
-function editorToOptionGroups(options, basePrice = 0) {
-  const parentPrice = Math.max(0, Math.round(numberFromMoneyInput(basePrice)))
-  const normalizedOptions = (options || []).map((option, optionIndex) => {
-    const nameUz = String(option.name_uz || '').trim()
-    const nameRu = String(option.name_ru || '').trim()
-    const nameEn = String(option.name_en || '').trim()
-    const fallback = nameUz || nameRu || nameEn
-    if (!fallback) return null
-    const optionPrice = Math.max(0, Math.round(numberFromMoneyInput(option.price)))
-    const stockCount = Math.max(0, Math.round(Number(option.stock_count) || 0))
-    return {
-      id: safeOptionId(option.id, `option_${optionIndex + 1}`),
-      label_uz: nameUz || fallback,
-      label_ru: nameRu || fallback,
-      label_en: nameEn || fallback,
-      price: optionPrice,
-      price_delta: Math.max(0, optionPrice - parentPrice),
-      stock_count: stockCount,
-      available: true,
-      public_hidden: !!option.public_hidden,
-      waiter_hidden: !!option.waiter_hidden,
-    }
-  }).filter(Boolean)
-
-  if (normalizedOptions.length === 0) return []
-  return [{
-    id: 'variants',
-    title_uz: 'Variantlar',
-    title_ru: 'Варианты',
-    title_en: 'Variants',
-    required: true,
-    options: normalizedOptions,
-  }]
-}
-
-function editorToVariantCosts(options) {
-  return Object.fromEntries((options || []).flatMap((option, optionIndex) => {
-    if (String(option?.cost_price ?? '').trim() === '') return []
-    const id = safeOptionId(option?.id, `option_${optionIndex + 1}`)
-    const cost = Math.max(0, Math.round(numberFromMoneyInput(option.cost_price)))
-    return [[id, cost]]
-  }))
-}
-
-function OptionGroupsEditor({ value = [], onChange, lang, parentCost = '' }) {
-  const [pendingDeleteIndex, setPendingDeleteIndex] = useState(null)
-
-  function updateOption(optionIndex, patch) {
-    onChange(value.map((option, index) => index === optionIndex ? { ...option, ...patch } : option))
-  }
-
-  function addOption() {
-    onChange([
-      ...value,
-      {
-        id: `option-${Date.now()}`,
-        name_uz: '',
-        name_ru: '',
-        name_en: '',
-        price: '',
-        cost_price: '',
-        stock_count: '',
-        public_hidden: false,
-        waiter_hidden: false,
-      },
-    ])
-  }
-
-  function removeOption(index) {
-    onChange(value.filter((_, itemIndex) => itemIndex !== index))
-    setPendingDeleteIndex(null)
-  }
-
-  const labels = {
-    title: lang === 'uz' ? 'Variantlar' : lang === 'ru' ? 'Варианты' : 'Variants',
-    add: lang === 'uz' ? 'Variant qo‘shish' : lang === 'ru' ? 'Добавить вариант' : 'Add variant',
-    nameUz: lang === 'uz' ? 'Nomi (UZ)' : lang === 'ru' ? 'Название (UZ)' : 'Name (UZ)',
-    nameRu: lang === 'uz' ? 'Nomi (RU)' : lang === 'ru' ? 'Название (RU)' : 'Name (RU)',
-    nameEn: lang === 'uz' ? 'Nomi (EN)' : lang === 'ru' ? 'Название (EN)' : 'Name (EN)',
-    price: lang === 'uz' ? 'Narx' : lang === 'ru' ? 'Цена' : 'Price',
-    cost: lang === 'uz' ? 'Haqiqiy tannarx' : lang === 'ru' ? 'Реальная себестоимость' : 'Real cost',
-    stock: lang === 'uz' ? 'Qoldiq' : lang === 'ru' ? 'Остаток' : 'Stock',
-    visibility: lang === 'uz' ? 'Ko‘rinish' : lang === 'ru' ? 'Видимость' : 'Visibility',
-    publicMenu: lang === 'uz' ? 'Ommaviy menyu' : lang === 'ru' ? 'Публичное меню' : 'Public menu',
-    waiterMenu: lang === 'uz' ? 'Ofitsiant menyusi' : lang === 'ru' ? 'Меню официанта' : 'Waiter menu',
-    visible: lang === 'uz' ? 'Ko‘rinadi' : lang === 'ru' ? 'Видно' : 'Visible',
-    hidden: lang === 'uz' ? 'Yashirilgan' : lang === 'ru' ? 'Скрыто' : 'Hidden',
-    empty: lang === 'uz' ? 'Mahsulotda variantlar bo‘lsa qo‘shing.' : lang === 'ru' ? 'Добавьте варианты, если они есть у товара.' : 'Add variants when this item has choices.',
-    deleteTitle: lang === 'uz' ? 'Variantni o‘chirish' : lang === 'ru' ? 'Удалить вариант' : 'Delete variant',
-    deletePrompt: lang === 'uz'
-      ? 'Bu variantni o‘chirishni xohlaysizmi? Bu amal mahsulot saqlanganda qo‘llanadi.'
-      : lang === 'ru'
-        ? 'Удалить этот вариант? Изменение будет применено после сохранения товара.'
-        : 'Delete this variant? The change will be applied when the product is saved.',
-    cancel: lang === 'uz' ? 'Bekor qilish' : lang === 'ru' ? 'Отмена' : 'Cancel',
-    confirmDelete: lang === 'uz' ? 'Variantni o‘chirish' : lang === 'ru' ? 'Удалить вариант' : 'Delete variant',
-  }
-
-  const pendingDeleteOption = pendingDeleteIndex === null ? null : value[pendingDeleteIndex]
-  const pendingDeleteName = pendingDeleteOption
-    ? (pendingDeleteOption[`name_${lang}`] || pendingDeleteOption.name_ru || pendingDeleteOption.name_uz || pendingDeleteOption.name_en || '')
-    : ''
-
-  return (
-    <>
-    <div className="rounded-xl border border-[#e4e1de] p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <label className="ws-heading flex items-center gap-2">{labels.title}<span className="ws-count">{value.length}</span></label>
-        <button
-          type="button"
-          onClick={addOption}
-          className="ws-btn ws-btn-outline ws-btn-sm"
-        >
-          <Plus size={13} />
-          {labels.add}
-        </button>
-      </div>
-
-      {value.length === 0 ? (
-        <p className="ws-caption rounded-[10px] border border-dashed border-[#dcd9d6] bg-[#f6f5f3] px-3 py-3">{labels.empty}</p>
-      ) : (
-        <div className="space-y-3">
-          {value.map((option, optionIndex) => {
-            const hasOwnCost = String(option.cost_price ?? '').trim() !== ''
-            const effectiveCost = hasOwnCost ? option.cost_price : parentCost
-            return (
-            <div key={option.id || optionIndex} className="min-w-0 rounded-[10px] border border-[#e4e1de] bg-[#f6f5f3] p-3">
-              <div className="grid min-w-0 gap-2 md:grid-cols-3">
-                <label className="min-w-0">
-                  <span className="ws-caption mb-1 block font-medium">{labels.nameUz}</span>
-                  <input
-                    type="text"
-                    value={option.name_uz}
-                    onChange={event => updateOption(optionIndex, { name_uz: event.target.value })}
-                    placeholder={labels.nameUz}
-                    className="ws-input"
-                  />
-                </label>
-                <label className="min-w-0">
-                  <span className="ws-caption mb-1 block font-medium">{labels.nameRu}</span>
-                  <input
-                    type="text"
-                    value={option.name_ru}
-                    onChange={event => updateOption(optionIndex, { name_ru: event.target.value })}
-                    placeholder={labels.nameRu}
-                    className="ws-input"
-                  />
-                </label>
-                <label className="min-w-0">
-                  <span className="ws-caption mb-1 block font-medium">{labels.nameEn}</span>
-                  <input
-                    type="text"
-                    value={option.name_en}
-                    onChange={event => updateOption(optionIndex, { name_en: event.target.value })}
-                    placeholder={labels.nameEn}
-                    className="ws-input"
-                  />
-                </label>
-              </div>
-              <div className="mt-3 grid min-w-0 items-end gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
-                <div className="grid min-w-0 gap-3 sm:grid-cols-3">
-                  <MoneyField
-                    label={labels.price}
-                    value={option.price}
-                    onChange={event => updateOption(optionIndex, { price: event.target.value })}
-                    placeholder={labels.price}
-                    labelClassName="ws-caption mb-1.5 flex h-10 items-end font-medium leading-4"
-                    className="ws-input tabular-nums"
-                  />
-                  <MoneyField
-                    label={labels.cost}
-                    value={option.cost_price}
-                    onChange={event => updateOption(optionIndex, { cost_price: event.target.value })}
-                    placeholder={String(parentCost || '').trim() || labels.cost}
-                    labelClassName="ws-caption mb-1.5 flex h-10 items-end font-medium leading-4"
-                    className="ws-input tabular-nums"
-                  />
-                  <label className="min-w-0">
-                    <span className="ws-caption mb-1.5 flex h-10 items-end font-medium leading-4">{labels.stock}</span>
-                    <input
-                      type="number"
-                      min="0"
-                      value={option.stock_count}
-                      onChange={event => updateOption(optionIndex, { stock_count: event.target.value })}
-                      placeholder={labels.stock}
-                      className="ws-input tabular-nums"
-                    />
-                  </label>
-                </div>
-                <div className="min-w-0">
-                  <span className="ws-caption mb-1.5 flex h-10 items-end font-medium leading-4">{labels.visibility}</span>
-                  <div className="flex min-w-0 items-center gap-2">
-                    <div className="ws-segmented !grid min-w-0 flex-1 grid-cols-2 xl:flex-none">
-                      {[
-                        ['public_hidden', labels.publicMenu],
-                        ['waiter_hidden', labels.waiterMenu],
-                      ].map(([field, menuLabel]) => {
-                        const hidden = !!option[field]
-                        return (
-                          <button
-                            key={field}
-                            type="button"
-                            onClick={() => updateOption(optionIndex, { [field]: !hidden })}
-                            title={`${menuLabel}: ${hidden ? labels.hidden : labels.visible}`}
-                            aria-label={`${menuLabel}: ${hidden ? labels.hidden : labels.visible}`}
-                            aria-pressed={!hidden}
-                            className={`min-w-0 !px-3 !text-[13px] xl:min-w-[132px] ${hidden ? '' : '!text-[#1d7a52]'}`}
-                          >
-                            {hidden ? <EyeOff size={14} className="flex-shrink-0" /> : <Eye size={14} className="flex-shrink-0" />}
-                            <span className="truncate">{menuLabel}</span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPendingDeleteIndex(optionIndex)}
-                      aria-label={labels.deleteTitle}
-                      title={labels.deleteTitle}
-                      className="ws-btn ws-btn-ghost ws-btn-danger ws-btn-sm ws-btn-icon !h-11 !w-11"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-2">
-                <ProfitMarginPreview price={option.price} cost={effectiveCost} lang={lang} inheritedCost={!hasOwnCost} />
-              </div>
-            </div>
-            )
-          })}
-        </div>
-      )}
-    </div>
-    {pendingDeleteOption && (
-      <Modal
-        variant="alert"
-        size="sm"
-        title={labels.deleteTitle}
-        onClose={() => setPendingDeleteIndex(null)}
-        closeLabel={closeDialogLabel(lang)}
-        footer={<>
-          <button
-            type="button"
-            onClick={() => setPendingDeleteIndex(null)}
-            className="ws-btn ws-btn-outline"
-          >
-            {labels.cancel}
-          </button>
-          <button
-            type="button"
-            onClick={() => removeOption(pendingDeleteIndex)}
-            className="ws-btn ws-btn-danger-solid"
-          >
-            <Trash2 size={15} />
-            {labels.confirmDelete}
-          </button>
-        </>}
-      >
-        {pendingDeleteName && (
-          <p className="break-words text-sm font-semibold text-[#22201d]">
-            {pendingDeleteName}
-          </p>
-        )}
-        <p className="ws-muted mt-2">
-          {labels.deletePrompt}
-        </p>
-      </Modal>
-    )}
-    </>
-  )
 }
 
 function menuItemToProductForm(i) {
@@ -2876,7 +1969,6 @@ export default function AdminMenu() {
                     <Field label={t(lang, 'sortOrder')} type="number" min="0" value={catForm.sort_order} onChange={setCF('sort_order')} placeholder="1" />
 
                   </section>
-
 
                   <div className="ws-panel flex gap-2 !p-3">
                     <button

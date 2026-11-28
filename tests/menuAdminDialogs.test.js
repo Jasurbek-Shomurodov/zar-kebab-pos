@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { ADMIN_MENU_SOURCES, readAdminMenuSource } from './helpers/sourceGuard.js'
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
@@ -18,7 +19,14 @@ test('menu, ingredient and tech card pop-ups are the shared WorkspaceDialog, not
     assert.doesNotMatch(source, /<dialog\b|showModal\(\)/, path)
     assert.doesNotMatch(source, /role="(alert)?dialog"/, path)
   }
-  const adminMenu = read('src/pages/AdminMenu.jsx')
+  // Modules split out of the menu page are held to the same no-overlay rule.
+  for (const path of ADMIN_MENU_SOURCES.slice(1)) {
+    const source = read(path)
+    assert.doesNotMatch(source, /className="fixed inset-0/, path)
+    assert.doesNotMatch(source, /<dialog\b|showModal\(\)/, path)
+    assert.doesNotMatch(source, /role="(alert)?dialog"/, path)
+  }
+  const adminMenu = readAdminMenuSource()
   const modal = adminMenu.slice(adminMenu.indexOf('function Modal('), adminMenu.indexOf('function closeDialogLabel'))
   assert.match(modal, /<WorkspaceDialog/)
   // Every use names its close button.
@@ -32,7 +40,7 @@ test('menu, ingredient and tech card pop-ups are the shared WorkspaceDialog, not
 })
 
 test('menu schedules use the 24-hour picker and keep an empty time possible', () => {
-  const adminMenu = read('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   assert.doesNotMatch(adminMenu, /type="time"/)
   assert.equal(adminMenu.match(/<ScheduleTimeField /g).length, 6)
   const field = adminMenu.slice(adminMenu.indexOf('function ScheduleTimeField('), adminMenu.indexOf('function Field('))
@@ -44,7 +52,7 @@ test('menu schedules use the 24-hour picker and keep an empty time possible', ()
 })
 
 test('staff override list shimmers in row shape while loading', () => {
-  const adminMenu = read('src/pages/AdminMenu.jsx')
+  const adminMenu = readAdminMenuSource()
   const block = adminMenu.slice(adminMenu.indexOf('{categoryOverrideProfilesLoading && ('), adminMenu.indexOf('{!categoryOverrideProfilesLoading && categoryOverrideProfilesError'))
   assert.match(block, /<Shimmer /)
   assert.doesNotMatch(block, /animate-spin|Loading staff…/)

@@ -2,11 +2,11 @@
 
 ## Entry points
 
-- Pages: `src/pages/AdminMenu.jsx`, `src/pages/TechCards.jsx`, `src/pages/PublicMenu.jsx`, `src/pages/TelegramMiniApp.jsx`
+- Pages: `src/pages/AdminMenu.jsx` (modules: `src/components/adminMenu/`), `src/pages/TechCards.jsx`, `src/pages/PublicMenu.jsx`, `src/pages/TelegramMiniApp.jsx`
 - Helpers: `src/lib/menuItems.js`, `src/lib/menuPricing.js`, `src/lib/menuMedia.js`, `src/lib/menuItemCosts.js`, `src/lib/techCards.js`
 - Database: `src/lib/db.js`, migrations `139`, `149`–`151`, `154`–`156`, `223`, `241`, `242`, `285`
 - Focused tests: `tests/menuItems.test.js`, `tests/menuArchiveSafety.test.js`, `tests/menuStock.test.js`, `tests/menuMedia.test.js`, `tests/techCards.test.js`, `tests/techCardsFeature.test.js`, `tests/sourceGuards.menu.test.js`, `tests/sourceGuards.public-menu.test.js`, `tests/menuNameValidation.test.js`
-- Product/category names (uz/ru/en) start with a capital or digit; Admin Menu blocks saving (`src/lib/menuItemText.js`). Admin Menu cards: `LuxMenuCard` (`MenuProductCards.jsx`).
+- Product/category names (uz/ru/en) start with a capital or digit; Admin Menu blocks saving (`src/lib/menuItemText.js`). Cards: `LuxMenuCard` (`MenuProductCards.jsx`).
 
 ## Visibility
 
