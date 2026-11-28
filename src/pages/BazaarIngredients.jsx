@@ -131,20 +131,23 @@ export default function BazaarIngredients() {
     setError('')
     setLoadFailure(null)
     try {
-      // Paged past PostgREST's 1000-row cap; product_key keeps pages stable.
-      const data = await collectPagedRows((from, to) => supabase
-        .from('bazaar_product_catalog')
-        .select(INGREDIENT_COLUMNS)
-        .eq('is_catalog_managed', true)
-        .order('product_name')
-        .order('product_key')
-        .range(from, to))
+      // Both reads are independent, so they run together.
+      const [data, { data: categoryRows, error: categoryLoadError }] = await Promise.all([
+        // Paged past PostgREST's 1000-row cap; product_key keeps pages stable.
+        collectPagedRows((from, to) => supabase
+          .from('bazaar_product_catalog')
+          .select(INGREDIENT_COLUMNS)
+          .eq('is_catalog_managed', true)
+          .order('product_name')
+          .order('product_key')
+          .range(from, to)),
+        // Saved categories may have no ingredients yet; before migration 214 the table is absent.
+        supabase
+          .from('bazaar_ingredient_categories')
+          .select('category')
+          .order('category'),
+      ])
       setIngredients(data || [])
-      // Saved categories may have no ingredients yet; before migration 214 the table is absent.
-      const { data: categoryRows, error: categoryLoadError } = await supabase
-        .from('bazaar_ingredient_categories')
-        .select('category')
-        .order('category')
       setCustomCategories(categoryLoadError ? [] : (categoryRows || []).map(row => row.category))
     } catch (loadError) {
       console.error('Ingredients failed to load', loadError)

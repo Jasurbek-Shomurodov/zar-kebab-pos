@@ -783,11 +783,15 @@ export default function DailyBazaar() {
 
       resetEntry()
       setNotice(wasEditing ? l.updated : l.saved)
-      if (!wasEditing && savedPurchase?.expense_id) {
-        const notification = await notifyTelegramInvestorExpense(savedPurchase.expense_id)
-        if (!notification.ok) setError(l.investorNotificationFailed)
-      }
-      await loadPurchases()
+      // The list refresh runs alongside the Telegram send. The failure notice is set
+      // after both, because the refresh clears the page error when it starts.
+      const [notification] = await Promise.all([
+        !wasEditing && savedPurchase?.expense_id
+          ? notifyTelegramInvestorExpense(savedPurchase.expense_id)
+          : null,
+        loadPurchases(),
+      ])
+      if (notification && !notification.ok) setError(l.investorNotificationFailed)
       if (wasEditing) setTab('history')
     } catch (saveError) {
       setError(bazaarErrorMessage(saveError, l, l.saveFailed))

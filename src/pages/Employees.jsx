@@ -789,11 +789,14 @@ export default function Employees() {
       delete next[employee.id]
       return next
     })
-    const notification = await notifyTelegramEmployeeLifecycle(
-      employee.id,
-      nextActive ? 'activated' : 'deactivated',
-    )
-    await loadEmployees()
+    // The Telegram send and the list refresh are independent, so they run together.
+    const [notification] = await Promise.all([
+      notifyTelegramEmployeeLifecycle(
+        employee.id,
+        nextActive ? 'activated' : 'deactivated',
+      ),
+      loadEmployees(),
+    ])
     if (!notification?.ok) setError('lifecycleNotificationFailed')
   }
 

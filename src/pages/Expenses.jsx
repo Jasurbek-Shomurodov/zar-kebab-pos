@@ -786,6 +786,8 @@ export default function Expenses() {
       description: '',
     }))
     setMessage(entryType === 'income' ? l.incomeSaved : l.expenseSaved)
+    // The list refresh starts now instead of waiting for the Telegram send.
+    const refresh = loadExpenses()
     if (entryType === 'income') {
       try {
         await notifyInvestorIncome(savedExpense.id)
@@ -798,7 +800,7 @@ export default function Expenses() {
       if (!notification.ok) setError('expenseNotificationFailed')
     }
     setSaving(false)
-    await loadExpenses()
+    await refresh
   }
 
   async function deleteExpense(expense) {

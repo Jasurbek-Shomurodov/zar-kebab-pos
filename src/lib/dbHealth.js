@@ -256,51 +256,55 @@ async function checkMigrations(dbClient, manifestLoader) {
 
 export async function runDbHealthChecks(dbClient = supabase, { manifestLoader = loadMigrationManifest } = {}) {
   const startedAt = new Date().toISOString()
-  const checks = await Promise.all(TABLE_CHECKS.map(check => checkTable(dbClient, check)))
-  checks.push(await checkRpc(dbClient, 'submit_order_to_kitchen'))
-  checks.push(await checkRpc(dbClient, 'kitchen_round_receipts_version', {}))
-  checks.push(await checkRpc(dbClient, 'create_menu_item_with_cost'))
-  checks.push(await checkRpc(dbClient, 'create_menu_item_with_media_and_cost'))
-  checks.push(await checkRpc(dbClient, 'save_menu_item_tech_card'))
-  checks.push(await checkRpc(dbClient, 'get_order_item_costs', { p_order_ids: [] }))
-  checks.push(await checkRpc(dbClient, 'settle_loyalty_wallet_payment'))
-  checks.push(await checkRpc(dbClient, 'settle_orders_payment'))
-  checks.push(await checkRpc(dbClient, 'change_paid_order_payment_method_owner', { p_order_ids: [], p_payment_method: 'cash' }))
-  checks.push(await checkRpc(dbClient, 'change_paid_order_payment_methods_owner', { p_changes: [] }))
-  checks.push(await checkRpc(dbClient, 'split_paid_order_payment', {
-    p_request_id: null, p_order_id: null, p_payment_id: null, p_expected_amount: null,
-    p_expected_method: null, p_first_amount: null, p_first_method: null, p_second_method: null,
-  }))
-  checks.push(await checkRpc(dbClient, 'recall_table_from_cashier', { p_table_id: '__db_health_check__' }))
-  checks.push(await checkRpc(dbClient, 'current_staff_can_view_menu_catalog', {}))
-  checks.push(await checkRpc(dbClient, 'current_staff_can_access', { feature_key: 'bazaar' }))
-  checks.push(await checkRpc(dbClient, 'current_staff_can_write', { feature_key: 'bazaar' }))
-  checks.push(await checkRpc(dbClient, 'current_staff_can_manage_bazaar_ingredients', {}))
-  checks.push(await checkRpc(dbClient, 'save_bazaar_purchase'))
-  checks.push(await checkRpc(dbClient, 'delete_bazaar_purchase', { p_purchase_id: '00000000-0000-0000-0000-000000000000' }))
-  checks.push(await checkRpc(dbClient, 'get_ingredient_movement', { p_date_from: null, p_date_to: null }))
-  checks.push(await checkRpc(dbClient, 'get_ingredient_purchase_sheet', { p_date_from: null, p_date_to: null }))
-  checks.push(await checkRpc(dbClient, 'save_bazaar_ingredient'))
-  checks.push(await checkRpc(dbClient, 'set_bazaar_ingredient_active', { p_product_key: '__db_health_check__', p_is_active: false }))
-  checks.push(await checkRpc(dbClient, 'get_bazaar_ingredient_tech_card_usage', { p_product_key: '__db_health_check__' }))
-  checks.push(await checkRpc(dbClient, 'get_accounting_paid_order_summary', {
-    p_date_from: '2000-01-01',
-    p_date_to: '2000-01-01',
-  }))
-  checks.push(await checkRpc(dbClient, 'get_accounting_all_time_balance', {}))
-  checks.push(await checkRpc(dbClient, 'get_accounting_daily_cafe_income', { p_date_from: '2000-01-01', p_date_to: '2000-01-01' }))
-  checks.push(await checkRpc(dbClient, 'get_accounting_monthly_cashflow', { p_month_count: 1 }))
-  checks.push(await checkRpc(dbClient, 'get_accounting_monthly_breakdown', { p_month_count: 1 }))
-  checks.push(await checkRpc(dbClient, 'get_accounting_owner_profit', {}))
-  checks.push(await checkRpc(dbClient, 'get_financial_analysis', { p_date_from: '2000-01-01', p_date_to: '2000-01-01', p_previous_from: '1999-12-31', p_previous_to: '1999-12-31', p_include_growth: false }))
-  checks.push(await checkRpc(dbClient, 'get_monthly_estimate', { p_month_start: '2000-01-01', p_month_end: '2000-01-31', p_completed_sales_to: null, p_previous_start: '1999-12-01', p_previous_end: '1999-12-31' }))
-  checks.push(await checkRpc(dbClient, 'get_reports_accounting', { p_date_from: '2000-01-01', p_date_to: '2000-01-01' }))
-  checks.push(await checkRpc(dbClient, 'generate_daily_kpi_bonuses', { p_business_date: null }))
-  checks.push(await checkRpc(dbClient, 'generate_employee_daily_meal_expense', { p_business_date: null }))
-  checks.push(await checkRpc(dbClient, 'get_pending_daily_kpi_dates', { p_limit: 1 }))
-  checks.push(await checkRpc(dbClient, 'get_pending_employee_meal_dates', { p_limit: 1 }))
-  checks.push(await checkRpc(dbClient, 'get_dashboard_monthly_average_income', { p_month_count: 1 }))
-  checks.push(...await checkMigrations(dbClient, manifestLoader))
+  // Every probe is independent, so they all run at once instead of one round trip each.
+  const tableChecks = Promise.all(TABLE_CHECKS.map(check => checkTable(dbClient, check)))
+  const migrationChecks = checkMigrations(dbClient, manifestLoader)
+  const rpcChecks = Promise.all([
+    checkRpc(dbClient, 'submit_order_to_kitchen'),
+    checkRpc(dbClient, 'kitchen_round_receipts_version', {}),
+    checkRpc(dbClient, 'create_menu_item_with_cost'),
+    checkRpc(dbClient, 'create_menu_item_with_media_and_cost'),
+    checkRpc(dbClient, 'save_menu_item_tech_card'),
+    checkRpc(dbClient, 'get_order_item_costs', { p_order_ids: [] }),
+    checkRpc(dbClient, 'settle_loyalty_wallet_payment'),
+    checkRpc(dbClient, 'settle_orders_payment'),
+    checkRpc(dbClient, 'change_paid_order_payment_method_owner', { p_order_ids: [], p_payment_method: 'cash' }),
+    checkRpc(dbClient, 'change_paid_order_payment_methods_owner', { p_changes: [] }),
+    checkRpc(dbClient, 'split_paid_order_payment', {
+      p_request_id: null, p_order_id: null, p_payment_id: null, p_expected_amount: null,
+      p_expected_method: null, p_first_amount: null, p_first_method: null, p_second_method: null,
+    }),
+    checkRpc(dbClient, 'recall_table_from_cashier', { p_table_id: '__db_health_check__' }),
+    checkRpc(dbClient, 'current_staff_can_view_menu_catalog', {}),
+    checkRpc(dbClient, 'current_staff_can_access', { feature_key: 'bazaar' }),
+    checkRpc(dbClient, 'current_staff_can_write', { feature_key: 'bazaar' }),
+    checkRpc(dbClient, 'current_staff_can_manage_bazaar_ingredients', {}),
+    checkRpc(dbClient, 'save_bazaar_purchase'),
+    checkRpc(dbClient, 'delete_bazaar_purchase', { p_purchase_id: '00000000-0000-0000-0000-000000000000' }),
+    checkRpc(dbClient, 'get_ingredient_movement', { p_date_from: null, p_date_to: null }),
+    checkRpc(dbClient, 'get_ingredient_purchase_sheet', { p_date_from: null, p_date_to: null }),
+    checkRpc(dbClient, 'save_bazaar_ingredient'),
+    checkRpc(dbClient, 'set_bazaar_ingredient_active', { p_product_key: '__db_health_check__', p_is_active: false }),
+    checkRpc(dbClient, 'get_bazaar_ingredient_tech_card_usage', { p_product_key: '__db_health_check__' }),
+    checkRpc(dbClient, 'get_accounting_paid_order_summary', {
+      p_date_from: '2000-01-01',
+      p_date_to: '2000-01-01',
+    }),
+    checkRpc(dbClient, 'get_accounting_all_time_balance', {}),
+    checkRpc(dbClient, 'get_accounting_daily_cafe_income', { p_date_from: '2000-01-01', p_date_to: '2000-01-01' }),
+    checkRpc(dbClient, 'get_accounting_monthly_cashflow', { p_month_count: 1 }),
+    checkRpc(dbClient, 'get_accounting_monthly_breakdown', { p_month_count: 1 }),
+    checkRpc(dbClient, 'get_accounting_owner_profit', {}),
+    checkRpc(dbClient, 'get_financial_analysis', { p_date_from: '2000-01-01', p_date_to: '2000-01-01', p_previous_from: '1999-12-31', p_previous_to: '1999-12-31', p_include_growth: false }),
+    checkRpc(dbClient, 'get_monthly_estimate', { p_month_start: '2000-01-01', p_month_end: '2000-01-31', p_completed_sales_to: null, p_previous_start: '1999-12-01', p_previous_end: '1999-12-31' }),
+    checkRpc(dbClient, 'get_reports_accounting', { p_date_from: '2000-01-01', p_date_to: '2000-01-01' }),
+    checkRpc(dbClient, 'generate_daily_kpi_bonuses', { p_business_date: null }),
+    checkRpc(dbClient, 'generate_employee_daily_meal_expense', { p_business_date: null }),
+    checkRpc(dbClient, 'get_pending_daily_kpi_dates', { p_limit: 1 }),
+    checkRpc(dbClient, 'get_pending_employee_meal_dates', { p_limit: 1 }),
+    checkRpc(dbClient, 'get_dashboard_monthly_average_income', { p_month_count: 1 }),
+  ])
+  const checks = (await Promise.all([tableChecks, rpcChecks, migrationChecks])).flat()
   const failed = checks.filter(check => !check.ok)
   return {
     ok: failed.length === 0,
