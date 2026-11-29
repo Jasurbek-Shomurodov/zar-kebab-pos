@@ -34,7 +34,7 @@ Photos: the feed points WebP menu photos at `/yandex-photos/<name>.jpg`, convert
 
 ## Posts, photos, videos
 
-Google: `npm run maps:content -- post|media|posts|photos|delete-post|delete-media` (`googleContent.js`, `run?task=content`); previews unless `--publish`; owner OKs first. Others: cabinet in Chrome. TripAdvisor unclaimed (2026-11-27).
+Google: `npm run maps:content -- post|media|posts|photos|delete-post|delete-media` (`googleContent.js`, `run?task=content`); previews unless `--publish`; owner OKs first. Others: cabinet in Chrome. TripAdvisor unclaimed (2026-11-27). Media: Google takes public URLs (R2 `maps-content/`); Yandex posts are photo-only; 2GIS has no posts, videos 4 s–1 min.
 
 ## Review replies
 
