@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<yml_catalog date="2026-11-26T04:14:20+00:00">
+<yml_catalog date="2026-11-30T04:14:24+00:00">
   <shop>
     <name>Zar Kebab</name>
     <company>Zar Kebab</company>
@@ -363,7 +363,7 @@
         <price>60000</price>
         <currencyId>UZS</currencyId>
         <description>Сочный кофте шашлык из нежной говядины. Подаётся с картофелем фри, рисом, свежим капустным салатом и фирменным соусом.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782228284663-1782727592704-vsot6f48.png</picture>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782228284663-1795779475669-19a1s7na.png</picture>
       </offer>
       <offer id="i1784781493917">
         <name>Мясо по-французски</name>
@@ -605,7 +605,7 @@
         <categoryId>6</categoryId>
         <price>760000</price>
         <currencyId>UZS</currencyId>
-        <description>Кусовая говядина — 2 шампурa Куриное филе — 4 шампура Люля-кебаб — 2 шампура Наполеон — 2 шампура Рулет — 2 шампура Куриные крылышки — 2 шампура Долма — 1 порция Картофель фри — 2 порции Овощи гриль — 1 порция Оливки — 40 г Аджика — 60 г Зелень…</description>
+        <description>Шашлык из говядины — 3 шт. Шашлык из куриного филе — 4 шт. Шашлык из фарша — 2 шт. Шашлык из баранины — 3 шт. Куриные крылышки — 2 шт. Долма — 1 порция Картофель фри — 2 порции Овощи на гриле — 1 порция Оливки — 40 г Аджика — 60 г Ассорти свежей…</description>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1793123881722-1793441999558-ckliwpdd.png</picture>
       </offer>
       <offer id="i1794202983183">
@@ -661,15 +661,6 @@
         <currencyId>UZS</currencyId>
         <description>180 г, 120 ккал — Свежий салат из помидоров, красного лука, зелени и лёгких специй</description>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/m9-1790759431076-b3eokcy7.png</picture>
-      </offer>
-      <offer id="i1780638533152">
-        <name>Салат с бурратой</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
-        <price>60000</price>
-        <currencyId>UZS</currencyId>
-        <description>250 г, 360 ккал — Свежий салат с помидорами черри, сыром буррата, рукколой и соусом песто</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1780638533152-1790758477764-mdjo17j6.png</picture>
       </offer>
       <offer id="i1782389149074">
         <name>Айран с овощами</name>
@@ -803,6 +794,14 @@
         <currencyId>UZS</currencyId>
         <description>430 г, 600 ккал — Полуфабрикаты манты с мясом. 430г.</description>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1792143860117-1792144023295-armal3lu.jpg</picture>
+      </offer>
+      <offer id="i1795780730392">
+        <name>Сэндвич</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>8</categoryId>
+        <price>15000</price>
+        <currencyId>UZS</currencyId>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1795780730392-1795781307203-bkggivkb.png</picture>
       </offer>
       <offer id="i1781183420696">
         <name>Патыр</name>
