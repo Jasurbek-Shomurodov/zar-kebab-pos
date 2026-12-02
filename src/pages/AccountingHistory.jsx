@@ -274,6 +274,48 @@ export default function AccountingHistory() {
     }
   }
 
+  const rowView = row => ({
+    isIncome: normalizeExpenseEntryType(row.entry_type) === 'income',
+    category: row.is_salary_payment ? l.salaryPayment : row.is_salary_bonus ? l.salaryBonus : expenseCategoryLabel(row.category, lang),
+    description: expenseDescriptionLabel(row.description, lang) || (row.is_salary_payment ? l.salaryPayment : row.is_salary_bonus ? l.salaryBonus : ''),
+    tone: expenseTone(row),
+  })
+
+  const dayTotals = group => (
+    <div aria-label={l.dayTotals} className="flex flex-wrap items-center gap-2 tabular-nums">
+      <span className="ws-badge ws-tone-positive whitespace-nowrap">{l.cafeIncome}: {ordersKnown ? formatCurrency(group.cafeIncome) : '—'}</span>
+      {ordersKnown && group.loyaltyIncome > 0 && <span className="ws-badge ws-tone-caution whitespace-nowrap">{l.loyaltyIncome}: {formatCurrency(group.loyaltyIncome)}</span>}
+      {salaryKnown
+        ? <span className="ws-badge ws-tone-negative whitespace-nowrap">{l.totalExpenses}: {formatCurrency(group.totalExpenses)}</span>
+        : <span className="ws-badge whitespace-nowrap">{l.totalExpenses}: —</span>}
+      <span className="ws-badge ws-tone-info whitespace-nowrap">{l.investorIncome}: {formatCurrency(group.investorIncome)}</span>
+    </div>
+  )
+
+  const rowAction = row => {
+    if (row.is_bazaar_daily_total) {
+      return canAccessBazaar ? (
+        <button type="button" onClick={() => navigate('/admin/bazaar')} className="ws-btn ws-btn-outline ws-btn-sm whitespace-nowrap">
+          {l.manageBazaar}
+        </button>
+      ) : (
+        <span className="ws-caption">{l.bazaarManaged}</span>
+      )
+    }
+    if (!getAccountingHistoryDeleteTarget(row)) return null
+    return (
+      <button
+        type="button"
+        disabled={Boolean(deletingId)}
+        onClick={() => removeRow(row)}
+        className={`ws-btn ws-btn-sm whitespace-nowrap ${confirmDeleteId === row.id ? 'ws-btn-danger-solid' : 'ws-btn-ghost ws-btn-danger'}`}
+      >
+        {deletingId === row.id ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} />}
+        {deletingId === row.id ? l.removing : confirmDeleteId === row.id ? l.confirmRemove : l.remove}
+      </button>
+    )
+  }
+
   const headings = [l.date, l.expense, l.category, l.amount, l.method, l.vendor, l.description, l.author, ...(canDelete ? [l.actions] : [])]
 
   return (
@@ -337,7 +379,45 @@ export default function AccountingHistory() {
             {loading ? <OperationalLoading title={l.title} layout="table" /> : failed.expenses ? (
               <OperationalError lang={lang} title={l.loadFailed} description={l.loadFailedHint} actionLabel={l.retry} onAction={load} />
             ) : visibleRows.length === 0 ? <div className="ws-empty">{l.empty}</div> : (
-              <div className="overflow-x-auto">
+              <>
+              {/* Phones: one card per entry, the amount on the first line. */}
+              <div className="md:hidden">
+                {rowsByDate.map(group => (
+                  <section key={group.date} aria-label={formatLongDate(group.date, lang, group.date)}>
+                    <div className="space-y-2 border-b border-[#e4e1de] bg-[#efece9] px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-[#22201d]">{formatLongDate(group.date, lang, group.date)}</span>
+                        <span className="ws-count">{group.rows.length}</span>
+                      </div>
+                      {dayTotals(group)}
+                    </div>
+                    {group.rows.map(row => {
+                      const { isIncome, category, description, tone } = rowView(row)
+                      const method = expensePaymentMethodLabel(row.payment_method, lang)
+                      const action = canDelete ? rowAction(row) : null
+                      return (
+                        <div key={`${row.id}-${row.expense_date}`} className={`ws-row border-l-4 px-4 py-3 ${tone.row}`}>
+                          <div className="flex items-start justify-between gap-3">
+                            <p className={`min-w-0 text-sm font-medium ${tone.text}`}>{category}</p>
+                            <p className={`whitespace-nowrap text-sm font-semibold tabular-nums ${tone.text}`}>{formatCurrency(row.amount)}</p>
+                          </div>
+                          <div className="ws-caption mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="inline-flex items-center gap-1"><Clock3 size={12} aria-hidden="true" />{formatTime(row.created_at, '—')}</span>
+                            <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${tone.badge}`}>{isIncome ? l.income : l.expense}</span>
+                            {method && <span>{method}</span>}
+                            {row.created_by_name && <span>{row.created_by_name}</span>}
+                          </div>
+                          {(row.vendor || description) && (
+                            <p className="mt-1.5 break-words text-sm text-[#22201d]">{[row.vendor, description].filter(Boolean).join(' · ')}</p>
+                          )}
+                          {action && <div className="mt-2">{action}</div>}
+                        </div>
+                      )
+                    })}
+                  </section>
+                ))}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[1100px] border-collapse text-left">
                   <thead className="ws-table-head"><tr>{headings.map(heading => <th key={heading} scope="col" className={`px-4 py-3 font-medium ${heading === l.amount ? 'text-right' : ''}`}>{heading}</th>)}</tr></thead>
                   {rowsByDate.map(group => (
@@ -349,22 +429,12 @@ export default function AccountingHistory() {
                               <span className="text-sm font-semibold text-[#22201d]">{formatLongDate(group.date, lang, group.date)}</span>
                               <span className="ws-count">{group.rows.length}</span>
                             </div>
-                            <div aria-label={l.dayTotals} className="flex flex-wrap items-center gap-2 tabular-nums">
-                              <span className="ws-badge ws-tone-positive whitespace-nowrap">{l.cafeIncome}: {ordersKnown ? formatCurrency(group.cafeIncome) : '—'}</span>
-                              {ordersKnown && group.loyaltyIncome > 0 && <span className="ws-badge ws-tone-caution whitespace-nowrap">{l.loyaltyIncome}: {formatCurrency(group.loyaltyIncome)}</span>}
-                              {salaryKnown
-                                ? <span className="ws-badge ws-tone-negative whitespace-nowrap">{l.totalExpenses}: {formatCurrency(group.totalExpenses)}</span>
-                                : <span className="ws-badge whitespace-nowrap">{l.totalExpenses}: —</span>}
-                              <span className="ws-badge ws-tone-info whitespace-nowrap">{l.investorIncome}: {formatCurrency(group.investorIncome)}</span>
-                            </div>
+                            {dayTotals(group)}
                           </div>
                         </td>
                       </tr>
                       {group.rows.map(row => {
-                        const isIncome = normalizeExpenseEntryType(row.entry_type) === 'income'
-                        const category = row.is_salary_payment ? l.salaryPayment : row.is_salary_bonus ? l.salaryBonus : expenseCategoryLabel(row.category, lang)
-                        const tone = expenseTone(row)
-                        const dailyBazaarTotal = row.is_bazaar_daily_total
+                        const { isIncome, category, description, tone } = rowView(row)
                         return <tr key={`${row.id}-${row.expense_date}`} className={`border-b border-l-4 border-[#e4e1de] last:border-b-0 ${tone.row}`}>
                           <td className="whitespace-nowrap px-4 py-3 text-sm text-[#22201d]">
                             <span className="block">{formatLongDate(row.expense_date, lang, row.expense_date)}</span>
@@ -375,26 +445,10 @@ export default function AccountingHistory() {
                           <td className={`whitespace-nowrap px-4 py-3 text-right text-sm font-semibold tabular-nums ${tone.text}`}>{formatCurrency(row.amount)}</td>
                           <td className="px-4 py-3 text-sm text-[#22201d]">{expensePaymentMethodLabel(row.payment_method, lang)}</td>
                           <td className="max-w-[220px] px-4 py-3 text-sm text-[#22201d]">{row.vendor || '—'}</td>
-                          <td className="min-w-[11rem] max-w-[260px] break-words px-4 py-3 text-sm text-[#22201d]">{expenseDescriptionLabel(row.description, lang) || (row.is_salary_payment ? l.salaryPayment : row.is_salary_bonus ? l.salaryBonus : '—')}</td>
+                          <td className="min-w-[11rem] max-w-[260px] break-words px-4 py-3 text-sm text-[#22201d]">{description || '—'}</td>
                           <td className="px-4 py-3 text-sm text-[#68655f]">{row.created_by_name || '—'}</td>
                           {canDelete && <td className="px-4 py-3">
-                            {dailyBazaarTotal ? (
-                              canAccessBazaar ? (
-                                <button type="button" onClick={() => navigate('/admin/bazaar')} className="ws-btn ws-btn-outline ws-btn-sm whitespace-nowrap">
-                                  {l.manageBazaar}
-                                </button>
-                              ) : (
-                                <span className="ws-caption">{l.bazaarManaged}</span>
-                              )
-                            ) : getAccountingHistoryDeleteTarget(row) ? <button
-                              type="button"
-                              disabled={Boolean(deletingId)}
-                              onClick={() => removeRow(row)}
-                              className={`ws-btn ws-btn-sm whitespace-nowrap ${confirmDeleteId === row.id ? 'ws-btn-danger-solid' : 'ws-btn-ghost ws-btn-danger'}`}
-                            >
-                              {deletingId === row.id ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Trash2 size={14} />}
-                              {deletingId === row.id ? l.removing : confirmDeleteId === row.id ? l.confirmRemove : l.remove}
-                            </button> : null}
+                            {rowAction(row)}
                           </td>}
                         </tr>
                       })}
@@ -402,6 +456,7 @@ export default function AccountingHistory() {
                   ))}
                 </table>
               </div>
+              </>
             )}
           </section>
         </div>
