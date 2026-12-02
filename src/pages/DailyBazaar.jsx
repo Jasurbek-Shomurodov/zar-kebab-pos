@@ -1401,13 +1401,78 @@ function BazaarHistory({
     return <EmptyState icon={ShoppingBasket} title={l.noHistory} />
   }
 
+  const purchaseActions = purchase => canManage && (
+    <div className="flex gap-1.5">
+      <button type="button" onClick={() => onEdit(purchase)} aria-label={l.edit} title={l.edit} className="ws-btn ws-btn-outline ws-btn-sm ws-btn-icon">
+        <Edit3 size={14} />
+      </button>
+      <button type="button" disabled={deletingId === purchase.id} onClick={() => onDelete(purchase)} aria-label={confirmDeleteId === purchase.id ? l.confirmDelete : l.delete} title={confirmDeleteId === purchase.id ? l.confirmDelete : l.delete} className={`ws-btn ws-btn-sm ${
+        confirmDeleteId === purchase.id ? 'ws-btn-danger-solid' : 'ws-btn-ghost ws-btn-danger ws-btn-icon'
+      }`}>
+        {deletingId === purchase.id ? <Loader2 size={14} className="animate-spin" /> : confirmDeleteId === purchase.id ? l.confirmDelete : <Trash2 size={14} />}
+      </button>
+    </div>
+  )
+
+  const quantityText = item => {
+    const displayQuantity = getBazaarDisplayQuantity(item.quantity, item.unit)
+    return `${formatBazaarQuantity(displayQuantity.quantity)} ${bazaarUnitLabel(displayQuantity.unit, lang)}`
+  }
+
+  const unitCostText = item => {
+    const unitCost = getBazaarUnitCost(item)
+    const baseUnit = normalizeBazaarQuantityToBase(item.quantity, item.unit).unit
+    return unitCost > 0 ? `${formatCurrency(Math.round(unitCost))} / ${bazaarUnitLabel(baseUnit, lang)}` : '—'
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <p className="ws-caption font-medium"><span className="ws-count mr-1.5">{resultCount}</span>{l.results}</p>
         {pageCount > 1 && <p className="ws-caption tabular-nums">{l.page} {page} {l.of} {pageCount}</p>}
       </div>
-      <div className="ws-panel ws-panel-flush">
+      {/* Phones: one card per purchase with its lines stacked, instead of a 900px table. */}
+      <div className="space-y-3 md:hidden">
+        {purchases.map(purchase => {
+          const items = getBazaarPurchaseScopedItems(purchase, categoryFilter, query)
+          const total = getBazaarPurchaseScopedTotal(purchase, categoryFilter, query)
+          const MethodIcon = methodIcon(purchase.payment_method)
+          return (
+            <section key={purchase.id} data-bazaar-purchase-card="true" className="ws-panel ws-panel-flush">
+              <div className="border-b border-[#e4e1de] bg-[#faf9f7] px-4 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#22201d]">{formatLongDate(purchase.purchase_date, lang, purchase.purchase_date)}</p>
+                    <p className="ws-caption">{purchase.created_by_name || '—'} · {l.itemCount}: {items.length}</p>
+                  </div>
+                  <p className="whitespace-nowrap text-sm font-semibold text-[#22201d] tabular-nums"><RollingText text={formatCurrency(total)} /></p>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="ws-badge"><MethodIcon />{bazaarPaymentMethodLabel(purchase.payment_method, lang)}</span>
+                  {purchaseActions(purchase)}
+                </div>
+                {purchase.notes && <p className="ws-caption mt-1.5 whitespace-pre-line [overflow-wrap:anywhere]">{purchase.notes}</p>}
+              </div>
+              {items.map((item, index) => (
+                <div key={`${purchase.id}-${item.id || index}`} className="ws-row px-4 py-2.5 text-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-medium text-[#22201d] [overflow-wrap:anywhere]">{item.product_name}</p>
+                    <p className="whitespace-nowrap font-semibold text-[#22201d] tabular-nums">{formatCurrency(item.line_total)}</p>
+                  </div>
+                  <div className="ws-caption mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                    <span className="whitespace-nowrap">{quantityText(item)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="whitespace-nowrap">{unitCostText(item)}</span>
+                    <span className="ws-badge">{bazaarCategoryLabel(item.category, lang)}</span>
+                  </div>
+                  {item.notes && <p className="ws-caption mt-0.5 whitespace-pre-line [overflow-wrap:anywhere]">{item.notes}</p>}
+                </div>
+              ))}
+            </section>
+          )
+        })}
+      </div>
+      <div className="ws-panel ws-panel-flush max-md:hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] border-collapse text-left">
             <thead className="ws-table-head">
@@ -1448,26 +1513,12 @@ function BazaarHistory({
                           <span className="ws-badge">
                             <MethodIcon />{bazaarPaymentMethodLabel(purchase.payment_method, lang)}
                           </span>
-                          {canManage && (
-                            <div className="flex gap-1.5">
-                              <button type="button" onClick={() => onEdit(purchase)} aria-label={l.edit} title={l.edit} className="ws-btn ws-btn-outline ws-btn-sm ws-btn-icon">
-                                <Edit3 size={14} />
-                              </button>
-                              <button type="button" disabled={deletingId === purchase.id} onClick={() => onDelete(purchase)} aria-label={confirmDeleteId === purchase.id ? l.confirmDelete : l.delete} title={confirmDeleteId === purchase.id ? l.confirmDelete : l.delete} className={`ws-btn ws-btn-sm ${
-                                confirmDeleteId === purchase.id ? 'ws-btn-danger-solid' : 'ws-btn-ghost ws-btn-danger ws-btn-icon'
-                              }`}>
-                                {deletingId === purchase.id ? <Loader2 size={14} className="animate-spin" /> : confirmDeleteId === purchase.id ? l.confirmDelete : <Trash2 size={14} />}
-                              </button>
-                            </div>
-                          )}
+                          {purchaseActions(purchase)}
                         </div>
                         {purchase.notes && <p data-bazaar-purchase-note="true" className="ws-caption mt-1.5 max-w-[70ch] whitespace-pre-line [overflow-wrap:anywhere]">{purchase.notes}</p>}
                       </td>
                     </tr>
                     {items.map((item, index) => {
-                      const unitCost = getBazaarUnitCost(item)
-                      const baseUnit = normalizeBazaarQuantityToBase(item.quantity, item.unit).unit
-                      const displayQuantity = getBazaarDisplayQuantity(item.quantity, item.unit)
                       return (
                         <tr key={`${purchase.id}-${item.id || index}`} className="ws-row text-sm text-[#68655f]">
                           <td className="px-4 py-2.5">
@@ -1475,10 +1526,10 @@ function BazaarHistory({
                             {item.notes && <p data-bazaar-item-note="true" className="ws-caption mt-0.5 whitespace-pre-line [overflow-wrap:anywhere]">{item.notes}</p>}
                           </td>
                           <td className="whitespace-nowrap px-4 py-2.5 text-[#22201d] tabular-nums">
-                            {formatBazaarQuantity(displayQuantity.quantity)} {bazaarUnitLabel(displayQuantity.unit, lang)}
+                            {quantityText(item)}
                           </td>
                           <td className="whitespace-nowrap px-4 py-2.5 text-right text-[#22201d] tabular-nums">
-                            {unitCost > 0 ? `${formatCurrency(Math.round(unitCost))} / ${bazaarUnitLabel(baseUnit, lang)}` : '—'}
+                            {unitCostText(item)}
                           </td>
                           <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-[#22201d] tabular-nums">
                             {formatCurrency(item.line_total)}
