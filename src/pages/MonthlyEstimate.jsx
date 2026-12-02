@@ -748,8 +748,9 @@ export default function MonthlyEstimate() {
   const nextMonthLabel = formatMonthYear(addMonths(monthStart, 1), lang)
   const selectedMonthLabel = formatMonthYear(monthStart, lang, l.currentMonth)
 
-  const headerActions = (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+  // Phones get the month switcher under the bar: beside the title it pushes the menu button off screen.
+  const monthNav = (
+    <div className="flex items-center gap-2">
       <button
         type="button"
         onClick={() => setMonthStart(addMonths(monthStart, -1))}
@@ -763,7 +764,7 @@ export default function MonthlyEstimate() {
         type="button"
         onClick={() => setMonthStart(monthStartFor(today))}
         title={l.currentMonth}
-        className="ws-btn ws-btn-outline tabular-nums"
+        className="ws-btn ws-btn-outline min-w-0 flex-1 tabular-nums sm:flex-none"
       >
         {selectedMonthLabel}
         <span className="sr-only"> · {l.currentMonth}</span>
@@ -777,6 +778,12 @@ export default function MonthlyEstimate() {
       >
         <ChevronRight size={16} />
       </button>
+    </div>
+  )
+
+  const headerActions = (
+    <div className="flex items-center justify-end gap-2">
+      <div className="hidden sm:block">{monthNav}</div>
       <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-[#e4e1de] sm:block" />
       <button
         type="button"
@@ -797,6 +804,7 @@ export default function MonthlyEstimate() {
     return (
       <AppShell title={l.title} back={back} headerActions={headerActions}>
         <div className="min-h-full bg-[#f6f5f3]">
+          <div className="px-4 pt-4 sm:hidden">{monthNav}</div>
           <OperationalLoading layout="estimate" title={l.loading} description="" />
         </div>
       </AppShell>
@@ -807,6 +815,7 @@ export default function MonthlyEstimate() {
     <AppShell title={l.title} back={back} headerActions={headerActions}>
       <div className="min-h-full bg-[#f6f5f3]">
         <div className="ws-page">
+          <div className="sm:hidden">{monthNav}</div>
           {error && (
             <section className="ws-panel">
               <OperationalError

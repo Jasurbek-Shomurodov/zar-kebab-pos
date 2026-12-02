@@ -1108,8 +1108,8 @@ export default function Employees() {
             <MonitorSmartphone size={15} /><span className="hidden sm:inline">{l.checkinQr}</span>
           </button>
         )}
-        <button type="button" onClick={() => setNewEmployeeOpen(true)} className="ws-btn ws-btn-primary ws-btn-sm">
-          <Plus size={15} />{l.addEmployee}
+        <button type="button" onClick={() => setNewEmployeeOpen(true)} title={l.addEmployee} aria-label={l.addEmployee} className="ws-btn ws-btn-primary ws-btn-sm">
+          <Plus size={15} /><span className="hidden sm:inline">{l.addEmployee}</span>
         </button>
       </div>
     )}>
