@@ -348,6 +348,9 @@ test('inactive salary profiles remain payable only while cafe debt is outstandin
   }
 
   assert.equal(canRecordSalaryTransaction(inactiveEmployee, 'payment', '2026-06-16'), true)
+  assert.equal(canRecordSalaryTransaction(inactiveEmployee, 'fine', '2026-06-16'), false)
+  assert.equal(canRecordSalaryTransaction(inactiveEmployee, 'bonus', '2026-06-16'), false)
+  assert.equal(canRecordSalaryTransaction(inactiveEmployee, 'absence', '2026-06-16'), false)
   assert.equal(canRecordSalaryTransaction({
     ...inactiveEmployee,
     payments: [{ paid_date: '2026-06-16', amount: 1_000_000 }],
@@ -902,7 +905,8 @@ test('salary fines reduce the amount due from their recorded date and carry forw
   assert.equal(getSalaryDue(waiterProfile, '2026-06-03'), 0)
   assert.equal(getSalaryDue(waiterProfile, '2026-06-08'), 200_000)
   assert.equal(getSalaryDue(waiterProfile, '2026-06-10'), 200_000)
-  assert.equal(canRecordSalaryTransaction({ ...waiterProfile, is_active: false }, 'fine', '2026-06-10'), true)
+  assert.equal(canRecordSalaryTransaction({ ...waiterProfile, is_active: false }, 'fine', '2026-06-10'), false)
+  assert.equal(canRecordSalaryTransaction({ ...waiterProfile, is_active: false }, 'payment', '2026-06-10'), true)
   assert.equal(canRecordSalaryTransaction({ ...waiterProfile, deleted_at: '2026-06-10T12:00:00Z' }, 'fine', '2026-06-10'), false)
 })
 

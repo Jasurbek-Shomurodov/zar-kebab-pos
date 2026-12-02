@@ -651,7 +651,8 @@ export function getSalaryDue(salaryProfile, dateTo = todayExpenseDate()) {
 export function canRecordSalaryTransaction(salaryProfile, entryType = 'payment', asOfDate = todayExpenseDate()) {
   if (!salaryProfile || salaryProfile.deleted_at) return false
   if (salaryProfile.is_active !== false) return true
-  return ['payment', 'fine'].includes(entryType) && getSalaryDue(salaryProfile, asOfDate) > 0
+  // Staff who have left only get their final pay; fines and bonuses need an active employee (migration 294).
+  return entryType === 'payment' && getSalaryDue(salaryProfile, asOfDate) > 0
 }
 
 export function getTotalSalaryDue(salaryProfiles = [], dateTo = todayExpenseDate()) {

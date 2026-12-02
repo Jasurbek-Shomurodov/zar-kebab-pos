@@ -164,6 +164,7 @@ export default function Salaries() {
       fineHelp: 'Jarima maosh qarzini kamaytiradi, lekin kassa xarajati hisoblanmaydi.',
       absenceHelp: 'Tanlangan sana uchun ishga kelmagan xodimni belgilang.',
       absenceDuplicate: 'Bu xodimning tanlangan sanadagi yo‘qligi allaqachon belgilangan.',
+      inactiveEmployeeEntry: 'Bu xodim ishdan ketgan: unga faqat qolgan maoshni to‘lash mumkin.',
       createdMessage: 'Xodim maoshi qo‘shildi',
       lifecycleTelegramFailed: 'Xodim o‘zgarishi saqlandi, lekin ZarKebab Investor guruhiga xabar yuborilmadi.',
       rateSavedMessage: 'Yangi maosh stavkasi saqlandi',
@@ -354,6 +355,7 @@ export default function Salaries() {
       fineHelp: 'Штраф уменьшает долг по зарплате, но не считается расходом кассы.',
       absenceHelp: 'Отметьте сотрудника, который отсутствовал в выбранную дату.',
       absenceDuplicate: 'Отсутствие этого сотрудника на выбранную дату уже отмечено.',
+      inactiveEmployeeEntry: 'Этот сотрудник уволен: ему можно только выплатить остаток зарплаты.',
       createdMessage: 'Зарплата сотрудника добавлена',
       lifecycleTelegramFailed: 'Изменение сотрудника сохранено, но сообщение в группу ZarKebab Investor не отправлено.',
       rateSavedMessage: 'Новая ставка зарплаты сохранена',
@@ -544,6 +546,7 @@ export default function Salaries() {
       fineHelp: 'A fine reduces payroll liability but is not a cash expense.',
       absenceHelp: 'Mark the employee who was absent on the selected date.',
       absenceDuplicate: 'This employee is already marked absent on the selected date.',
+      inactiveEmployeeEntry: 'This employee has left: you can only pay out the remaining salary.',
       createdMessage: 'Employee salary added',
       lifecycleTelegramFailed: 'The employee change was saved, but the ZarKebab Investor group notification was not sent.',
       rateSavedMessage: 'New salary rate saved',
@@ -1097,7 +1100,9 @@ export default function Salaries() {
     const { error: writeError } = writeResult
     if (writeError) {
       console.error(`[salaries] ${entryType} was not saved:`, writeError)
-      setError('saveFailed')
+      setError(/salary_profile_(inactive|archived)|salary_entry_after_employment/.test(String(writeError.message || ''))
+        ? 'inactiveEmployeeEntry'
+        : 'saveFailed')
       return
     }
     setTransactionForm({

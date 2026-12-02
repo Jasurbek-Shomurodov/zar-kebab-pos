@@ -1180,6 +1180,10 @@ export default {
   {
    "filename": "293_reports_all_dishes_totals.sql",
    "sha256": "b474fe5ee37d452b2c3767e26ab9a9e420dd6bc9bee3c890aefec50ccd2dbece"
+  },
+  {
+   "filename": "294_payroll_inactive_entry_guard.sql",
+   "sha256": "bd457532f90bf99faa5660a79c4f14c7385ab58c072a2ee936e4c7abaffbec4c"
   }
  ],
  "functions": [
@@ -1942,6 +1946,11 @@ export default {
    "name": "get_order_item_costs",
    "filename": "291_order_item_costs_rpc.sql",
    "md5": "be7e566cf68c00deef98aa2cdbb9bb9f"
+  },
+  {
+   "name": "guard_salary_entry_employment",
+   "filename": "294_payroll_inactive_entry_guard.sql",
+   "md5": "c87cb50d62feedcfaf6769a1ec3eb95c"
   }
  ]
 }

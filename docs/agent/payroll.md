@@ -10,19 +10,19 @@
 - Schema: migrations `129`, `169`–`172`, `195`–`203`, `244`.
 - Tests: `tests/salaryTransactions.test.js`, `tests/salaryHistory.test.js`, `tests/dailyKpi.test.js`, `tests/dailyKpiUi.test.js`, `tests/dailyKpiBonuses.test.js`, `tests/dailySalaryWatchdog.test.js`, `tests/telegramSalaryMessages.test.js`
 
-- `207`: rate dates (incl. initial) ≥ Tashkent today − 3 days; older rates immutable. Test: `tests/salaryRateDateWindow.test.js`.
+- `207`: rate dates ≥ Tashkent today − 3 days; older rates immutable. Test: `tests/salaryRateDateWindow.test.js`.
 
 - Dates: Tashkent.
 - `243`/`245`/`247`/`273` check-in, late fines: [attendance](attendance.md).
 
-- `208`: rate insert/update/delete audits; history labels creator/deleter, insert audits before live names. `209`: owner-only rate deletion; refresh balances/history, keep audits. Test: `tests/salaryRateHistory.test.js`.
+- `208`: rate insert/update/delete audits; history labels creator/deleter. `209`: owner-only rate deletion; refresh balances/history, keep audits. Test: `tests/salaryRateHistory.test.js`.
 
 - Employees: hiring (`NewEmployeeDialog.jsx`), salary/KPI edits: `tests/employeeEditDialog.test.js`.
 
 ## Ledger
 
 - Separate payments, bonuses, fines, absences, rates.
-- `getSalaryBalance()` is the signed ledger: base salary plus accruing manual/KPI bonuses, minus payments and fines. Excess payments/fines carry forward negatively.
+- `getSalaryBalance()` is the signed ledger: base salary plus accruing manual/KPI bonuses, minus payments and fines. Excess carries forward negatively.
 - `getSalaryDue()`: one employee's nonnegative liability. `getTotalSalaryDue()` sums per employee so one advance never hides another's due.
 - Payments allowed at balance ≤ 0.
 - History: effective date, then newest `created_at`.
@@ -31,9 +31,10 @@
 ## Adjustments
 
 - A fine needs employee, date, positive amount and reason; it reduces liability, never an Accounting cash expense.
-- Bonuses created after `169` accrue into salary liability and become cash expense only through a later salary payment. Legacy bonuses remain immutable immediately-paid expenses.
+- `294`: ex-staff: final pay only; DB rejects new fines/manual bonuses. Test: `tests/payrollInactiveEntryGuard.test.js`.
+- Bonuses created after `169` accrue into salary liability and become cash expense only through a later salary payment. Legacy bonuses stay immediately-paid expenses.
 - Salary writes: Accounting access + audits.
-- Today's absence can be undone only for an active employee with an exact row for the current Tashkent date.
+- Undo today's absence only for an active employee's exact current-Tashkent-date row.
 - Undo absence: confirm, then exact delete by absence id + profile id + date; zero rows is an error.
 - History deletion first marks employee/Salary/Team Telegram messages removed (failure keeps the source); deleted bonus/fine/absence/rate events drop delivery records so nothing retries.
 - Deactivation/reactivation boundaries are inclusive; only dates between become absences. Archived `deleted_at` is exclusive after the last working date.
@@ -77,4 +78,4 @@
 
 - `210`: see [salary orders](salary-orders.md).
 
-- Custom calendars: `src/components/CalendarPicker.jsx`; ISO values/bounds preserved. Tests: `tests/calendarPicker.test.js`.
+- Custom calendars: `src/components/CalendarPicker.jsx`. Tests: `tests/calendarPicker.test.js`.
