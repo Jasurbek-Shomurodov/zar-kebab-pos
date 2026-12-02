@@ -579,7 +579,8 @@ test('AdminMenu read-only category rows keep their columns aligned', () => {
   assert.match(adminMenu, /const CAT_READ_ONLY_GRID =/)
   assert.match(categoryRow, /readOnly \? CAT_READ_ONLY_GRID : CAT_EDIT_GRID/)
   assert.match(adminMenu, /canEditMenu \? CAT_EDIT_GRID : CAT_READ_ONLY_GRID/)
-  assert.match(categoryRow, /\{!readOnly && \(\s*<div className="flex gap-1\.5 justify-end">/)
+  // Actions render only on editable rows; right-aligned in the desktop grid, under the name on phones.
+  assert.match(categoryRow, /\{!readOnly && \(\s*<div className="[^"]*\bflex gap-1\.5\b[^"]*\bmd:justify-end">/)
   assert.doesNotMatch(categoryRow, /text-gray-300">—/)
 })
 

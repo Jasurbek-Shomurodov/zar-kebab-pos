@@ -608,8 +608,10 @@ function SortableItemRow({ item, lang, onEdit, onDelete, onToggleVisibility, cat
 // ── Sortable category row ─────────────────────────────────────────────────────
 
 // The read-only layout removes drag/actions columns instead of leaving empty cells.
-const CAT_EDIT_GRID = 'grid grid-cols-[20px_48px_minmax(180px,1fr)_minmax(0,1.4fr)_44px_auto] items-center gap-4 px-5'
-const CAT_READ_ONLY_GRID = 'grid grid-cols-[48px_minmax(180px,1fr)_minmax(0,1.4fr)_44px] items-center gap-4 px-5'
+// Phones stack each row: grip, image, name and position on the first line, then
+// visibility and actions under the name, so nothing is clipped at 375px.
+const CAT_EDIT_GRID = 'grid grid-cols-[20px_48px_minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-4 md:grid-cols-[20px_48px_minmax(180px,1fr)_minmax(0,1.4fr)_44px_auto] items-center md:gap-4 md:px-5'
+const CAT_READ_ONLY_GRID = 'grid grid-cols-[48px_minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-4 md:grid-cols-[48px_minmax(180px,1fr)_minmax(0,1.4fr)_44px] items-center md:gap-4 md:px-5'
 
 function SortableCatRow({ cat, lang, itemCount, onEdit, onDelete, onToggleVisibility, visibilityPending, sortIndex, canDelete = false, readOnly = false }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cat.id })
@@ -662,7 +664,7 @@ function SortableCatRow({ cat, lang, itemCount, onEdit, onDelete, onToggleVisibi
       </div>
 
       {/* col 4 – where the category shows: public status, other menus, schedule */}
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <div className="col-[2/-1] order-2 flex min-w-0 flex-wrap items-center gap-1.5 md:order-none md:col-auto">
         <span className={`ws-status ${cat.hidden ? 'ws-tone-negative' : 'ws-tone-positive'}`}>
           {categoryVisibilityStatusLabel(lang, !cat.hidden)}
         </span>
@@ -701,7 +703,7 @@ function SortableCatRow({ cat, lang, itemCount, onEdit, onDelete, onToggleVisibi
       </div>
 
       {/* col 5 – sort order (centred) */}
-      <div className="flex justify-center">
+      <div className="order-1 flex justify-center md:order-none">
         <span className="ws-count">
           {sortIndex}
         </span>
@@ -709,7 +711,7 @@ function SortableCatRow({ cat, lang, itemCount, onEdit, onDelete, onToggleVisibi
 
       {/* edit-only actions */}
       {!readOnly && (
-        <div className="flex gap-1.5 justify-end">
+        <div className="col-[2/-1] order-3 flex gap-1.5 md:order-none md:col-auto md:justify-end">
             <button
               onClick={() => onEdit(cat)}
               disabled={visibilityPending}
@@ -2595,7 +2597,8 @@ export default function AdminMenu() {
             <>
               {/* Toolbar: summary of the catalogue and the add action, like Menu Items. */}
               <div className="ws-panel flex flex-wrap items-center gap-x-6 gap-y-3">
-                <div className="min-w-0 flex-1">
+                {/* A floor width stops the description shrinking to one word a line beside the chips. */}
+                <div className="min-w-[min(100%,16rem)] flex-1">
                   <h2 className="ws-heading">
                     {lang === 'uz' ? 'Kategoriyalar' : lang === 'ru' ? 'Категории' : 'Categories'}
                   </h2>
@@ -2664,7 +2667,7 @@ export default function AdminMenu() {
                     >
                       <div className="ws-panel ws-panel-flush">
                         {/* Header uses the exact same edit/read-only grid as its rows. */}
-                        <div className={`${canEditMenu ? CAT_EDIT_GRID : CAT_READ_ONLY_GRID} ws-table-head py-3`}>
+                        <div className={`${canEditMenu ? CAT_EDIT_GRID : CAT_READ_ONLY_GRID} ws-table-head py-3 max-md:!hidden`}>
                           {canEditMenu && <span />}
                           <span />
                           <span>{lang === 'uz' ? 'Nomi' : lang === 'ru' ? 'Название' : 'Name'}</span>
@@ -2829,10 +2832,13 @@ export default function AdminMenu() {
                     type="button"
                     disabled={!!restoringId}
                     onClick={() => restoreArchived(type, id)}
-                    className="ws-btn ws-btn-outline ws-btn-sm"
+                    aria-label={labels.restore}
+                    title={labels.restore}
+                    className="ws-btn ws-btn-outline ws-btn-sm max-sm:w-11 max-sm:px-0"
                   >
                     {restoringId === id ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
-                    {labels.restore}
+                    {/* Icon only on phones so the archived dish name keeps the width. */}
+                    <span className="hidden sm:inline">{labels.restore}</span>
                   </button>
                 )
             )
