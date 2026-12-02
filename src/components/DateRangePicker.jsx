@@ -52,6 +52,10 @@ export default function DateRangePicker({ l, lang, rangeKey, dateFrom, dateTo, t
   // Horizontal nudge so a wide panel opened from a narrow spot stays on screen.
   const [panelShift, setPanelShift] = useState(0)
   const secondMonth = shiftCalendarMonth(visibleMonth, 1)
+  const rangeInOneYear = dateTo !== dateFrom && String(dateFrom).slice(0, 4) === String(dateTo).slice(0, 4)
+  const fromLabel = rangeInOneYear
+    ? formatLongDate(dateFrom, lang, dateFrom, { includeYear: false })
+    : formatLongDate(dateFrom, lang, dateFrom)
   const presets = [
     { key: 'today', label: l.today },
     { key: 'previousMonth', label: l.previousMonth },
@@ -154,7 +158,8 @@ export default function DateRangePicker({ l, lang, rangeKey, dateFrom, dateTo, t
         <CalendarDays size={16} className="flex-shrink-0 text-[#68655f]" />
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <span className="sr-only">{l.from}</span>
-          <span className="truncate font-medium tabular-nums">{formatLongDate(dateFrom, lang, dateFrom)}</span>
+          {/* Within one year the year is printed once, so the range fits a phone-width field. */}
+          <span className="truncate font-medium tabular-nums">{fromLabel}</span>
           {dateTo !== dateFrom && (
             <>
               <span aria-hidden="true" className="flex-shrink-0 text-[#68655f]">–</span>

@@ -282,7 +282,7 @@ export default function AdminAssistant() {
               <p className="max-w-md text-sm text-[#68655f]">{l.emptyDescription}</p>
               <div className="mt-2 flex max-w-2xl flex-wrap justify-center gap-2">
                 {l.suggestions.map(suggestion => (
-                  <button key={suggestion} type="button" className="ws-btn ws-btn-outline ws-btn-sm h-auto whitespace-normal py-2 text-left" onClick={() => ask(suggestion)}>
+                  <button key={suggestion} type="button" className="ws-btn ws-btn-outline ws-btn-sm !h-auto min-h-[40px] max-w-full !whitespace-normal py-2 text-left" onClick={() => ask(suggestion)}>
                     {suggestion}
                   </button>
                 ))}

@@ -660,7 +660,8 @@ export default function TechCards() {
           <div className="ws-page">
             <div className="ws-panel flex flex-wrap items-center gap-4">
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg"><TechCardImage item={editorItem} /></div>
-              <div className="min-w-0 flex-1">
+              {/* A floor width makes the button wrap under the name on phones instead of squeezing it. */}
+              <div className="min-w-[10rem] flex-1">
                 <p className="truncate text-[15px] font-semibold text-[#22201d]">{getItemName(editorItem, lang)}</p>
                 <p className="ws-caption truncate">{category ? getCategoryName(category, lang) : '—'} · {editorItem.external_id || editorItem.id}</p>
               </div>
