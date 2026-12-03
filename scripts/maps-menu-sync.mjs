@@ -16,6 +16,7 @@
 //   --note="text"                       extra line for the report image (reviews, profile); repeatable
 //   --image=path                        also save the report PNG (preview it before sending)
 //   --text                              send the old text report instead of the PNG
+//   --skip-location                     skip the entrance check (scripts/maps-location.mjs)
 //
 // Run in a terminal, the script waits for the upload and then sends the report itself (Ctrl+C skips it).
 // The baselines are the committed deliverables files: commit them after each upload.
@@ -26,6 +27,7 @@ import { resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { buildTwoGisMenuCsv, parseTwoGisCsv } from '../api/_lib/twoGisMenu.js'
+import { checkEntrances, formatEntranceReport } from './maps-location.mjs'
 
 export const FEED_URL = 'https://www.zarkebab.uz/yandex-menu.yml'
 export const CABINET_URL = 'https://yandex.ru/sprav/34684464035/p/edit/price-lists/'
@@ -324,7 +326,7 @@ function validateXml(path) {
 export function parseArgs(argv) {
   const args = {
     fromDb: false, dryRun: false, uploaded: false, force: false, out: DEFAULT_OUT,
-    notes: [], image: '', text: false, providers: [...PROVIDERS],
+    notes: [], image: '', text: false, skipLocation: false, providers: [...PROVIDERS],
   }
   for (const arg of argv) {
     if (arg === '--from-db') args.fromDb = true
@@ -332,6 +334,7 @@ export function parseArgs(argv) {
     else if (arg === '--dry-run') args.dryRun = true
     else if (arg === '--force') args.force = true
     else if (arg === '--text') args.text = true
+    else if (arg === '--skip-location') args.skipLocation = true
     else if (arg.startsWith('--out=')) args.out = arg.slice('--out='.length)
     else if (arg.startsWith('--note=')) args.notes.push(arg.slice('--note='.length).trim())
     else if (arg.startsWith('--image=')) args.image = arg.slice('--image='.length)
@@ -439,6 +442,15 @@ async function syncGoogle(args, state) {
   }
 }
 
+// Flags a map whose entrance drifted from the real one; the warning also goes on the Team report.
+async function entranceNotes(args) {
+  if (args.skipLocation) return []
+  const results = await checkEntrances(args.providers)
+  if (!results.length) return []
+  console.log(formatEntranceReport(results))
+  return results.filter(result => result.status === 'wrong').map(result => result.note)
+}
+
 function fileStatus(entry, upToDate) {
   if (upToDate) return `без изменений с ${formatSyncedAt(entry.syncedAt)}`
   return 'ждёт обновления'
@@ -467,7 +479,7 @@ async function main() {
       states.push({ ...current, status: already ? fileStatus(state[provider], true) : `обновлено ${formatSyncedAt(state[provider].syncedAt)}` })
     }
     saveState(state)
-    const report = buildReport(states, args.notes)
+    const report = buildReport(states, [...args.notes, ...await entranceNotes(args)])
     console.log(formatReport(report.diff))
     if (args.image) await saveReportImage(resolve(process.cwd(), args.image), report)
     await sendTeamReport(report, { text: args.text })
@@ -504,7 +516,8 @@ async function main() {
       if (!upToDate) pending.push({ provider, contents: contents[provider] })
     }
   }
-  const report = buildReport(states, args.notes)
+  const notes = [...args.notes, ...await entranceNotes(args)]
+  const report = buildReport(states, notes)
 
   if (args.image) await saveReportImage(resolve(process.cwd(), args.image), report)
   if (args.dryRun) {
@@ -530,7 +543,7 @@ async function main() {
   if (process.stdin.isTTY && await waitForUpload()) {
     for (const { provider, contents } of pending) state = recordSync(state, provider, { hash: contentHash(contents), offers: states.find(item => item.provider === provider).offers })
     saveState(state)
-    await sendTeamReport(buildReport(states.map(item => (pending.some(p => p.provider === item.provider) ? { ...item, status: `обновлено ${formatSyncedAt(new Date().toISOString())}` } : item)), args.notes), { text: args.text })
+    await sendTeamReport(buildReport(states.map(item => (pending.some(p => p.provider === item.provider) ? { ...item, status: `обновлено ${formatSyncedAt(new Date().toISOString())}` } : item)), notes), { text: args.text })
   } else console.log('\nAfter the uploads, run: npm run maps:menu -- --uploaded')
   console.log(`Then commit ${STATE_FILE} and the deliverables files so the next run compares against them.`)
 }

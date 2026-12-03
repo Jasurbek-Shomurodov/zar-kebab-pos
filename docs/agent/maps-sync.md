@@ -1,15 +1,15 @@
 # Maps Menu Sync (Yandex Maps, 2GIS) and Reviews
 
-Zar Kebab on Yandex Business: company id `34684464035`. Neither Yandex nor 2GIS has an API for reviews or price-list writes, so cabinet work runs in the owner's signed-in Google Chrome (Claude in Chrome tools), never the built-in browser pane. A sign-in page or captcha means stop and ask the owner; never sign in or solve it.
+Zar Kebab on Yandex Business: company id `34684464035`. Yandex and 2GIS have no write API, so cabinet work runs in the owner's signed-in Chrome (Claude in Chrome), never the built-in pane. A sign-in page or captcha means stop and ask the owner; never sign in or solve it.
 
 ## Entry points
 
 - Yandex feed (POS → YML, regular prices, Russian names): `api/yandex-menu/_lib/yandexFeed.js`; POS read: `api/_lib/posMenu.js`
 - 2GIS price list (CSV built from that YML): `api/_lib/twoGisMenu.js`
 - Public routes (`vercel.json`, all via `api/google-reviews/run.js` for the Hobby function cap): `/yandex-menu.yml`, `/2gis-menu.csv`, `/yandex-photos/<name>.jpg`
-- Script: `scripts/maps-menu-sync.mjs` (`npm run maps:menu`; `npm run yandex:menu` is an alias kept for the scheduled task)
+- Script: `scripts/maps-menu-sync.mjs` (`npm run maps:menu`; alias `yandex:menu`), entrance check `scripts/maps-location.mjs`
 - Report image: `api/telegram/_lib/mapsMenuSyncImage.js`
-- Tests: `tests/yandexMenuFeed.test.js`, `tests/twoGisMenu.test.js`, `tests/mapsMenuSyncScript.test.js`
+- Tests: `tests/yandexMenuFeed.test.js`, `tests/twoGisMenu.test.js`, `tests/mapsMenuSyncScript.test.js`, `tests/mapsLocation.test.js`
 - Last uploads: `deliverables/yandex-menu-regular.yml`, `deliverables/2gis-menu.csv`
 - Local scheduled tasks (`~/.claude/scheduled-tasks/`): `yandex-menu-sync` 09:00 Tashkent (sync, Chrome upload only on change, Team report, commit); `yandex-5-star-replies` 08:00
 
@@ -20,17 +20,19 @@ Zar Kebab on Yandex Business: company id `34684464035`. Neither Yandex nor 2GIS 
 
 ## Menu sync
 
-`npm run maps:menu` keeps every map in `PROVIDER_INFO` (`scripts/maps-menu-sync.mjs`) in sync; a new map such as TripAdvisor is one entry plus its builder. Google (mode api): the 04:20 cron publishes and records `menu.syncedAt` in `google_business_daily_digests`; the script skips Google when today's run succeeded, else triggers `/api/google-reviews/run?task=menu` with `CRON_SECRET`. Yandex (upload) and 2GIS (link): it builds both files from the live feed and diffs each against its committed copy. `deliverables/maps-sync-state.json` records when each map last got which menu (hash); a map already holding this menu is skipped. Options: `--provider=google,yandex,2gis|all`, `--force`, `--dry-run`, `--from-db` (this checkout's code, `.env.local` service key), `--out=<path>`, `--note="…"`, `--image=<path>`, `--text`. After uploading, run `npm run maps:menu -- --uploaded`: it records the state and sends the Team group (`team_events`) one Russian PNG with a tile per map ("обновлено сегодня в 04:20"). Commit the deliverables files and the state file. Empty lists are refused, since an upload replaces the whole list.
+`npm run maps:menu` keeps every map in `PROVIDER_INFO` (`scripts/maps-menu-sync.mjs`) in sync; a new map such as TripAdvisor is one entry plus its builder. Google (mode api): the 04:20 cron publishes and records `menu.syncedAt` in `google_business_daily_digests`; the script skips Google when today's run succeeded, else triggers `/api/google-reviews/run?task=menu` with `CRON_SECRET`. Yandex (upload) and 2GIS (link): it builds both files from the live feed and diffs each against its committed copy. `deliverables/maps-sync-state.json` records when each map last got which menu (hash); a map already holding this menu is skipped. Options are listed in the script header (`--provider`, `--force`, `--dry-run`, `--from-db`, …). After uploading, run `npm run maps:menu -- --uploaded`: it records the state and sends the Team group (`team_events`) one Russian PNG with a tile per map ("обновлено сегодня в 04:20"). Commit the deliverables files and the state file. Empty lists are refused, since an upload replaces the whole list.
 
-What stays listed: only archived dishes and categories leave the maps. Stop-list (`available = false`), public-hidden and hidden-category dishes (Бизнес-ланч) stay (owner rule, 2026-11-26). Frozen-shop categories, Utensils and Corporate set are never listed.
+What stays listed: only archived dishes and categories leave the maps. Stop-list, public-hidden and hidden-category dishes (Бизнес-ланч) stay (owner rule). Frozen-shop, Utensils and Corporate set are never listed.
 
-Yandex: the cabinet source is **Вручную** (Yandex never ingested the feed link). Descriptions over 250 characters are trimmed with `…`; fix names in the POS admin (`admin.zarkebab.uz/admin/menu/product/<id>`), not the file; variants are `<dish> (<label>)`. Click **Загрузить XLS/YML**; the hidden `input[type=file]` (`UploadPriceListForm-HiddenInput`) takes the file via `file_upload`. Success after ~15 s: toast "Прайс-лист успешно загружен, список товаров обновлен". Keep uploads under ~10 MB.
+Yandex: the cabinet source is **Вручную** (Yandex never ingested the feed link). Descriptions over 250 characters are trimmed with `…`; fix names in the POS admin (`admin.zarkebab.uz/admin/menu/product/<id>`), not the file; variants are `<dish> (<label>)`. Click **Загрузить XLS/YML**; the hidden `input[type=file]` (`UploadPriceListForm-HiddenInput`) takes the file via `file_upload`. Success (~15 s): toast "Прайс-лист успешно загружен, список товаров обновлен". Keep files under ~10 MB.
 
 Prices: Yandex regular; Google and 2GIS tourist only (regular × 1.2, owner rule 2026-11-28).
 
-2GIS: same dishes minus Алкоголь (2GIS forbids alcohol; `TWO_GIS_EXCLUDED_CATEGORIES` overrides). Columns `name;price;currencyId;measure;available;category;url;picture;vendor;id;description`, UTF-8; ids are letters/digits ≤20 (long ids hashed), all-caps names are recased, descriptions ≤500 and dropped if they hold promo words or links. Cabinet org `70000001117461512`: Товары и услуги uses **По ссылке** `https://www.zarkebab.uz/2gis-menu.csv` (set 2026-11-27; 2GIS refetches daily, first run up to 6 h). Switching to a file upload deletes the list. Currency is sent as UZS: check the first upload's preview.
+2GIS: same dishes minus Алкоголь (2GIS forbids alcohol; `TWO_GIS_EXCLUDED_CATEGORIES` overrides). Columns `name;price;currencyId;measure;available;category;url;picture;vendor;id;description`, UTF-8; ids ≤20 letters/digits (long ones hashed), all-caps names recased, descriptions ≤500 without promo words or links. Cabinet org `70000001117461512`: Товары и услуги uses **По ссылке** `https://www.zarkebab.uz/2gis-menu.csv` (2GIS refetches daily). Switching to a file upload deletes the list. Currency is sent as UZS: check the first upload's preview.
 
-Photos: the feed points WebP menu photos at `/yandex-photos/<name>.jpg`, converted to JPEG on the fly, because Yandex rejects WebP.
+Entrance: each sync (unless `--skip-location`) reads it from the public Yandex and 2GIS pages and flags a map >10 m from `VENUE_ENTRANCE` (north side, Sayilgoh street) with a fix link and text, also on the Team report. 2GIS's cabinet only picks the building: fix via the firm page's "Нашли ошибку в данных?" → Вход в здание.
+
+Photos: WebP menu photos go out as JPEG via `/yandex-photos/<name>.jpg` (Yandex rejects WebP).
 
 ## Posts, photos, videos
 
@@ -49,7 +51,7 @@ Find unanswered reviews with `javascript_tool`:
 })).filter(r => r.unanswered)
 ```
 
-Click "читать далее" to read a long review in full. Earlier replies are in `.BusinessResponseSaved-Response`; read a few before writing so the tone matches.
+Click "читать далее" for a long review. Earlier replies (`.BusinessResponseSaved-Response`) set the tone.
 
 House style (the owner's rules):
 
