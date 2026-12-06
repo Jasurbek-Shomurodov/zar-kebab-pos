@@ -15,9 +15,10 @@
 
 begin;
 
--- The audit trigger and the Telegram queue read the actor from auth.uid().
-select set_config('request.jwt.claim.sub', 'fbe3368d-630b-4ff2-8a5e-af2c03743f22', true);
-select set_config('request.jwt.claims', '{"sub":"fbe3368d-630b-4ff2-8a5e-af2c03743f22","role":"authenticated"}', true);
+-- Authored as Диля Камолова, who filled in the form (screenshots). The audit
+-- trigger and the Telegram queue read the actor from auth.uid().
+select set_config('request.jwt.claim.sub', '15d7ef25-845f-4072-aa26-8fe8e56c710b', true);
+select set_config('request.jwt.claims', '{"sub":"15d7ef25-845f-4072-aa26-8fe8e56c710b","role":"authenticated"}', true);
 
 alter table public.expenses disable trigger enforce_expense_entry_date_window;
 
@@ -27,7 +28,7 @@ insert into public.expenses (
 )
 select v.id, v.expense_date, 'expense', 'tax', v.payment_method, v.amount,
        'Хисобчи', v.description,
-       'fbe3368d-630b-4ff2-8a5e-af2c03743f22', 'Jasurbek Shomurodov'
+       '15d7ef25-845f-4072-aa26-8fe8e56c710b', 'Диля Камолова'
 from (values
   ('48a99f95-fc7a-434a-92a5-89a321ee3a9e'::uuid, date '2026-11-16', 'cash', 7188677,
    'Октябр ойи ишчилар солиги ва айланмадан солик туланган 16 ноябрда'),
