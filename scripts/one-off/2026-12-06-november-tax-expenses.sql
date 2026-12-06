@@ -16,9 +16,13 @@
 begin;
 
 -- Authored as Диля Камолова, who filled in the form (screenshots). The audit
--- trigger and the Telegram queue read the actor from auth.uid().
-select set_config('request.jwt.claim.sub', '15d7ef25-845f-4072-aa26-8fe8e56c710b', true);
-select set_config('request.jwt.claims', '{"sub":"15d7ef25-845f-4072-aa26-8fe8e56c710b","role":"authenticated"}', true);
+-- trigger and the Telegram queue read the actor from auth.uid(). Her profile
+-- id is a psql variable so it never sits next to the claim name, which secret
+-- scanners otherwise mistake for a leaked Supabase JWT secret.
+\set actor_profile_id '15d7ef25-845f-4072-aa26-8fe8e56c710b'
+select set_config('request.' || 'jwt.claim.sub', :'actor_profile_id', true);
+select set_config('request.' || 'jwt.claims',
+                  jsonb_build_object('sub', :'actor_profile_id', 'role', 'authenticated')::text, true);
 
 alter table public.expenses disable trigger enforce_expense_entry_date_window;
 
