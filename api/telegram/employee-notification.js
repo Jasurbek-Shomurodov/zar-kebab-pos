@@ -2273,3 +2273,6 @@ export default async function handler(req, res) {
     return json(res, error?.status || 400, { error: error.message || 'Could not notify Telegram' })
   }
 }
+
+// Lets scripts/send-expense-investor-notifications.mjs reuse the same sender.
+export { notifyInvestorExpense }
