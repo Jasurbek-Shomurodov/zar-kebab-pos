@@ -13,7 +13,8 @@
 //   --dry-run                           report the diff only, write nothing
 //   --out=path                          write the Yandex file somewhere else
 //   --uploaded                          after the cabinet upload: send the change report to the Team group
-//   --note="text"                       extra line for the report image (reviews, profile); repeatable
+//   --note="text"                       extra line for the report image (Yandex/2GIS review replies, profile); repeatable
+// The report also carries today's Google review replies (google_business_daily_digests.reviews).
 //   --image=path                        also save the report PNG (preview it before sending)
 //   --text                              send the old text report instead of the PNG
 //   --skip-location                     skip the entrance check (scripts/maps-location.mjs)
@@ -249,6 +250,17 @@ export function googleStatusFromDigest(row) {
   return { synced: true, mode: menu.mode, syncedAt: menu.syncedAt || row.updated_at || '', offers: Number(menu.items) || 0 }
 }
 
+// Google review replies from the same digest row (the 04:10 cron answers them): one line for the report.
+export function googleReviewsNote(reviews) {
+  const results = Array.isArray(reviews?.results) ? reviews.results : []
+  if (!reviews || reviews.error) return reviews?.error ? 'Google: ответы на отзывы не отправлены (ошибка)' : ''
+  const count = status => results.filter(result => result.status === status).length
+  const parts = [`ответили на ${count('published')}`]
+  if (count('awaiting_approval')) parts.push(`${count('awaiting_approval')} ждут ответа владельца`)
+  if (count('failed') || count('deferred')) parts.push(`${count('failed') + count('deferred')} отложено`)
+  return results.length ? `Google отзывы: ${parts.join(', ')}` : 'Google отзывы: новых нет'
+}
+
 // 2GIS CSV rows as the {id, name, price} offers the diff works with.
 export function twoGisOffers(csv) {
   return parseTwoGisCsv(csv).map(row => ({ id: row.id, name: row.name, price: Number(row.price) || 0 }))
@@ -398,9 +410,9 @@ async function loadGoogleStatus() {
   const supabase = await adminSupabase()
   const { googleDigestDate } = await import('../api/google-reviews/_lib/dailyDigest.js')
   const { data, error } = await supabase.from('google_business_daily_digests')
-    .select('digest_date, menu, updated_at').eq('digest_date', googleDigestDate()).maybeSingle()
+    .select('digest_date, menu, reviews, updated_at').eq('digest_date', googleDigestDate()).maybeSingle()
   if (error) throw error
-  return googleStatusFromDigest(data)
+  return { ...googleStatusFromDigest(data), reviewsNote: googleReviewsNote(data?.reviews) }
 }
 
 // Google publishes from the server (it holds the Google credentials): ask it to run now.
@@ -425,20 +437,20 @@ async function syncGoogle(args, state) {
   }
   if (status.synced && !args.force) {
     console.log(`\n${label}: already updated ${formatSyncedAt(status.syncedAt)} (${status.mode}); skipped.`)
-    return { provider: 'google', label, offers: status.offers, status: `обновлено ${formatSyncedAt(status.syncedAt)}`, syncedAt: status.syncedAt }
+    return { provider: 'google', label, offers: status.offers, status: `обновлено ${formatSyncedAt(status.syncedAt)}`, syncedAt: status.syncedAt, reviewsNote: status.reviewsNote }
   }
   if (args.dryRun) {
     console.log(`\n${label}: not updated today${status.error ? ` (last error: ${status.error})` : ''}; a real run would trigger it.`)
-    return { provider: 'google', label, offers: status.offers, status: 'не обновлено сегодня' }
+    return { provider: 'google', label, offers: status.offers, status: 'не обновлено сегодня', reviewsNote: status.reviewsNote }
   }
   try {
     const result = await triggerGoogleSync()
     const at = result.syncedAt || new Date().toISOString()
     console.log(`\n${label}: ${result.mode || 'done'}, ${result.items ?? '?'} items.`)
-    return { provider: 'google', label, offers: Number(result.items) || 0, status: `обновлено ${formatSyncedAt(at)}`, syncedAt: at }
+    return { provider: 'google', label, offers: Number(result.items) || 0, status: `обновлено ${formatSyncedAt(at)}`, syncedAt: at, reviewsNote: status.reviewsNote }
   } catch (error) {
     console.log(`\n${label}: update failed (${error.message}).`)
-    return { provider: 'google', label, offers: status.offers, status: 'ошибка обновления' }
+    return { provider: 'google', label, offers: status.offers, status: 'ошибка обновления', reviewsNote: status.reviewsNote }
   }
 }
 
@@ -449,6 +461,13 @@ async function entranceNotes(args) {
   if (!results.length) return []
   console.log(formatEntranceReport(results))
   return results.filter(result => result.status === 'wrong').map(result => result.note)
+}
+
+// Review lines the maps themselves report (Google today); Yandex and 2GIS replies come in as --note.
+function reviewNotes(states) {
+  const notes = states.map(state => state.reviewsNote).filter(Boolean)
+  for (const note of notes) console.log(`\n${note}.`)
+  return notes
 }
 
 function fileStatus(entry, upToDate) {
@@ -468,7 +487,7 @@ async function main() {
     if (wants('google')) {
       const google = await loadGoogleStatus().catch(() => ({ synced: false, offers: state.google?.offers || 0 }))
       if (google.synced) state = recordSync(state, 'google', { hash: 'api', offers: google.offers, at: google.syncedAt })
-      states.push({ provider: 'google', label: PROVIDER_LABELS.google, offers: google.offers, status: google.synced ? `обновлено ${formatSyncedAt(google.syncedAt)}` : 'не обновлено сегодня' })
+      states.push({ provider: 'google', label: PROVIDER_LABELS.google, offers: google.offers, status: google.synced ? `обновлено ${formatSyncedAt(google.syncedAt)}` : 'не обновлено сегодня', reviewsNote: google.reviewsNote })
     }
     for (const [provider, path, file] of [['yandex', outPath, args.out], ['2gis', twoGisPath, TWO_GIS_OUT]]) {
       if (!wants(provider)) continue
@@ -479,7 +498,7 @@ async function main() {
       states.push({ ...current, status: already ? fileStatus(state[provider], true) : `обновлено ${formatSyncedAt(state[provider].syncedAt)}` })
     }
     saveState(state)
-    const report = buildReport(states, [...args.notes, ...await entranceNotes(args)])
+    const report = buildReport(states, [...reviewNotes(states), ...args.notes, ...await entranceNotes(args)])
     console.log(formatReport(report.diff))
     if (args.image) await saveReportImage(resolve(process.cwd(), args.image), report)
     await sendTeamReport(report, { text: args.text })
@@ -516,7 +535,7 @@ async function main() {
       if (!upToDate) pending.push({ provider, contents: contents[provider] })
     }
   }
-  const notes = [...args.notes, ...await entranceNotes(args)]
+  const notes = [...reviewNotes(states), ...args.notes, ...await entranceNotes(args)]
   const report = buildReport(states, notes)
 
   if (args.image) await saveReportImage(resolve(process.cwd(), args.image), report)

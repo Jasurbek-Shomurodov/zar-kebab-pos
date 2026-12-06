@@ -1,6 +1,6 @@
 # Maps Menu Sync (Yandex Maps, 2GIS) and Reviews
 
-Zar Kebab on Yandex Business: company id `34684464035`. Yandex and 2GIS have no write API, so cabinet work runs in the owner's signed-in Chrome (Claude in Chrome), never the built-in pane. A sign-in page or captcha means stop and ask the owner; never sign in or solve it.
+Zar Kebab on Yandex Business: company id `34684464035`. Yandex and 2GIS have no write API: cabinet work runs in the owner's signed-in Chrome (Claude in Chrome). A sign-in page or captcha means stop and ask the owner; never sign in or solve it.
 
 ## Entry points
 
@@ -20,11 +20,11 @@ Zar Kebab on Yandex Business: company id `34684464035`. Yandex and 2GIS have no 
 
 ## Menu sync
 
-`npm run maps:menu` keeps every map in `PROVIDER_INFO` (`scripts/maps-menu-sync.mjs`) in sync; a new map such as TripAdvisor is one entry plus its builder. Google (mode api): the 04:20 cron publishes and records `menu.syncedAt` in `google_business_daily_digests`; the script skips Google when today's run succeeded, else triggers `/api/google-reviews/run?task=menu` with `CRON_SECRET`. Yandex (upload) and 2GIS (link): it builds both files from the live feed and diffs each against its committed copy. `deliverables/maps-sync-state.json` records when each map last got which menu (hash); a map already holding this menu is skipped. Options are listed in the script header (`--provider`, `--force`, `--dry-run`, `--from-db`, …). After uploading, run `npm run maps:menu -- --uploaded`: it records the state and sends the Team group (`team_events`) one Russian PNG with a tile per map ("обновлено сегодня в 04:20"). Commit the deliverables files and the state file. Empty lists are refused, since an upload replaces the whole list.
+`npm run maps:menu` keeps every map in `PROVIDER_INFO` (`scripts/maps-menu-sync.mjs`) in sync; a new map such as TripAdvisor is one entry plus its builder. Google (mode api): the 04:20 cron publishes and records `menu.syncedAt` in `google_business_daily_digests`; the script skips Google when today's run succeeded, else triggers `/api/google-reviews/run?task=menu` with `CRON_SECRET`. Yandex (upload) and 2GIS (link): it builds both files from the live feed and diffs each against its committed copy. `deliverables/maps-sync-state.json` records when each map last got which menu (hash); a map already holding this menu is skipped. Options are listed in the script header (`--provider`, `--force`, `--dry-run`, `--from-db`, …). After uploading, run `npm run maps:menu -- --uploaded`: it records the state and sends the Team group (`team_events`) one Russian PNG (a tile per map, today's Google review replies, Yandex/2GIS reply lines via `--note`). Commit the deliverables files and the state file. Empty lists are refused, since an upload replaces the whole list.
 
 What stays listed: only archived dishes and categories leave the maps. Stop-list, public-hidden and hidden-category dishes (Бизнес-ланч) stay (owner rule). Frozen-shop, Utensils and Corporate set are never listed.
 
-Yandex: the cabinet source is **Вручную** (Yandex never ingested the feed link). Descriptions over 250 characters are trimmed with `…`; fix names in the POS admin (`admin.zarkebab.uz/admin/menu/product/<id>`), not the file; variants are `<dish> (<label>)`. Click **Загрузить XLS/YML**; the hidden `input[type=file]` (`UploadPriceListForm-HiddenInput`) takes the file via `file_upload`. Success (~15 s): toast "Прайс-лист успешно загружен, список товаров обновлен". Keep files under ~10 MB.
+Yandex: the cabinet source is **Вручную** (Yandex never ingested the feed link). Descriptions over 250 characters are trimmed with `…`; fix names in the POS admin (`admin.zarkebab.uz/admin/menu/product/<id>`), not the file; variants are `<dish> (<label>)`. Click **Загрузить XLS/YML**; the hidden `input[type=file]` (`UploadPriceListForm-HiddenInput`) takes the file via `file_upload`. Success (~15 s): toast "Прайс-лист успешно загружен, список товаров обновлен".
 
 Prices: Yandex regular; Google and 2GIS tourist only (regular × 1.2, owner rule 2026-11-28).
 
@@ -51,7 +51,7 @@ Find unanswered reviews with `javascript_tool`:
 })).filter(r => r.unanswered)
 ```
 
-Click "читать далее" for a long review. Earlier replies (`.BusinessResponseSaved-Response`) set the tone.
+"читать далее" expands long reviews. Earlier replies (`.BusinessResponseSaved-Response`) set the tone.
 
 House style (the owner's rules):
 

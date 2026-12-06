@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import {
   MAX_DESCRIPTION, buildReport, buildTeamCaption, buildTeamMessage, diffOffers, hasChanges, formatReport, parseArgs, parseOffers,
   tashkentDate, trimDescriptions, trimText, twoGisOffers, PROVIDERS, PROVIDER_INFO, contentHash, formatSyncedAt, isUpToDate, recordSync,
-  googleStatusFromDigest,
+  googleStatusFromDigest, googleReviewsNote,
 } from '../scripts/maps-menu-sync.mjs'
 import { buildMapsSyncImageSvg, wrapLine } from '../api/telegram/_lib/mapsMenuSyncImage.js'
 
@@ -219,4 +219,12 @@ test("Google counts as synced only when today's cron run published or found no c
   assert.equal(googleStatusFromDigest({ menu: { mode: 'unchanged', items: 1 }, updated_at: '2026-11-26T23:21:00Z' }).syncedAt, '2026-11-26T23:21:00Z')
   assert.equal(googleStatusFromDigest({ menu: { error: 'quota' } }).synced, false)
   assert.equal(googleStatusFromDigest(null).synced, false)
+})
+
+test('googleReviewsNote sums up the day\'s Google review replies for the report', () => {
+  const results = [{ status: 'published' }, { status: 'published' }, { status: 'awaiting_approval' }, { status: 'deferred' }]
+  assert.equal(googleReviewsNote({ results }), 'Google отзывы: ответили на 2, 1 ждут ответа владельца, 1 отложено')
+  assert.equal(googleReviewsNote({ results: [] }), 'Google отзывы: новых нет')
+  assert.equal(googleReviewsNote(null), '')
+  assert.match(googleReviewsNote({ error: 'quota' }), /ошибка/)
 })
