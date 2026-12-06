@@ -40,9 +40,11 @@ export default function AppShell({ children, title, contentRef, headerActions, t
     signOut?.()
   }
 
-  // Pinned to the screen: the page itself never scrolls on iOS, only <main> does.
+  // Pinned to the screen: the page itself never scrolls on iOS, only <main> does. With
+  // viewport-fit=cover it reaches under Safari's bars, so its colour fills behind them;
+  // the safe-area padding keeps content clear of the notch and home indicator.
   return (
-    <div className="fixed inset-0 flex overflow-hidden bg-[#f6f5f3] text-[#22201d]">
+    <div className="fixed inset-0 flex overflow-hidden bg-[#f6f5f3] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[#22201d]">
 
       {/* Desktop sidebar */}
       {/* Stays mounted and folds its width so collapsing/expanding animates. */}

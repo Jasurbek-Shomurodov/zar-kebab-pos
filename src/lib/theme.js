@@ -47,6 +47,9 @@ function apply() {
   else root.removeAttribute('data-theme')
   const bar = document.querySelector('meta[name="theme-color"]')
   if (bar) bar.setAttribute('content', dark ? BAR_COLOR.dark : BAR_COLOR.light)
+  // Safari 26 picks its toolbar material from the page's colour scheme, not theme-color.
+  const scheme = document.querySelector('meta[name="color-scheme"]')
+  if (scheme) scheme.setAttribute('content', dark ? 'dark' : 'light')
 }
 
 /**

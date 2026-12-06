@@ -2,7 +2,9 @@
 <html lang="ru" autocorrect="off" autocapitalize="off" spellcheck="false">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: iOS 26 Safari floats its toolbar over the page and leaves fixed layers (the
+         staff shell) short of the screen edge; covering lets the page's own colour fill behind the bars. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Zar Kebab — шашлык, плов и халяль кухня в Ташкенте</title>
     <meta
       name="description"
@@ -10,6 +12,7 @@
     />
     <meta name="application-name" content="Zar Kebab" />
     <meta name="theme-color" content="#ff5a00" />
+    <meta name="color-scheme" content="light" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     <!-- Search engine ownership checks: removing these unverifies the site. -->
     <meta name="yandex-verification" content="096436ea8ba8dfa1" />
@@ -33,6 +36,7 @@
         if (location.pathname !== '/telegram' && (savedTheme === 'dark' || (savedTheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))) {
           document.documentElement.classList.add('boot-dark')
           document.querySelector('meta[name="theme-color"]').content = '#101412'
+          document.querySelector('meta[name="color-scheme"]').content = 'dark'
         }
       } catch (e) { /* stays light until the app decides */ }
     </script>

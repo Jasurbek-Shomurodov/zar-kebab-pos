@@ -78,6 +78,17 @@ test('dark-theme devices get a dark first frame and a dark browser bar', () => {
   assert.match(source('src/index.css'), /^html \{ background-color: #fdf8f4; \}/m)
 })
 
+test('the staff shell colour fills behind iOS Safari toolbars in both themes', () => {
+  const html = source('index.html')
+  // iOS 26 Safari leaves fixed layers short of its floating toolbar unless the page covers the viewport.
+  assert.match(html, /<meta name="viewport" content="[^"]*viewport-fit=cover[^"]*"/)
+  assert.match(html, /<meta name="color-scheme" content="light" \/>/)
+  assert.ok(html.includes(`querySelector('meta[name="color-scheme"]').content = 'dark'`))
+  assert.match(source('src/lib/theme.js'), /scheme\.setAttribute\('content', dark \? 'dark' : 'light'\)/)
+  const shell = source('src/components/AppShell.jsx')
+  assert.match(shell, /fixed inset-0 [^"]*pb-\[env\(safe-area-inset-bottom\)\] pl-\[env\(safe-area-inset-left\)\] pr-\[env\(safe-area-inset-right\)\]/)
+})
+
 test('theme follows the system until chosen and only applies while a themed screen is mounted', () => {
   const theme = source('src/lib/theme.js')
   assert.match(theme, /const dark = scopes > 0 && current === 'dark'\n\s*if \(dark\) root\.setAttribute\('data-theme', 'dark'\)/)
