@@ -40,7 +40,7 @@
 
 ## Public SEO
 
-- Postbuild `scripts/prerender-public-seo.mjs`: crawler HTML for home, dishes, sections, sitemap. Copy `src/lib/publicSeo.js`; no prices/costs.
+- Postbuild `scripts/prerender-public-seo.mjs`: static pages, sitemap. Copy `src/lib/publicSeo.js`, `src/lib/newYearContent.js` (`/new-year`); no prices/costs.
 
 ## Inventory
 

@@ -98,5 +98,6 @@ test('search crawlers receive real robots and sitemap files', () => {
   // /menu shows the same menu as / and declares / as canonical, so only / is listed.
   assert.doesNotMatch(sitemap, /<loc>https:\/\/www\.zarkebab\.uz\/menu<\/loc>/)
   assert.match(sitemap, /<loc>https:\/\/www\.zarkebab\.uz\/catering<\/loc>/)
+  assert.match(sitemap, /<loc>https:\/\/www\.zarkebab\.uz\/new-year<\/loc>/)
   assert.match(sitemap, /<loc>https:\/\/www\.zarkebab\.uz\/vacancies<\/loc>/)
 })

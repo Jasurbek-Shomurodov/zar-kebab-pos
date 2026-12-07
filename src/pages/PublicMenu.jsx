@@ -63,6 +63,7 @@ const PUBLIC_SITE_COPY = {
     frozenMealsIntro: 'Muzlatilgan yarim tayyor taomlarimiz — uyda bir necha daqiqada pishiring.',
     promotions: 'Aksiyalar',
     catering: 'Keytering',
+    newYear: 'Yangi yil va korporativlar',
     vacancies: 'Ish o‘rinlari',
     contacts: 'Aloqa',
     company: 'Restoran',
@@ -79,6 +80,7 @@ const PUBLIC_SITE_COPY = {
     frozenMealsIntro: 'Наши замороженные полуфабрикаты — приготовьте дома за несколько минут.',
     promotions: 'Акции',
     catering: 'Кейтеринг',
+    newYear: 'Новый год и корпоративы',
     vacancies: 'Вакансии',
     contacts: 'Контакты',
     company: 'Ресторан',
@@ -95,6 +97,7 @@ const PUBLIC_SITE_COPY = {
     frozenMealsIntro: 'Our frozen half-prepared meals — ready to cook at home in minutes.',
     promotions: 'Promotions',
     catering: 'Catering',
+    newYear: 'New Year and parties',
     vacancies: 'Vacancies',
     contacts: 'Contacts',
     company: 'Restaurant',
@@ -271,7 +274,7 @@ function PublicContactButtons({ className = '', onOpenMap }) {
   )
 }
 
-function PublicMenuFooter({ copy, lang, onOpenMenu, onOpenCorporateSets, onOpenFrozenMeals, onOpenCatering, onOpenVacancies, onOpenMap }) {
+function PublicMenuFooter({ copy, lang, onOpenMenu, onOpenCorporateSets, onOpenFrozenMeals, onOpenCatering, onOpenNewYear, onOpenVacancies, onOpenMap }) {
   const year = new Date().getFullYear()
   return (
     <footer id="public-menu-contacts" className="lux-page-2 lux-line scroll-mt-28 border-t px-4 py-9 sm:px-6 sm:py-12">
@@ -289,6 +292,7 @@ function PublicMenuFooter({ copy, lang, onOpenMenu, onOpenCorporateSets, onOpenF
               <a href="/frozen-meals" onClick={onOpenFrozenMeals} className="inline-flex min-h-11 items-center hover:underline">{copy.frozenMeals}</a>
               <a href="/menu#public-menu-deals" onClick={event => navigateToPublicSection(event, 'public-menu-deals')} className="inline-flex min-h-11 items-center hover:underline">{copy.promotions}</a>
               <a href="/catering" onClick={onOpenCatering} className="inline-flex min-h-11 items-center hover:underline">{copy.catering}</a>
+              <a href="/new-year" onClick={onOpenNewYear} className="inline-flex min-h-11 items-center hover:underline">{copy.newYear}</a>
               <a href="/vacancies" onClick={onOpenVacancies} className="inline-flex min-h-11 items-center hover:underline">{copy.vacancies}</a>
             </nav>
           </div>
@@ -1005,6 +1009,11 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
     navigateWithTransition('/catering')
   }
 
+  function openNewYear(event) {
+    event.preventDefault()
+    navigateWithTransition('/new-year')
+  }
+
   if (searchMode) {
     return (
       <MobileSearchPage
@@ -1225,8 +1234,8 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
             </div>
         )}
       </main>
-      {showHero && <PublicVisitSection lang={lang} contacts={PUBLIC_CONTACTS} hours={siteCopy.hours} onOpenMap={openMapChooser} onOpenCatering={openCatering} />}
-      {!premium && <PublicMenuFooter copy={siteCopy} lang={lang} onOpenMenu={openMenuHome} onOpenCorporateSets={openCorporateSets} onOpenFrozenMeals={openFrozenMeals} onOpenCatering={openCatering} onOpenVacancies={openVacancies} onOpenMap={openMapChooser} />}
+      {showHero && <PublicVisitSection lang={lang} contacts={PUBLIC_CONTACTS} hours={siteCopy.hours} onOpenMap={openMapChooser} onOpenCatering={openCatering} onOpenNewYear={openNewYear} />}
+      {!premium && <PublicMenuFooter copy={siteCopy} lang={lang} onOpenMenu={openMenuHome} onOpenCorporateSets={openCorporateSets} onOpenFrozenMeals={openFrozenMeals} onOpenCatering={openCatering} onOpenNewYear={openNewYear} onOpenVacancies={openVacancies} onOpenMap={openMapChooser} />}
       {/* Room for the phone action bar, so it never covers the last footer line. */}
       {!premium && <div aria-hidden="true" className="lux-page-2 h-16 lg:hidden" />}
       {!premium && <PublicActionBar lang={lang} contacts={PUBLIC_CONTACTS} visible={!headerOverHero && !showDetailOverlay} onOpenMap={openMapChooser} />}

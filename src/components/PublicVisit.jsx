@@ -17,6 +17,7 @@ const COPY = {
     call: 'Qo‘ng‘iroq',
     telegram: 'Telegram',
     catering: 'Jamoa va tadbirlar uchun keytering',
+    newYear: 'Yangi yil va korporativlar',
     actions: 'Tezkor aloqa',
   },
   ru: {
@@ -33,6 +34,7 @@ const COPY = {
     call: 'Позвонить',
     telegram: 'Telegram',
     catering: 'Кейтеринг для команд и мероприятий',
+    newYear: 'Новый год и корпоративы',
     actions: 'Быстрая связь',
   },
   en: {
@@ -49,6 +51,7 @@ const COPY = {
     call: 'Call',
     telegram: 'Telegram',
     catering: 'Catering for teams and events',
+    newYear: 'New Year and parties',
     actions: 'Quick contact',
   },
 }
@@ -66,7 +69,7 @@ function useRestaurantOpen() {
 }
 
 /** Where the restaurant is, when it is open and how to reach it. Sits above the footer on the home page. */
-export function PublicVisitSection({ lang, contacts, hours, onOpenMap, onOpenCatering }) {
+export function PublicVisitSection({ lang, contacts, hours, onOpenMap, onOpenCatering, onOpenNewYear }) {
   const copy = COPY[lang] || COPY.en
   const open = useRestaurantOpen()
 
@@ -88,9 +91,14 @@ export function PublicVisitSection({ lang, contacts, hours, onOpenMap, onOpenCat
               )
             })}
           </ul>
-          <a href="/catering" onClick={onOpenCatering} className="lux-gold mt-7 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline">
-            {copy.catering}<ArrowRight size={15} aria-hidden="true" />
-          </a>
+          <div className="mt-7 flex flex-col items-start gap-x-8 sm:flex-row sm:flex-wrap">
+            <a href="/catering" onClick={onOpenCatering} className="lux-gold inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline">
+              {copy.catering}<ArrowRight size={15} aria-hidden="true" />
+            </a>
+            <a href="/new-year" onClick={onOpenNewYear} className="lux-gold inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline">
+              {copy.newYear}<ArrowRight size={15} aria-hidden="true" />
+            </a>
+          </div>
         </div>
 
         <div className="lux-glass rounded-[28px] p-6">

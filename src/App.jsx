@@ -19,6 +19,7 @@ import PublicMenu     from './pages/PublicMenu'
 import TelegramMiniApp from './pages/TelegramMiniApp'
 import PendingApproval from './pages/PendingApproval'
 import CateringPage from './pages/CateringPage'
+import NewYearPage from './pages/NewYearPage'
 import PublicVacancies from './pages/PublicVacancies'
 
 const ADMIN_HOSTNAME = 'admin.zarkebab.uz'
@@ -366,6 +367,7 @@ function PublicCustomerRoutes() {
       <Route path="/premium-menu" element={<PublicMenu premium />} />
       <Route path="/premium-menu/item/:itemId" element={<PublicMenu premium />} />
       <Route path="/catering" element={<CateringPage />} />
+      <Route path="/new-year" element={<NewYearPage />} />
       <Route path="/vacancies" element={<PublicVacancies />} />
       <Route path="/vacancies/:vacancyId" element={<PublicVacancies />} />
       <Route path="/telegram" element={<TelegramMiniApp />} />
@@ -405,6 +407,7 @@ function InternalAppRoutes({ adminHost = false }) {
         <Route path="/premium-menu"          element={adminHost ? <Navigate to="/admin" replace /> : <PublicMenu premium />} />
         <Route path="/premium-menu/item/:itemId" element={adminHost ? <Navigate to="/admin" replace /> : <PublicMenu premium />} />
         <Route path="/catering"      element={adminHost ? <Navigate to="/admin" replace /> : <CateringPage />} />
+        <Route path="/new-year"      element={adminHost ? <Navigate to="/admin" replace /> : <NewYearPage />} />
         <Route path="/vacancies"     element={adminHost ? <Navigate to="/admin" replace /> : <PublicVacancies />} />
         <Route path="/vacancies/:vacancyId" element={adminHost ? <Navigate to="/admin" replace /> : <PublicVacancies />} />
         <Route path="/telegram"      element={adminHost ? <Navigate to="/admin" replace /> : <TelegramMiniApp />} />

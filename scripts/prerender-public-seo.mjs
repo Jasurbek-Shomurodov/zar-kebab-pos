@@ -5,7 +5,7 @@
 //   dist/index.html                 home (/ and the SPA fallback): full dish list in ru/en/uz
 //   dist/menu/item/<key>/index.html one page per public dish (Vercel serves it at /menu/item/<key>;
 //                                   unknown keys fall through to the SPA rewrite)
-//   dist/<section>.html             catering, corporate-sets, frozen-meals, vacancies
+//   dist/<section>.html             catering, new-year, corporate-sets, frozen-meals, vacancies
 //   dist/sitemap.xml                every page above
 //
 // React replaces the static #root content on load, so visitors see the normal app.
@@ -18,6 +18,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isPublicMenuCategory, isPublicMenuItem } from '../src/lib/menuItems.js'
 import { PUBLIC_MENU_SEO, PUBLIC_SITE_ORIGIN, localizedItemText, menuItemSeo } from '../src/lib/publicSeo.js'
+import { getMenuItemLinkKey } from '../src/lib/menuLinks.js'
+import { NEW_YEAR_COPY, NEW_YEAR_TABLES, newYearFor, newYearJsonLd, newYearSeo } from '../src/lib/newYearContent.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -117,6 +119,7 @@ function siteNav() {
           <a href="/corporate-sets">Корпоративные сеты</a>
           <a href="/frozen-meals">Полуфабрикаты</a>
           <a href="/catering">Кейтеринг</a>
+          <a href="/new-year">Новый год и корпоративы</a>
           <a href="/vacancies">Вакансии</a>
           <a href="${CONTACT.mapHref}">Адрес: Матбуотчилар, 17</a>
           <a href="${CONTACT.telegram}">Telegram</a>
@@ -171,7 +174,75 @@ function sectionBody(heading, text) {
       </main>`
 }
 
+// Dishes of the New Year example tables that are on the public menu right now.
+export function newYearDishes(items = []) {
+  const byKey = new Map(items.filter(isPublicMenuItem).map(item => [getMenuItemLinkKey(item), item]))
+  return NEW_YEAR_TABLES.map(table => ({
+    id: table.id,
+    items: table.dishes.map(dish => byKey.get(dish.key)).filter(item => item && SAFE_KEY.test(getMenuItemLinkKey(item))),
+  }))
+}
+
+// The whole New Year page as plain HTML in three languages: the same copy the React page shows,
+// without prices (the static file only refreshes on deploy).
+export function newYearBody(items = [], now = Date.now()) {
+  const year = newYearFor(now)
+  const tables = newYearDishes(items)
+  const language = lang => {
+    const copy = NEW_YEAR_COPY[lang]
+    const exampleTables = tables.filter(table => table.items.length).map(table => `<h3>${escapeHtml(copy.tables[table.id][0])}</h3>
+          <p>${escapeHtml(copy.tables[table.id][1])}</p>
+          <ul>
+${table.items.map(item => `            <li><a href="${escapeHtml(menuItemSeo(item).path)}">${escapeHtml(localizedItemText(item, 'name', lang))}</a></li>`).join('\n')}
+          </ul>`).join('\n          ')
+    return `<section lang="${lang}">
+          <${lang === 'ru' ? 'h1' : 'h2'}>${escapeHtml(copy.title)}</${lang === 'ru' ? 'h1' : 'h2'}>
+          <p>${escapeHtml(copy.eyebrow(year))}. ${escapeHtml(copy.intro)}</p>
+          <p>${escapeHtml(copy.tags.slice(0, 2).join(' · '))}. ${escapeHtml(copy.address)}. ${escapeHtml(copy.hours)}. <a href="${CONTACT.phoneHref}">${CONTACT.phoneLabel}</a> · <a href="${CONTACT.telegram}">Telegram</a></p>
+          <h2>${escapeHtml(copy.formatsTitle)}</h2>
+          ${copy.formats.map(([title, text]) => `<h3>${escapeHtml(title)}</h3>\n          <p>${escapeHtml(text)}</p>`).join('\n          ')}
+          <p><a href="/corporate-sets">${escapeHtml(copy.formatLinks[0])}</a> · <a href="/catering">${escapeHtml(copy.formatLinks[1])}</a></p>
+          <h2>${escapeHtml(copy.builderTitle)}</h2>
+          <p>${escapeHtml(copy.builderText)} ${escapeHtml(copy.priceNote)}</p>
+          ${exampleTables}
+          <h2>${escapeHtml(copy.whyTitle)}</h2>
+          <ul>
+${copy.why.map(([title, text]) => `            <li>${escapeHtml(title)}. ${escapeHtml(text)}</li>`).join('\n')}
+          </ul>
+          <h2>${escapeHtml(copy.stepsTitle)}</h2>
+          <ol>
+${copy.steps.map(step => `            <li>${escapeHtml(step)}</li>`).join('\n')}
+          </ol>
+          <h2>${escapeHtml(copy.faqTitle)}</h2>
+          ${copy.faq.map(([question, answer]) => `<h3>${escapeHtml(question)}</h3>\n          <p>${escapeHtml(answer)}</p>`).join('\n          ')}
+        </section>`
+  }
+  return `<main id="seo-content">
+        ${['ru', 'uz', 'en'].map(language).join('\n        ')}
+        ${siteNav()}
+        ${contactBlock()}
+      </main>`
+}
+
+// The first example dish with a photo becomes the link-preview image.
+function newYearImage(items = []) {
+  for (const table of newYearDishes(items)) {
+    const image = table.items.map(item => String(item.image_url || '').trim()).find(Boolean)
+    if (image) return image
+  }
+  return ''
+}
+
 export const SECTION_PAGES = [
+  {
+    // Written out (not NEW_YEAR_ROUTE) so tests/vercelSpaRoutes.test.js can match it to its rewrite.
+    route: '/new-year',
+    priority: '0.9',
+    get title() { return newYearSeo('ru').title },
+    description: NEW_YEAR_COPY.ru.seoDescription,
+    heading: NEW_YEAR_COPY.ru.title,
+    render: items => ({ body: newYearBody(items), image: newYearImage(items), jsonLd: newYearJsonLd({ items, image: newYearImage(items) }) }),
+  },
   {
     route: '/catering',
     title: 'Кейтеринг и корпоративное питание в Ташкенте | Zar Kebab',
@@ -291,19 +362,23 @@ async function main() {
   const template = fs.readFileSync(templatePath, 'utf8')
   const lastmod = new Date().toISOString().slice(0, 10)
 
-  for (const page of SECTION_PAGES) {
-    writeFile(`${page.route.slice(1)}.html`, renderPage(template, {
-      ...page,
-      url: `${PUBLIC_SITE_ORIGIN}${page.route}`,
-      body: sectionBody(page.heading, page.description),
-    }))
-  }
-
+  let menu = null
   let sections = []
   try {
-    sections = restaurantMenuSections(await loadPublicMenu())
+    menu = await loadPublicMenu()
+    sections = restaurantMenuSections(menu)
   } catch (error) {
     console.warn(`[prerender-public-seo] menu not loaded, dish pages skipped: ${error.message}`)
+  }
+
+  for (const page of SECTION_PAGES) {
+    writeFile(`${page.route.slice(1)}.html`, renderPage(template, {
+      title: page.title,
+      description: page.description,
+      url: `${PUBLIC_SITE_ORIGIN}${page.route}`,
+      body: sectionBody(page.heading, page.description),
+      ...(page.render ? page.render(menu?.items || []) : {}),
+    }))
   }
   if (!sections.length) {
     console.log(`[prerender-public-seo] wrote ${SECTION_PAGES.length} section pages`)
@@ -340,7 +415,7 @@ async function main() {
 
   writeFile('sitemap.xml', sitemapXml([
     { loc: `${PUBLIC_SITE_ORIGIN}/`, priority: '1.0' },
-    ...SECTION_PAGES.map(page => ({ loc: `${PUBLIC_SITE_ORIGIN}${page.route}`, priority: '0.7' })),
+    ...SECTION_PAGES.map(page => ({ loc: `${PUBLIC_SITE_ORIGIN}${page.route}`, priority: page.priority || '0.7' })),
     ...[...seen].map(key => ({ loc: `${PUBLIC_SITE_ORIGIN}/menu/item/${encodeURIComponent(key)}`, priority: '0.6' })),
   ], lastmod))
 

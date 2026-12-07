@@ -72,6 +72,10 @@
       "destination": "/catering.html"
     },
     {
+      "source": "/new-year",
+      "destination": "/new-year.html"
+    },
+    {
       "source": "/corporate-sets",
       "destination": "/corporate-sets.html"
     },

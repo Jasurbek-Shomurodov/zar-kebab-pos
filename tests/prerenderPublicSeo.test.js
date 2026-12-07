@@ -104,7 +104,7 @@ test('build runs the prerender and Vercel keeps staff screens out of search', ()
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'))
   // cleanUrls broke the SPA catch-all (every app route returned 404 in production): never enable it.
   assert.equal(vercel.cleanUrls, undefined)
-  for (const route of ['catering', 'corporate-sets', 'frozen-meals', 'vacancies']) {
+  for (const route of ['catering', 'new-year', 'corporate-sets', 'frozen-meals', 'vacancies']) {
     assert.ok(vercel.rewrites.some(rule => rule.source === `/${route}` && rule.destination === `/${route}.html`), route)
   }
   const adminHost = vercel.headers.find(rule => rule.has?.some(cond => cond.value === 'admin.zarkebab.uz'))
