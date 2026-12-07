@@ -23,7 +23,7 @@
 - Start date (`249`): `ATTENDANCE_START_DATE` = 2026-10-15 (Tashkent), mirrored in the migration's insert/update trigger. Before it the bot replies "starts 15 October" without verifying, the screen and drawer show that instead of a QR (they switch at Tashkent midnight without reload), and Employees hides Checked in, Not checked in and checked-in Active daily; the screen link and Work starts stay editable.
 - Remote (`252`, `employee_salary_profiles.works_remotely`, editor switch): the employee drops out of Checked in today, never shows Not checked in or Work starts, and their daily pay always counts in checked-in Active daily. The page only sends the column when loaded rows have it, so it keeps saving before the migration.
 - Identity is the linked salary Telegram (`employee_salary_telegram_links`); inactive or deleted employees are refused.
-- The same webhook also takes the guest payload `/start ny_<table>_<guests>_<lang>` from `/new-year` (`api/telegram/_lib/newYearRequest.js`, parser in `src/lib/newYearContent.js`): table PNG at live menu prices to the guest, the request and a shared phone number to Team. It must never match `ROTATING_PAYLOAD`; test `tests/newYearPage.test.js`.
+- The same webhook also takes guest payloads `/start <code>_<table>_<guests>_<lang>` from festive dasturxon pages (`/new-year` = `ny`; holidays are registered in `src/lib/festiveEvents.js`, engine `src/lib/festiveTables.js`, bot `api/telegram/_lib/festiveRequest.js`, page `src/pages/FestivePage.jsx`): table PNG at live menu prices to the guest, the request and a shared phone number to Team. A code must never match `ROTATING_PAYLOAD`; test `tests/newYearPage.test.js`.
 
 ## Records
 

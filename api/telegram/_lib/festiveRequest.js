@@ -1,18 +1,15 @@
 import sharp from 'sharp'
 import { formatGroupedNumber } from '../../../src/lib/formatCurrency.js'
-import {
-  NEW_YEAR_COPY,
-  NEW_YEAR_TABLES,
-  buildNewYearTable,
-  newYearFor,
-} from '../../../src/lib/newYearContent.js'
+import { FESTIVE_EVENTS, findFestiveEvent } from '../../../src/lib/festiveEvents.js'
+import { buildFestiveTable, festiveCopy, festiveTable } from '../../../src/lib/festiveTables.js'
 import { localizedItemText } from '../../../src/lib/publicSeo.js'
 import { configurePayrollFonts } from './payrollReportImage.js'
 import { callTelegramApi, escapeTelegramHtml, sendTelegramMessage, sendTelegramPhoto } from './telegram.js'
 
-// A guest who taps "Send this table to Telegram" on /new-year opens the bot with
-// /start ny_<table>_<guests>_<lang>. The bot answers with a picture of that table (dishes,
-// how many guests, totals at live menu prices) and posts the same request to the Team group.
+// A guest who taps "Send this dasturxon to Telegram" on a festive page (/new-year today, Navruz and
+// other holidays next) opens the bot with /start <code>_<table>_<guests>_<lang>. The bot answers
+// with a picture of that table (dishes, how many guests, totals at live menu prices) and posts the
+// same request to the Team group. Every holiday in src/lib/festiveEvents.js is served by this file.
 // Only public menu data is read: names, photos and selling prices, never costs.
 
 const WIDTH = 1080
@@ -48,13 +45,28 @@ function wrap(text, maxChars, maxLines = 2) {
   return kept
 }
 
-function tableTitle(tableId, lang) {
-  return (NEW_YEAR_COPY[lang] || NEW_YEAR_COPY.ru).tables[tableId]?.[0] || ''
+// The event a parsed /start command belongs to; the first registered holiday when it names none.
+function eventOf(source) {
+  return findFestiveEvent(source?.eventId) || FESTIVE_EVENTS[0]
+}
+
+function tableTitle(event, tableId, lang) {
+  return festiveCopy(event, lang).tables[tableId]?.[0] || ''
+}
+
+// The ornament across the top of the picture, by the event's `decor`.
+const DECOR = {
+  garland: () => `<path d="M0 6 Q540 96 1080 6" fill="none" stroke="#D9A866" stroke-opacity="0.4" stroke-width="2"/>${Array.from({ length: 12 }, (_, index) => {
+    const x = 60 + index * 87
+    const y = 22 + Math.sin((index / 11) * Math.PI) * 26
+    return `<circle cx="${x}" cy="${y.toFixed(1)}" r="${index % 2 ? 6 : 8}" fill="#D9A866" fill-opacity="${index % 3 === 0 ? 0.95 : index % 3 === 1 ? 0.6 : 0.35}"/>`
+  }).join('')}`,
 }
 
 // `photos` maps a dish key to a data: URI; a dish without one gets a plain tile.
-export function buildNewYearTableImageSvg(built, { tableId, lang = 'ru', photos = {}, now = Date.now() } = {}) {
-  const copy = NEW_YEAR_COPY[lang] || NEW_YEAR_COPY.ru
+export function buildFestiveTableImageSvg(built, { eventId, tableId, lang = 'ru', photos = {}, now = Date.now() } = {}) {
+  const event = eventOf({ eventId })
+  const copy = festiveCopy(event, lang)
   const money = amount => `${formatGroupedNumber(amount)} ${copy.currency}`
   const guestsWord = copy.guestsUnit(built.guests).replace(/^\d+\s*/, '')
   const noteLines = wrap(copy.priceNote, NOTE_MAX_CHARS, 4)
@@ -64,12 +76,6 @@ export function buildNewYearTableImageSvg(built, { tableId, lang = 'ru', photos 
   const footerTop = noteTop + noteLines.length * 32 + 28
   const height = footerTop + 96
   const right = WIDTH - PAD
-
-  const bulbs = Array.from({ length: 12 }, (_, index) => {
-    const x = 60 + index * 87
-    const y = 22 + Math.sin((index / 11) * Math.PI) * 26
-    return `<circle cx="${x}" cy="${y.toFixed(1)}" r="${index % 2 ? 6 : 8}" fill="#D9A866" fill-opacity="${index % 3 === 0 ? 0.95 : index % 3 === 1 ? 0.6 : 0.35}"/>`
-  }).join('')
 
   const rows = built.rows.map((row, index) => {
     const y = rowsTop + index * ROW_HEIGHT
@@ -90,11 +96,10 @@ export function buildNewYearTableImageSvg(built, { tableId, lang = 'ru', photos 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}">
   <rect width="${WIDTH}" height="${height}" fill="#17110C"/>
   <g font-family="Noto Sans">
-  <path d="M0 6 Q540 96 1080 6" fill="none" stroke="#D9A866" stroke-opacity="0.4" stroke-width="2"/>
-  ${bulbs}
-  <text x="${PAD}" y="118" font-size="22" font-weight="700" letter-spacing="5" fill="#D9A866">ZAR KEBAB · ${newYearFor(now)}</text>
+  ${DECOR[event.decor]?.() || ''}
+  <text x="${PAD}" y="118" font-size="22" font-weight="700" letter-spacing="5" fill="#D9A866">ZAR KEBAB · ${event.yearFor(now)}</text>
   <text x="${PAD}" y="184" font-size="56" font-weight="800" fill="#FFF8EE">${escape(copy.bot.imageTitle)}</text>
-  <text x="${PAD}" y="236" font-size="34" font-weight="600" fill="#D9A866">${escape(tableTitle(tableId, lang))}</text>
+  <text x="${PAD}" y="236" font-size="34" font-weight="600" fill="#D9A866">${escape(tableTitle(event, tableId, lang))}</text>
   <rect x="${right - 232}" y="92" width="232" height="164" rx="32" fill="#2A1E15" stroke="#D9A866" stroke-opacity="0.55" stroke-width="2"/>
   <text x="${right - 116}" y="190" text-anchor="middle" font-size="92" font-weight="800" fill="#D9A866">${built.guests}</text>
   <text x="${right - 116}" y="232" text-anchor="middle" font-size="26" font-weight="600" fill="#F6EDE0">${escape(guestsWord)}</text>
@@ -127,14 +132,14 @@ async function loadDishPhoto(url, fetchImpl) {
   }
 }
 
-export async function loadNewYearDishPhotos(rows, fetchImpl = fetch) {
+export async function loadFestiveDishPhotos(rows, fetchImpl = fetch) {
   const entries = await Promise.all(rows.map(async row => [row.key, await loadDishPhoto(row.item.image_url, fetchImpl)]))
   return Object.fromEntries(entries.filter(([, photo]) => photo))
 }
 
-export async function renderNewYearTableImage(built, options) {
+export async function renderFestiveTableImage(built, options) {
   configurePayrollFonts()
-  return sharp(Buffer.from(buildNewYearTableImageSvg(built, options))).png({ compressionLevel: 9 }).toBuffer()
+  return sharp(Buffer.from(buildFestiveTableImageSvg(built, options))).png({ compressionLevel: 9 }).toBuffer()
 }
 
 function guestName(user) {
@@ -146,11 +151,12 @@ function guestLink(user) {
   return user?.username ? `${name} (@${escapeTelegramHtml(user.username)})` : name
 }
 
-export function buildNewYearTeamCaption(built, { tableId, lang, user }) {
+export function buildFestiveTeamCaption(built, { eventId, tableId, lang, user }) {
+  const event = eventOf({ eventId })
   const money = amount => `${formatGroupedNumber(amount)} UZS`
   return [
-    '🎄 <b>Заявка на новогодний стол</b>',
-    `Стол: ${escapeTelegramHtml(tableTitle(tableId, 'ru'))} · ${escapeTelegramHtml(NEW_YEAR_COPY.ru.guestsUnit(built.guests))}`,
+    `${event.team.emoji} <b>${escapeTelegramHtml(event.team.title)}</b>`,
+    `Дастархан: ${escapeTelegramHtml(tableTitle(event, tableId, 'ru'))} · ${escapeTelegramHtml(event.copy.ru.guestsUnit(built.guests))}`,
     `Итого по меню: ${money(built.total)} (на гостя ${money(built.perGuest)})`,
     `Гость: ${guestLink(user)}`,
     `Язык гостя: ${String(lang || 'ru').toUpperCase()}`,
@@ -158,9 +164,9 @@ export function buildNewYearTeamCaption(built, { tableId, lang, user }) {
   ].join('\n')
 }
 
-export function buildNewYearContactMessage(message) {
+export function buildFestiveContactMessage(message) {
   return [
-    '📞 <b>Гость оставил номер для новогодней заявки</b>',
+    '📞 <b>Гость оставил номер для праздничной заявки</b>',
     `Гость: ${guestLink(message.from)}`,
     `Телефон: ${escapeTelegramHtml(message.contact?.phone_number || '')}`,
   ].join('\n')
@@ -174,31 +180,35 @@ export async function loadTeamChatId(supabase, env = process.env) {
   return String(data?.chat_id || env.TELEGRAM_TEAM_CHAT_ID || '').trim()
 }
 
+const teamRequestKey = (userId, command) => `${userId}:${eventOf(command).id}:${command.tableId}:${command.guests}`
+
 // True the first time a guest sends this exact table within the window.
 export function claimTeamRequest(userId, command, now = Date.now(), seen = recentTeamRequests) {
   for (const [key, time] of seen) if (now - time > TEAM_REPEAT_WINDOW_MS) seen.delete(key)
-  const key = `${userId}:${command.tableId}:${command.guests}`
+  const key = teamRequestKey(userId, command)
   if (seen.has(key)) return false
   seen.set(key, now)
   return true
 }
 
-export async function handleNewYearStart(supabase, message, command, { fetchImpl = fetch, now = Date.now() } = {}) {
-  const copy = NEW_YEAR_COPY[command.lang] || NEW_YEAR_COPY.ru
-  const table = NEW_YEAR_TABLES.find(entry => entry.id === command.tableId)
+export async function handleFestiveStart(supabase, message, command, { fetchImpl = fetch, now = Date.now() } = {}) {
+  const event = eventOf(command)
+  const copy = festiveCopy(event, command.lang)
+  const table = festiveTable(event, command.tableId)
   const { data, error } = await supabase.rpc('get_public_menu_data')
-  const built = error ? { rows: [] } : buildNewYearTable(table, command.guests, data?.items || [])
+  const built = error ? { rows: [] } : buildFestiveTable(event, table, command.guests, data?.items || [])
   if (!built.rows.length) {
-    if (error) console.error('[telegram/new-year] menu read failed:', error)
+    if (error) console.error('[telegram/festive] menu read failed:', error)
     await sendTelegramMessage(message.chat.id, escapeTelegramHtml(copy.bot.unavailable))
     return { sent: false }
   }
 
-  const photos = await loadNewYearDishPhotos(built.rows, fetchImpl)
-  const guestImage = await renderNewYearTableImage(built, { tableId: table.id, lang: command.lang, photos, now })
+  const photos = await loadFestiveDishPhotos(built.rows, fetchImpl)
+  const imageOptions = { eventId: event.id, tableId: table.id, photos, now }
+  const guestImage = await renderFestiveTableImage(built, { ...imageOptions, lang: command.lang })
   await sendTelegramPhoto(message.chat.id, guestImage, {
     caption: escapeTelegramHtml(copy.bot.caption),
-    filename: 'zar-kebab-new-year.png',
+    filename: `zar-kebab-${event.id}.png`,
     replyMarkup: {
       keyboard: [[{ text: copy.bot.sharePhone, request_contact: true }]],
       resize_keyboard: true,
@@ -212,28 +222,28 @@ export async function handleNewYearStart(supabase, message, command, { fetchImpl
     if (!teamChatId) return { sent: true, team: 'no_target' }
     const teamImage = command.lang === 'ru'
       ? guestImage
-      : await renderNewYearTableImage(built, { tableId: table.id, lang: 'ru', photos, now })
+      : await renderFestiveTableImage(built, { ...imageOptions, lang: 'ru' })
     await sendTelegramPhoto(teamChatId, teamImage, {
-      caption: buildNewYearTeamCaption(built, { tableId: table.id, lang: command.lang, user: message.from }),
-      filename: 'zar-kebab-new-year.png',
+      caption: buildFestiveTeamCaption(built, { eventId: event.id, tableId: table.id, lang: command.lang, user: message.from }),
+      filename: `zar-kebab-${event.id}.png`,
     })
     return { sent: true, team: 'sent' }
   } catch (teamError) {
     // The guest already has the table; let them try again so the Team group still hears about it.
-    recentTeamRequests.delete(`${message.from.id}:${command.tableId}:${command.guests}`)
-    console.error('[telegram/new-year] team notification failed:', teamError)
+    recentTeamRequests.delete(teamRequestKey(message.from.id, command))
+    console.error('[telegram/festive] team notification failed:', teamError)
     return { sent: true, team: 'failed' }
   }
 }
 
 // The guest pressed "Send my phone number" under the table picture.
-export async function handleNewYearContact(supabase, message) {
-  const lang = NEW_YEAR_COPY[message.from?.language_code] ? message.from.language_code : 'ru'
+export async function handleFestiveContact(supabase, message) {
+  const copy = festiveCopy(FESTIVE_EVENTS[0], message.from?.language_code)
   const teamChatId = await loadTeamChatId(supabase)
-  if (teamChatId) await sendTelegramMessage(teamChatId, buildNewYearContactMessage(message))
+  if (teamChatId) await sendTelegramMessage(teamChatId, buildFestiveContactMessage(message))
   await callTelegramApi('sendMessage', {
     chat_id: message.chat.id,
-    text: NEW_YEAR_COPY[lang].bot.thanks,
+    text: copy.bot.thanks,
     reply_markup: { remove_keyboard: true },
   })
 }

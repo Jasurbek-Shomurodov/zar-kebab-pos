@@ -201,7 +201,6 @@ ${table.items.map(item => `            <li><a href="${escapeHtml(menuItemSeo(ite
           <p>${escapeHtml(copy.tags.slice(0, 2).join(' · '))}. ${escapeHtml(copy.address)}. ${escapeHtml(copy.hours)}. <a href="${CONTACT.phoneHref}">${CONTACT.phoneLabel}</a> · <a href="${CONTACT.telegram}">Telegram</a></p>
           <h2>${escapeHtml(copy.formatsTitle)}</h2>
           ${copy.formats.map(([title, text]) => `<h3>${escapeHtml(title)}</h3>\n          <p>${escapeHtml(text)}</p>`).join('\n          ')}
-          <p><a href="/corporate-sets">${escapeHtml(copy.formatLinks[0])}</a> · <a href="/catering">${escapeHtml(copy.formatLinks[1])}</a></p>
           <h2>${escapeHtml(copy.builderTitle)}</h2>
           <p>${escapeHtml(copy.builderText)} ${escapeHtml(copy.priceNote)}</p>
           ${exampleTables}

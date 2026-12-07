@@ -142,6 +142,7 @@
     "src/pages/KitchenCheckReceipt.jsx",
     "src/pages/Login.jsx",
     "src/pages/MonthlyEstimate.jsx",
+    "src/pages/FestivePage.jsx",
     "src/pages/NewYearPage.jsx",
     "src/pages/OwnerProfit.jsx",
     "src/pages/PendingApproval.jsx",

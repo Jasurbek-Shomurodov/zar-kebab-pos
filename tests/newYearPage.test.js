@@ -20,10 +20,13 @@ import { SECTION_PAGES, newYearBody, newYearDishes, renderPage } from '../script
 import { newYearBotUrl, newYearStartPayload, parseNewYearStartCommand } from '../src/lib/newYearContent.js'
 import { parseAttendanceCheckinCommand } from '../src/lib/attendance.js'
 import { parseEmployeeStartToken } from '../api/telegram/_lib/salaryMessages.js'
+import { FESTIVE_EVENTS, findFestiveEvent, parseFestiveStartCommand } from '../src/lib/festiveEvents.js'
 import {
-  buildNewYearContactMessage, buildNewYearTableImageSvg, buildNewYearTeamCaption, claimTeamRequest,
-  handleNewYearContact, handleNewYearStart, renderNewYearTableImage,
-} from '../api/telegram/_lib/newYearRequest.js'
+  buildFestiveContactMessage as buildNewYearContactMessage, buildFestiveTableImageSvg as buildNewYearTableImageSvg,
+  buildFestiveTeamCaption as buildNewYearTeamCaption, claimTeamRequest,
+  handleFestiveContact as handleNewYearContact, handleFestiveStart as handleNewYearStart,
+  renderFestiveTableImage as renderNewYearTableImage,
+} from '../api/telegram/_lib/festiveRequest.js'
 
 const root = path.resolve(import.meta.dirname, '..')
 const read = file => fs.readFileSync(path.join(root, file), 'utf8')
@@ -162,9 +165,9 @@ test('the prerendered page is crawler-readable in three languages and leaks no p
   assert.match(html, /<title>Новогодний корпоратив в Ташкенте \d{4} — Zar Kebab<\/title>/)
   assert.match(html, /<link rel="canonical" href="https:\/\/www\.zarkebab\.uz\/new-year" \/>/)
   assert.match(html, /<meta property="og:image" content="https:\/\/cdn\.example\/assorti\.webp" \/>/)
-  assert.match(html, /<section lang="ru">\s*<h1>Новогодний корпоратив и праздничный стол в Zar Kebab<\/h1>/)
-  assert.match(html, /<section lang="uz">\s*<h2>Zar Kebab’da Yangi yil korporativi va bayram dasturxoni<\/h2>/)
-  assert.match(html, /<section lang="en">\s*<h2>New Year corporate parties and festive tables at Zar Kebab<\/h2>/)
+  assert.match(html, /<section lang="ru">\s*<h1>Новогодний дастархан и корпоратив в Zar Kebab<\/h1>/)
+  assert.match(html, /<section lang="uz">\s*<h2>Zar Kebab’da Yangi yil dasturxoni va korporativ<\/h2>/)
+  assert.match(html, /<section lang="en">\s*<h2>New Year dastarkhan and corporate parties at Zar Kebab<\/h2>/)
   assert.equal(html.match(/<h1>/g).length, 1)
   assert.match(html, /<a href="\/menu\/item\/MI-ZT9WTF9HUU">Заркебаб ассорти<\/a>/)
   assert.match(html, /<h3>Где отметить новогодний корпоратив в Ташкенте\?<\/h3>/)
@@ -205,10 +208,14 @@ test('the page is routed, linked, in the sitemap and described for AI assistants
 })
 
 test('the React page uses the lux kit, shared copy and live prices only', () => {
-  const page = read('src/pages/NewYearPage.jsx')
+  const page = read('src/pages/FestivePage.jsx')
+  assert.match(read('src/pages/NewYearPage.jsx'), /<FestivePage event=\{NEW_YEAR_EVENT\} \/>/)
   assert.match(page, /className="zk-lux public-page-enter min-h-screen"/)
   assert.match(page, /<LanguageSwitcher variant="lux" \/>/)
-  assert.match(page, /from '\.\.\/lib\/newYearContent'/)
+  assert.match(page, /from '\.\.\/lib\/festiveTables'/)
+  // The festive page is its own thing, not a second catering page.
+  assert.doesNotMatch(page, /\/catering|zarkebab-hero-kebab/)
+  for (const lang of ['ru', 'uz', 'en']) assert.doesNotMatch(JSON.stringify(NEW_YEAR_COPY[lang]), /кейтеринг|keytering|catering/i)
   assert.match(page, /supabase\.rpc\('get_public_menu_data'\)/)
   assert.match(page, /\.filter\(isPublicMenuItem\)/)
   // Loading is a content-shaped shimmer and a failed load can be retried in place.
@@ -220,7 +227,7 @@ test('the React page uses the lux kit, shared copy and live prices only', () => 
   // No hard-coded dish photos, prices or page-local money maths.
   assert.doesNotMatch(page, /r2\.dev|\d{2,3}[  ]?000/)
   assert.doesNotMatch(page, /toLocaleString|toFixed|Intl\.NumberFormat/)
-  assert.match(page, /buildNewYearTable\(table, guests, items\)/)
+  assert.match(page, /buildFestiveTable\(event, table, guests, items\)/)
   // Every tap target is at least 44px.
   assert.doesNotMatch(page, /\bh-(8|9|10) w-(8|9|10)\b/)
 })
@@ -243,15 +250,15 @@ test('the page hands the chosen table to the bot as a /start payload nothing els
   assert.equal(newYearBotUrl('', { tableId: 'east', guests: 12, lang: 'uz' }), '')
   assert.equal(newYearBotUrl('bad name', { tableId: 'east', guests: 12, lang: 'uz' }), '')
 
-  const page = read('src/pages/NewYearPage.jsx')
-  assert.match(page, /newYearBotUrl\(import\.meta\.env\.VITE_TELEGRAM_BOT_USERNAME, \{ tableId: table\.id, guests: built\.guests, lang \}\)\n\s+\|\| `\$\{TELEGRAM_HREF\}\?text=/)
+  const page = read('src/pages/FestivePage.jsx')
+  assert.match(page, /festiveBotUrl\(event, import\.meta\.env\.VITE_TELEGRAM_BOT_USERNAME, \{ tableId: table\.id, guests: built\.guests, lang \}\)\n\s+\|\| `\$\{TELEGRAM_HREF\}\?text=/)
 })
 
 test('the table picture shows the guest count, dishes and live totals, never a cost', async () => {
   const built = buildNewYearTable(grill, 21, menu)
   const svg = buildNewYearTableImageSvg(built, { tableId: 'grill', lang: 'ru', photos: { 'MI-ZT9WTF9HUU': 'data:image/jpeg;base64,AAAA' }, now: Date.parse('2026-12-08T10:00:00Z') })
   assert.match(svg, /ZAR KEBAB · 2027/)
-  assert.match(svg, />Новогодний стол</)
+  assert.match(svg, />Новогодний дастархан</)
   assert.match(svg, />С мангала</)
   // The guest count is the largest thing on the card.
   assert.match(svg, /font-size="92" font-weight="800" fill="#D9A866">21</)
@@ -266,7 +273,7 @@ test('the table picture shows the guest count, dishes and live totals, never a c
   assert.match(svg, /обслуживание 15%/)
   assert.doesNotMatch(svg, /99999|cost/)
   const english = buildNewYearTableImageSvg(built, { tableId: 'grill', lang: 'en' })
-  assert.match(english, />New Year table</)
+  assert.match(english, />New Year dastarkhan</)
   assert.match(english, />guests</)
   assert.match(english, />Zarkebab assorti</)
   // Markup in a dish name cannot break the picture.
@@ -283,8 +290,8 @@ test('the Team request names the table, guests, totals and the guest, in Russian
   const built = buildNewYearTable(grill, 8, menu)
   const caption = buildNewYearTeamCaption(built, { tableId: 'grill', lang: 'uz', user: { id: 42, first_name: 'Ali <b>', username: 'ali' } })
   assert.equal(caption, [
-    '🎄 <b>Заявка на новогодний стол</b>',
-    'Стол: С мангала · 8 гостей',
+    '🎄 <b>Заявка на новогодний дастархан</b>',
+    'Дастархан: С мангала · 8 гостей',
     'Итого по меню: 884\u00a0000 UZS (на гостя 110\u00a0500 UZS)',
     'Гость: <a href="tg://user?id=42">Ali &lt;b&gt;</a> (@ali)',
     'Язык гостя: UZ',
@@ -292,7 +299,7 @@ test('the Team request names the table, guests, totals and the guest, in Russian
   ].join('\n'))
   assert.match(buildNewYearTeamCaption(built, { tableId: 'grill', lang: 'ru', user: { id: 7 } }), /Гость: <a href="tg:\/\/user\?id=7">Telegram 7<\/a>\n/)
   assert.equal(buildNewYearContactMessage({ from: { id: 42, first_name: 'Ali' }, contact: { phone_number: '+998901234567' } }), [
-    '📞 <b>Гость оставил номер для новогодней заявки</b>',
+    '📞 <b>Гость оставил номер для праздничной заявки</b>',
     'Гость: <a href="tg://user?id=42">Ali</a>',
     'Телефон: +998901234567',
   ].join('\n'))
@@ -355,7 +362,7 @@ test('the bot sends the guest their table picture and the request to the Team gr
     assert.match(calls[0].caption, /^Your New Year table at Zar Kebab\./)
     assert.deepEqual(JSON.parse(calls[0].reply_markup).keyboard, [[{ text: 'Send my phone number', request_contact: true }]])
     assert.equal(calls[1].chat_id, '-100200')
-    assert.match(calls[1].caption, /Заявка на новогодний стол[\s\S]*8 гостей[\s\S]*Язык гостя: EN/)
+    assert.match(calls[1].caption, /Заявка на новогодний дастархан[\s\S]*8 гостей[\s\S]*Язык гостя: EN/)
     assert.equal(calls[1].reply_markup, undefined)
 
     // A second tap still answers the guest but does not post to the Team group again.
@@ -400,13 +407,43 @@ test('a shared phone number reaches the Team group and the guest is thanked', as
 
 test('the webhook routes a guest table before staff commands and ships the image runtime', () => {
   const webhook = read('api/telegram/webhook.js')
-  assert.match(webhook, /const newYearCommand = parseNewYearStartCommand\(message\?\.text\)/)
-  const guest = webhook.indexOf('isPrivateChat && newYearCommand')
+  assert.match(webhook, /const festiveCommand = parseFestiveStartCommand\(message\?\.text\)/)
+  const guest = webhook.indexOf('isPrivateChat && festiveCommand')
   assert.ok(guest > 0 && guest < webhook.indexOf('isPrivateChat && attendanceCommand'))
   // Only a guest's own number, in a private chat, is passed on.
-  assert.match(webhook, /isPrivateChat && message\.contact\?\.user_id === message\.from\.id\) \{\n\s+await handleNewYearContact/)
+  assert.match(webhook, /isPrivateChat && message\.contact\?\.user_id === message\.from\.id\) \{\n\s+await handleFestiveContact/)
   const vercel = JSON.parse(read('vercel.json'))
   const config = vercel.functions['api/telegram/webhook.js']
   assert.match(config.includeFiles, /sharp-libvips-linux-x64/)
   assert.match(config.includeFiles, /NotoSans-\{Regular,Italic,SemiBold,Bold,ExtraBold\}\.ttf/)
+})
+
+test('every holiday is one event of the shared festive engine', () => {
+  const codes = new Set()
+  for (const event of FESTIVE_EVENTS) {
+    assert.match(event.id, /^[a-z]+(-[a-z]+)*$/)
+    // The bot payload prefix: letters only, unique, and never the staff check-in word.
+    assert.match(event.code, /^[a-z]{2,8}$/)
+    assert.notEqual(event.code, 'checkin')
+    assert.ok(!codes.has(event.code), event.code)
+    codes.add(event.code)
+    assert.equal(event.url, `https://www.zarkebab.uz${event.route}`)
+    assert.equal(findFestiveEvent(event.id), event)
+    assert.ok(event.guests.min < event.guests.default && event.guests.default < event.guests.max)
+    assert.ok(event.team.emoji && event.team.title)
+    for (const lang of ['ru', 'uz', 'en']) {
+      for (const table of event.tables) assert.equal(event.copy[lang].tables[table.id].length, 2, `${event.id} ${lang} ${table.id}`)
+      for (const key of ['imageTitle', 'imageFooter', 'caption', 'sharePhone', 'thanks', 'unavailable']) assert.ok(event.copy[lang].bot[key], `${event.id} ${lang} ${key}`)
+    }
+    const table = event.tables[0]
+    assert.deepEqual(parseFestiveStartCommand(`/start ${event.code}_${table.id}_${event.guests.default}_uz`), {
+      eventId: event.id, tableId: table.id, guests: event.guests.default, lang: 'uz',
+    })
+  }
+  assert.equal(findFestiveEvent('nope'), null)
+  assert.equal(parseFestiveStartCommand('/start xx_grill_8_ru'), null)
+  // The page, the bot and the webhook are written once for all holidays.
+  assert.doesNotMatch(read('src/pages/FestivePage.jsx'), /newYear|NEW_YEAR/)
+  assert.doesNotMatch(read('api/telegram/_lib/festiveRequest.js'), /newYear|NEW_YEAR/)
+  assert.doesNotMatch(read('api/telegram/webhook.js'), /newYear|NEW_YEAR/)
 })
