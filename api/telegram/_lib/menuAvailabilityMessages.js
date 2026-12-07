@@ -115,7 +115,7 @@ export function groupUnavailableMenuItems(items) {
   return categoryGroups
 }
 
-// snapshotTime is the Tashkent HH:MM the list was read (04:05 with the daily reports).
+// snapshotTime is the Tashkent HH:MM the list was read (08:00 with the daily reports).
 export function buildDailyUnavailableMenuTeamMessage(items, businessDate, snapshotTime = '08:00') {
   const unavailableItems = Array.isArray(items) ? items : []
   const dateLabel = formatLongDate(businessDate, 'ru', businessDate || '—')

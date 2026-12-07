@@ -279,14 +279,14 @@ test('the morning run sends Team KPI, unavailable dishes and the Google Maps rep
   const mainRun = dailyCron.slice(dailyCron.indexOf('const catchUpDates = await loadKpiCatchUpDates'))
   const loop = mainRun.slice(0, mainRun.indexOf('deliverAutomaticKpiBonuses(supabase, results)'))
   assert.match(loop, /if \(businessDate === notificationDate\)[\s\S]*sendDailyUnavailableMenuNotification\(\s*supabase,\s*getTashkentDate\(now\),\s*businessDate\s*\)/)
-  // A Google report that missed the album goes alone, at 04:05 and again at the 08:00 retry.
+  // A Google report that missed the album goes alone, at 08:00 and again at the 09:00 retry (295).
   assert.match(mainRun, /const googleDigest = await sendGoogleDigestAlone\(supabase, getTashkentDate\(now\)\)/)
   const retry = dailyCron.slice(dailyCron.indexOf("cronTask === 'unavailable-products'"))
   assert.match(retry, /sendDailyUnavailableMenuNotification\(supabase, businessDate\),/)
   assert.match(retry, /sendGoogleDigestAlone\(supabase, businessDate\)/)
 })
 
-test('the 04:05 report run sends one duplicate-safe unavailable-product snapshot; 08:00 only retries', () => {
+test('the 08:00 report run sends one duplicate-safe unavailable-product snapshot; 09:00 only retries', () => {
   const mainRun = dailyCron.slice(dailyCron.indexOf('const catchUpDates = await loadKpiCatchUpDates'))
   assert.match(mainRun, /dailyUnavailableMenu = await sendDailyUnavailableMenuNotification\(supabase, getTashkentDate\(now\)\)/)
   // Its failure is reported, never a reason to defer the salary summary.
@@ -296,7 +296,7 @@ test('the 04:05 report run sends one duplicate-safe unavailable-product snapshot
     cron.path === '/api/telegram/daily-salary?task=unavailable-products'
   ))
 
-  assert.equal(unavailableCron?.schedule, '0 3 * * *')
+  assert.equal(unavailableCron?.schedule, '0 4 * * *') // 09:00 retry after the 08:00 run (295)
   assert.match(dailyCron, /cronTask = getCronTask\(req\)/)
   assert.match(dailyCron, /cronTask === 'unavailable-products'/)
   assert.match(dailyCron, /const businessDate = getTashkentDate\(now\)/)

@@ -30,7 +30,7 @@ test('existing later cron independently checks the daily salary delivery', () =>
   const cron = vercelConfig.crons.find(entry => (
     entry.path === '/api/telegram/daily-salary?task=unavailable-products'
   ))
-  assert.equal(cron?.schedule, '0 3 * * *')
+  assert.equal(cron?.schedule, '0 4 * * *') // 09:00 Tashkent, after the 08:00 reports (295)
   assert.match(dailySalary, /verifyDailySalaryCronDelivery\(supabase, notificationDate\)/)
   assert.match(dailySalary, /Promise\.allSettled/)
   assert.match(dailySalary, /daily_payroll_group_notification_deliveries/)

@@ -560,7 +560,7 @@ async function prepareTeamKpiCompanion(supabase, kpiDate, chatId) {
   }
 }
 
-// The Google tasks finish before 04:05; a digest that cannot join is sent alone afterwards.
+// The Google tasks finish before the 08:00 run; a digest that cannot join is sent alone afterwards.
 async function prepareGoogleDigestCompanion(supabase, businessDate, chatId) {
   try {
     const prepared = await prepareGoogleDailyDigest(supabase, { date: businessDate, chatId })
@@ -1319,7 +1319,7 @@ export default async function handler(req, res) {
       // After the watchdog, so a recovered report records the day itself.
       const breakEvenRun = await ensureDailyBreakEven(supabase, notificationDate)
         .catch(error => ({ businessDate: notificationDate, status: 'failed', error: String(error?.message || error).slice(0, 1000) }))
-      // The Google Maps report goes alone if it missed the 04:05 album.
+      // The Google Maps report goes alone if it missed the 08:00 album.
       const googleDigest = await sendGoogleDigestAlone(supabase, businessDate)
       if (watchdogRun.status === 'rejected') throw watchdogRun.reason
       if (unavailableRun.status === 'rejected') throw unavailableRun.reason
@@ -1468,7 +1468,7 @@ export default async function handler(req, res) {
     }
 
     // The unavailable-dishes snapshot goes out with the other morning reports.
-    // It is claimed once per Tashkent date, so the 08:00 task only retries a
+    // It is claimed once per Tashkent date, so the 09:00 task only retries a
     // failed send; its own failure never defers the salary summary. It already
     // went out with the KPI album unless that date's finalization failed.
     if (!dailyUnavailableMenu) {

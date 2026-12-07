@@ -454,3 +454,14 @@ test('each posted reply is reported to the Team group with the review, its photo
   const failing = createTeamReplyNotifier(supabase, { sendText: async () => { throw new Error('down') } })
   assert.equal((await failing({ review: {}, rating: 5, comment: '', reply: 'x' })).status, 'failed', 'never throws after Google already has the reply')
 })
+
+test('295 moves the Google jobs and the morning reports album to 08:00 Tashkent, Google first', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const migration = await readFile(new URL('../migrations/295_morning_reports_at_0800.sql', import.meta.url), 'utf8')
+  assert.match(migration, /'zar-kebab-google-review-replies',\s*'35 2 \* \* \*'/, '07:35 Tashkent')
+  assert.match(migration, /'zar-kebab-google-menu-sync',\s*'47 2 \* \* \*'/, '07:47 Tashkent, done before 08:00 with a 300 s cap')
+  assert.match(migration, /'zar-kebab-daily-reports',\s*'0 3 \* \* \*'/, '08:00 Tashkent')
+  const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'))
+  const retry = vercel.crons.find(cron => cron.path === '/api/telegram/daily-salary?task=unavailable-products')
+  assert.equal(retry?.schedule, '0 4 * * *', 'the retry and watchdog run an hour after the main report')
+})

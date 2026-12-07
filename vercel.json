@@ -23,7 +23,7 @@
   "crons": [
     {
       "path": "/api/telegram/daily-salary?task=unavailable-products",
-      "schedule": "0 3 * * *"
+      "schedule": "0 4 * * *"
     }
   ],
   "redirects": [

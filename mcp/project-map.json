@@ -81,7 +81,7 @@
     },
     {
       "name": "KPI shift ends at 04:00",
-      "aliases": ["sales after midnight count for previous day", "waiter works until 2am KPI", "KPI business date cutoff", "daily report cron 04:05"],
+      "aliases": ["sales after midnight count for previous day", "waiter works until 2am KPI", "KPI business date cutoff", "daily report cron 08:00"],
       "path": "migrations/244_kpi_day_ends_0400.sql",
       "symbol": "kpi_business_date"
     },

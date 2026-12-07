@@ -40,7 +40,7 @@ function digestCaption(date) {
 }
 
 // Claims the day's digest and renders its image but leaves the send to the caller, so the
-// 04:05 morning run can add it to the Team album. Returns { result } when there is nothing to send.
+// 08:00 morning run can add it to the Team album. Returns { result } when there is nothing to send.
 // The claim comes first: a timeout leaves the outcome unknown, so it is held, never resent.
 export async function prepareGoogleDailyDigest(supabase, options = {}) {
   const date = options.date || googleDigestDate()
@@ -86,7 +86,7 @@ export async function prepareGoogleDailyDigest(supabase, options = {}) {
 }
 
 // Sends the day's image alone to the Zar Kebab Team group at most once: the fallback when
-// it could not join the 04:05 album (empty unavailable-dishes text, Google tasks still running).
+// it could not join the 08:00 album (empty unavailable-dishes text, Google tasks still running).
 export async function sendGoogleDailyDigest(supabase, options = {}) {
   const env = options.env || process.env
   const send = options.send || sendTelegramPhoto

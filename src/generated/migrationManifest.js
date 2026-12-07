@@ -1184,6 +1184,10 @@ export default {
   {
    "filename": "294_payroll_inactive_entry_guard.sql",
    "sha256": "bd457532f90bf99faa5660a79c4f14c7385ab58c072a2ee936e4c7abaffbec4c"
+  },
+  {
+   "filename": "295_morning_reports_at_0800.sql",
+   "sha256": "194f7298804398783f7dd898663a5644e6e3de9750eaf19538935048454ed74f"
   }
  ],
  "functions": [

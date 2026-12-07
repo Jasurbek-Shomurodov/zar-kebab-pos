@@ -59,7 +59,7 @@ export default async function handler(req, res) {
       result = { error: String(error?.message || error).slice(0, 500) }
     }
     await recordPart(supabase, task === 'menu' ? 'menu' : 'reviews', result, date)
-    // The day's image is sent by the 04:05 morning run, inside the Team album.
+    // The day's image is sent by the 08:00 morning run (295), inside the Team album.
     if (failure) throw failure
     return json(res, 200, { ok: true, task, ...result })
   } catch (error) {

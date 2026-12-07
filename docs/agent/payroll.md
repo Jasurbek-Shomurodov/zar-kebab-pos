@@ -47,7 +47,7 @@
 - `203`/`226`: rule `start_time` gated `paid_at` (before 2026-10-16); `226` drops `213`. Shared `employee_kpi_sales_base`. Tests: `tests/timeBasedKpi.test.js`, `tests/closedOrderKpiDay.test.js`.
 - `215`/`217`: same-day table rows inherit the opener.
 - `226`: absences no longer skip KPI. Employment boundaries still do.
-- `244`: from 2026-10-14 shifts end 04:00 (`kpi_business_date`); cron 04:05; finalized shifts block bill deletes. Test: `tests/kpiDayCutoff.test.js`.
+- `244`: from 2026-10-14 shifts end 04:00 (`kpi_business_date`); cron 08:00 (`295`); finalized shifts block bill deletes. Test: `tests/kpiDayCutoff.test.js`.
 - `254`: from 2026-10-16 KPI starts at QR check-in (`employee_kpi_start_time`); none = `skipped_absent`; remote = whole shift. `269`: from 10-15 none = absence. Test: `tests/kpiCheckinStart.test.js`.
 - Runs/results are immutable; only service-role finalization creates `daily_kpi` bonuses (`200`: creator repair). `202` forbids deleting previous-day orders (`232`: owners may delete unpaid ones); today's deletions reduce bases before finalization.
 - Bonuses accrue into salary; formula/settlement immutable; payments record cash expense.
