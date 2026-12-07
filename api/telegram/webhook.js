@@ -26,6 +26,8 @@ import {
   isAttendanceStarted,
 } from '../../src/lib/attendance.js'
 import { loadLateCheckinFine, notifyLateCheckinFine } from './employee-notification.js'
+import { parseNewYearStartCommand } from '../../src/lib/newYearContent.js'
+import { handleNewYearContact, handleNewYearStart } from './_lib/newYearRequest.js'
 
 const LANGUAGES = {
   uz: { label: "O'zbekcha", saved: "Til tanlandi. Menyuni ochishingiz mumkin.", openMenu: "Menyuni ochish" },
@@ -363,9 +365,15 @@ export default async function handler(req, res) {
     const token = parseEmployeeStartToken(message?.text)
     const attendanceCommand = parseAttendanceCheckinCommand(message?.text)
     const isPrivateChat = message?.chat?.type === 'private'
+    const newYearCommand = parseNewYearStartCommand(message?.text)
     const isLanguageCommand = /^\/(?:start|language)(?:@\w+)?(?:\s|$)/i.test(message?.text || '')
     if (message?.chat?.id && /^\/chatid(?:@\w+)?(?:\s|$)/i.test(message?.text || '')) {
       await sendChatIdMessage(message)
+    } else if (message?.chat?.id && message?.from?.id && isPrivateChat && newYearCommand) {
+      // A guest sent their table from zarkebab.uz/new-year.
+      await handleNewYearStart(supabase, message, newYearCommand)
+    } else if (message?.chat?.id && message?.from?.id && isPrivateChat && message.contact?.user_id === message.from.id) {
+      await handleNewYearContact(supabase, message)
     } else if (message?.chat?.id && message?.from?.id && isPrivateChat && attendanceCommand) {
       await checkInEmployee(supabase, message, attendanceCommand)
     } else if (message?.chat?.id && message?.from?.id && token && isPrivateChat) {

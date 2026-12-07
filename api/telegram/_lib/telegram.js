@@ -189,6 +189,7 @@ export async function sendTelegramPhoto(chatId, photo, {
   filename = 'report.png',
   parseMode = 'HTML',
   contentType = 'image/png',
+  replyMarkup = null,
 } = {}) {
   if (!chatId || !photo) return { skipped: true }
   const form = new FormData()
@@ -198,6 +199,7 @@ export async function sendTelegramPhoto(chatId, photo, {
     form.append('caption', caption)
     form.append('parse_mode', parseMode)
   }
+  if (replyMarkup) form.append('reply_markup', JSON.stringify(replyMarkup))
 
   const res = await fetch(`https://api.telegram.org/bot${getBotToken()}/sendPhoto`, {
     method: 'POST',

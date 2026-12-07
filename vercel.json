@@ -1,6 +1,7 @@
 {
   "functions": {
     "api/telegram/webhook.js": {
+      "includeFiles": "{node_modules/@img/sharp-libvips-linux-x64/**,node_modules/notosans-fontface/fonts/NotoSans-{Regular,Italic,SemiBold,Bold,ExtraBold}.ttf}",
       "excludeFiles": "node_modules/notosans-fontface/fonts/{*.eot,*.svg,*.woff,*.woff2,NotoSans-{Thin,ExtraLight,Light,Medium,Black}*.ttf,NotoSans-{SemiBold,Bold,ExtraBold}Italic.ttf}"
     },
     "api/telegram/employee-notification.js": {

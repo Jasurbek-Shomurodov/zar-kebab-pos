@@ -102,6 +102,26 @@ export function buildNewYearTable(table, guests, items) {
   return { guests: count, rows, total, perGuest: rows.length ? Math.round(total / count) : 0 }
 }
 
+// The page hands the chosen table to the restaurant's Telegram bot as a /start payload
+// (letters, digits and "_" only, as Telegram requires): ny_<table>_<guests>_<lang>.
+export function newYearStartPayload({ tableId, guests, lang }) {
+  const table = NEW_YEAR_TABLES.find(entry => entry.id === tableId) || NEW_YEAR_TABLES[0]
+  return `ny_${table.id}_${clampNewYearGuests(guests)}_${NEW_YEAR_COPY[lang] ? lang : 'ru'}`
+}
+
+export function parseNewYearStartCommand(text) {
+  const match = String(text || '').trim().match(/^\/start(?:@\w+)?\s+ny_([a-z]+)_(\d{1,3})_(ru|uz|en)$/)
+  const table = match && NEW_YEAR_TABLES.find(entry => entry.id === match[1])
+  if (!table) return null
+  return { tableId: table.id, guests: clampNewYearGuests(match[2]), lang: match[3] }
+}
+
+// Opens the bot with the table attached; '' when the bot's username is not configured.
+export function newYearBotUrl(botUsername, selection) {
+  const name = String(botUsername || '').trim().replace(/^@/, '')
+  return /^\w{5,32}$/.test(name) ? `https://t.me/${name}?start=${newYearStartPayload(selection)}` : ''
+}
+
 // The Telegram/phone request a guest sends after picking a table: only what they chose on the page.
 export function newYearRequestText(lang, { guests, tableTitle, rows = [] }) {
   const copy = NEW_YEAR_COPY[lang] || NEW_YEAR_COPY.ru
@@ -181,6 +201,14 @@ export const NEW_YEAR_COPY = {
     hours: 'Ежедневно 08:00–23:30, включая 31 декабря и 1 января',
     yandexMaps: 'Яндекс Карты',
     googleMaps: 'Google Maps',
+    bot: {
+      imageTitle: 'Новогодний стол',
+      imageFooter: '+998 91-509-55-45 · Матбуотчилар, 17 · zarkebab.uz',
+      caption: 'Ваш новогодний стол в Zar Kebab. Мы получили заявку и свяжемся с вами, чтобы уточнить дату и время. Чтобы было быстрее, отправьте номер телефона кнопкой ниже или позвоните: +998 91-509-55-45.',
+      sharePhone: 'Отправить номер телефона',
+      thanks: 'Спасибо! Мы получили ваш номер и скоро свяжемся с вами.',
+      unavailable: 'Сейчас не получилось собрать стол. Позвоните нам: +998 91-509-55-45.',
+    },
     request: {
       greeting: 'Здравствуйте! Хочу забронировать новогодний стол в Zar Kebab.',
       guests: 'Гостей',
@@ -258,6 +286,14 @@ export const NEW_YEAR_COPY = {
     hours: 'Har kuni 08:00–23:30, 31-dekabr va 1-yanvar ham',
     yandexMaps: 'Yandex Xaritalar',
     googleMaps: 'Google Maps',
+    bot: {
+      imageTitle: 'Yangi yil dasturxoni',
+      imageFooter: '+998 91-509-55-45 · Matbuotchilar, 17 · zarkebab.uz',
+      caption: 'Zar Kebab’dagi Yangi yil dasturxoningiz. Arizangizni oldik, sana va vaqtni aniqlash uchun siz bilan bog‘lanamiz. Tezroq bo‘lishi uchun quyidagi tugma orqali telefon raqamingizni yuboring yoki qo‘ng‘iroq qiling: +998 91-509-55-45.',
+      sharePhone: 'Telefon raqamini yuborish',
+      thanks: 'Rahmat! Raqamingizni oldik, tez orada bog‘lanamiz.',
+      unavailable: 'Hozir dasturxonni tuzib bo‘lmadi. Bizga qo‘ng‘iroq qiling: +998 91-509-55-45.',
+    },
     request: {
       greeting: 'Assalomu alaykum! Zar Kebab’da Yangi yil dasturxonini band qilmoqchiman.',
       guests: 'Mehmonlar',
@@ -335,6 +371,14 @@ export const NEW_YEAR_COPY = {
     hours: 'Open daily 08:00–23:30, including 31 December and 1 January',
     yandexMaps: 'Yandex Maps',
     googleMaps: 'Google Maps',
+    bot: {
+      imageTitle: 'New Year table',
+      imageFooter: '+998 91-509-55-45 · 17 Matbuotchilar St · zarkebab.uz',
+      caption: 'Your New Year table at Zar Kebab. We have your request and will contact you to agree the date and time. To make it quicker, send your phone number with the button below or call +998 91-509-55-45.',
+      sharePhone: 'Send my phone number',
+      thanks: 'Thank you! We have your number and will contact you soon.',
+      unavailable: 'We could not build the table right now. Please call us: +998 91-509-55-45.',
+    },
     request: {
       greeting: 'Hello! I would like to book a New Year table at Zar Kebab.',
       guests: 'Guests',

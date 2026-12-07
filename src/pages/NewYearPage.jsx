@@ -11,7 +11,7 @@ import { formatGroupedNumber } from '../lib/formatCurrency'
 import { isPublicMenuItem } from '../lib/menuItems'
 import {
   NEW_YEAR_COPY, NEW_YEAR_DEFAULT_GUESTS, NEW_YEAR_GUEST_PRESETS, NEW_YEAR_MAX_GUESTS, NEW_YEAR_MIN_GUESTS,
-  NEW_YEAR_TABLES, NEW_YEAR_URL, buildNewYearTable, clampNewYearGuests, daysUntilNewYear, newYearFor,
+  NEW_YEAR_TABLES, NEW_YEAR_URL, buildNewYearTable, clampNewYearGuests, daysUntilNewYear, newYearBotUrl, newYearFor,
   newYearRequestText, newYearSeo,
 } from '../lib/newYearContent'
 import { PUBLIC_SITE_ORIGIN, localizedItemText } from '../lib/publicSeo'
@@ -130,7 +130,10 @@ export default function NewYearPage() {
   const table = NEW_YEAR_TABLES.find(entry => entry.id === tableId) || NEW_YEAR_TABLES[0]
   const built = useMemo(() => buildNewYearTable(table, guests, items), [table, guests, items])
   const tableTitle = copy.tables[table.id][0]
-  const requestHref = `${TELEGRAM_HREF}?text=${encodeURIComponent(newYearRequestText(lang, { guests: built.guests, tableTitle, rows: built.rows }))}`
+  // The restaurant's bot answers with a picture of this table and passes the request to the staff.
+  // Without a configured bot the request opens as a ready-made message instead.
+  const requestHref = newYearBotUrl(import.meta.env.VITE_TELEGRAM_BOT_USERNAME, { tableId: table.id, guests: built.guests, lang })
+    || `${TELEGRAM_HREF}?text=${encodeURIComponent(newYearRequestText(lang, { guests: built.guests, tableTitle, rows: built.rows }))}`
   const money = amount => `${formatGroupedNumber(amount)} ${copy.currency}`
 
   function animatedNavigate(event, path) {
