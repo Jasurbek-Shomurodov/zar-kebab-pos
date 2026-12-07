@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<yml_catalog date="2026-12-03T04:34:20+00:00">
+<yml_catalog date="2026-12-07T04:14:44+00:00">
   <shop>
     <name>Zar Kebab</name>
     <company>Zar Kebab</company>
@@ -112,7 +112,7 @@
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Сытный комбо-набор, в который входят чечевичный суп, шашлык из рубленого мяса, свежий салат, хлеб и освежающий компот. Вкусный и полноценный обед в одном наборе!</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782373232835-1796230146777-fezgfbm7.png</picture>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782373232835-1796543642889-fo1zemru.png</picture>
       </offer>
       <offer id="i1782372544198">
         <name>Заркебаб сет</name>
@@ -121,7 +121,7 @@
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Сытный комбо-набор с сочным шашлыком из куриных крылышек, рассыпчатым рисом, картофелем по-деревенски, свежим салатом и освежающим компотом. Вкусный и полноценный обед на любой день!</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782372544198-1794123593925-noog486d.png</picture>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782372544198-1796549647235-cwf6964h.png</picture>
       </offer>
       <offer id="i1785832155579">
         <name>Сет с олотской самсой</name>
@@ -130,7 +130,7 @@
         <price>50000</price>
         <currencyId>UZS</currencyId>
         <description>6 традиционных олотских самс, фирменный соус и домашний компот. Отличный выбор для компании или семейного стола.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832155579-1793372685733-gnbfabko.png</picture>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832155579-1796549287621-pguwqlmd.png</picture>
       </offer>
       <offer id="i1785831821783">
         <name>Сет для любителей шашлыка</name>
@@ -139,16 +139,16 @@
         <price>77000</price>
         <currencyId>UZS</currencyId>
         <description>2 шампура шашлыка из говяжьего фарша, манты, олотская самса, домашний компот, соус и свежий хлеб. Сытный набор для одного человека.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785831821783-1794124459284-sw46hp4x.png</picture>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785831821783-1796547922322-a1jzfpp4.png</picture>
       </offer>
       <offer id="i1785832213229">
         <name>Сет с пловом</name>
         <vendor>Zar Kebab</vendor>
         <categoryId>2</categoryId>
-        <price>45000</price>
+        <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>Традиционный узбекский плов с домашним компотом, свежим салатом и горячим хлебом. Сытный и вкусный обед.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832213229-1794123662121-ay4ua2zm.png</picture>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832213229-1796543419990-bzmjedqy.png</picture>
       </offer>
       <offer id="i1785832252990">
         <name>Киевский сет</name>
@@ -166,7 +166,7 @@
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Мастава, манты, олотская самса, домашний компот, соус и свежий хлеб. Лучшие блюда узбекской кухни в одном сете.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832288791-1794123773300-ikfr68vc.png</picture>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832288791-1796553017018-yivrjs2m.png</picture>
       </offer>
       <offer id="i1782380337074">
         <name>Сет &quot;Пельмени&quot;</name>
@@ -175,7 +175,7 @@
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>Сытный комбо-набор с традиционным супом с чучварой, шашлыком из рубленого мяса, свежим хлебом, салатом и освежающим компотом. Вкусный и сытный обед на каждый день!</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782380337074-1796230913201-2om9cran.png</picture>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782380337074-1796543502331-pbl3s5np.png</picture>
       </offer>
       <offer id="i1781174552443">
         <name>Овощной шашлык</name>
@@ -539,7 +539,7 @@
         <name>Плов</name>
         <vendor>Zar Kebab</vendor>
         <categoryId>7</categoryId>
-        <price>50000</price>
+        <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>Традиционный узбекский плов, приготовленный на льняном масле с рисом, мясом, морковью и ароматными специями.</description>
         <picture>https://www.zarkebab.uz/yandex-photos/i1783580486819-1786539779204-o54mv187.jpg</picture>

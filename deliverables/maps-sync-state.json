@@ -1,17 +1,17 @@
 {
   "yandex": {
-    "syncedAt": "2026-11-30T04:16:02.615Z",
-    "hash": "68c23149af6d99d6",
-    "offers": 179
+    "syncedAt": "2026-12-07T04:16:04.775Z",
+    "hash": "2d0b41227c090548",
+    "offers": 177
   },
   "2gis": {
-    "syncedAt": "2026-11-30T04:16:02.634Z",
-    "hash": "da9e091b00a457f7",
-    "offers": 164
+    "syncedAt": "2026-12-07T04:16:04.792Z",
+    "hash": "b78d76fb87f1f890",
+    "offers": 162
   },
   "google": {
-    "syncedAt": "2026-11-29T22:52:06.057Z",
+    "syncedAt": "2026-12-06T22:52:21.014Z",
     "hash": "api",
-    "offers": 141
+    "offers": 139
   }
 }
