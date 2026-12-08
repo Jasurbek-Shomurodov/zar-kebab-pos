@@ -585,6 +585,6 @@ revoke all on function public.get_accounting_monthly_breakdown(integer)
 grant execute on function public.get_accounting_monthly_breakdown(integer)
   to authenticated;
 
-commit;
-
 notify pgrst, 'reload schema';
+
+commit;

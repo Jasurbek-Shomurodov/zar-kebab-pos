@@ -1191,7 +1191,7 @@ export default {
   },
   {
    "filename": "296_staff_meals_information_only.sql",
-   "sha256": "81482300330e4fa292ab9542594dd23311db995cced5472eef6356e84b86ef57"
+   "sha256": "c467dc311eb950e5ccc3390c444240ce5de5068553318b57ca0b6cf896ce56cc"
   }
  ],
  "functions": [
