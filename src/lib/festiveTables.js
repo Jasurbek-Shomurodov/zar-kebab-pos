@@ -20,6 +20,7 @@
 import { isPublicMenuItem } from './menuItems.js'
 import { getMenuItemLinkKey, getMenuItemPublicPath } from './menuLinks.js'
 import { getMenuPricing } from './menuPricing.js'
+import { PRICE_MODE_TOURIST, getMenuItemForPriceMode } from './priceModes.js'
 import { PUBLIC_SITE_ORIGIN, localizedItemText, localizedPublicUrl } from './publicSeo.js'
 
 export const FESTIVE_LANGS = ['ru', 'uz', 'en']
@@ -36,6 +37,14 @@ export function clampFestiveGuests(event, value) {
   const guests = Math.round(Number(value))
   if (!Number.isFinite(guests)) return event.guests.default
   return Math.min(event.guests.max, Math.max(event.guests.min, guests))
+}
+
+// The public menu can show tourist prices to every visitor (the `public_menu_price_settings` RPC row).
+// The calculator and the bot quote what the menu shows, so they price the dishes the same way.
+// A missing row (the RPC failed) means regular prices, as on the menu.
+export function festivePublicItems(items, priceSettings) {
+  const tourist = priceSettings?.tourist_menu_enabled !== false && priceSettings?.public_tourist_prices === true
+  return tourist ? (items || []).map(item => getMenuItemForPriceMode(item, PRICE_MODE_TOURIST)) : (items || [])
 }
 
 // Units of one dish for a party: one per `per` guests, or this dish's turn among `of` shared dishes.

@@ -316,9 +316,11 @@ test('the Team request names the table, guests, totals and the guest, in Russian
   assert.equal(claimTeamRequest(42, command, 1_000 + 10 * 60_000 + 1, seen), true)
 })
 
-function fakeSupabase({ items = menu, menuError = null, target = { chat_id: '-100200', is_enabled: true } } = {}) {
+function fakeSupabase({ items = menu, menuError = null, prices = { tourist_menu_enabled: true, public_tourist_prices: false }, target = { chat_id: '-100200', is_enabled: true } } = {}) {
   return {
     rpc: async name => {
+      // The bot reads the menu and the price mode the public menu shows, nothing else.
+      if (name === 'public_menu_price_settings') return prices ? { data: prices, error: null } : { data: null, error: { message: 'down' } }
       assert.equal(name, 'get_public_menu_data')
       return menuError ? { data: null, error: menuError } : { data: { items }, error: null }
     },

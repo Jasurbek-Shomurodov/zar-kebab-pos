@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Minus, Phone, Plus, RefreshCw, Send } from 'lucide-react'
 import { formatGroupedNumber } from '../lib/formatCurrency'
 import { isPublicMenuItem } from '../lib/menuItems'
-import { buildFestiveTable, clampFestiveGuests, festiveBotUrl, festiveCopy, festiveRequestText } from '../lib/festiveTables'
+import { buildFestiveTable, clampFestiveGuests, festiveBotUrl, festiveCopy, festivePublicItems, festiveRequestText } from '../lib/festiveTables'
 import { localizedItemText } from '../lib/publicSeo'
 import { supabase } from '../lib/supabase'
 
@@ -46,9 +46,13 @@ export function useFestiveTable(event, lang) {
   const loadMenu = useCallback(async () => {
     setMenuStatus('loading')
     try {
-      const { data, error } = await supabase.rpc('get_public_menu_data')
+      // The menu and its public price mode together, so the sums match the prices the menu shows.
+      const [{ data, error }, prices] = await Promise.all([
+        supabase.rpc('get_public_menu_data'),
+        supabase.rpc('public_menu_price_settings'),
+      ])
       if (error) throw error
-      setItems((data?.items || []).filter(isPublicMenuItem))
+      setItems(festivePublicItems((data?.items || []).filter(isPublicMenuItem), prices.error ? null : prices.data))
       setMenuStatus('ready')
     } catch {
       setMenuStatus('error')

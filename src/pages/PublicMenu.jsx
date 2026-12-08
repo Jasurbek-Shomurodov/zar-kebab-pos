@@ -22,6 +22,8 @@ import { PUBLIC_MENU_SEO, PUBLIC_SITE_ORIGIN, menuItemSeo } from '../lib/publicS
 import { getMenuItemForPriceMode } from '../lib/priceModes'
 import { loadPublicMenuPriceSettings } from '../lib/db'
 import FestivePromo from '../components/FestivePromo'
+import CorporateSetsIntro from '../components/CorporateSetsIntro'
+import { CORPORATE_SETS_COPY } from '../lib/corporateSetsContent'
 import { activeFestiveEvent } from '../lib/festiveEvents'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import ThemeToggle from '../components/ThemeToggle'
@@ -658,7 +660,7 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
       ? `${siteCopy.corporateSets} — Zar Kebab`
       : frozenMeals ? `${siteCopy.frozenMeals} — Zar Kebab` : seo.title
     document.title = itemSeo?.title || pageTitle
-    const pageDescription = itemSeo?.description || (frozenMeals ? siteCopy.frozenMealsIntro : seo.description)
+    const pageDescription = itemSeo?.description || (frozenMeals ? siteCopy.frozenMealsIntro : corporateSets ? CORPORATE_SETS_COPY[lang].seoDescription : seo.description)
     const description = document.querySelector('meta[name="description"]')
     description?.setAttribute('content', pageDescription)
 
@@ -1168,6 +1170,14 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
       </div>
 
       {showHero && <PublicMenuHero lang={lang} onViewMenu={openMenuHome} onOpenFestive={openFestive} headerOffset={headerOffset} heroRef={heroRef} theme={theme} />}
+
+      {corporateSets && (
+        <CorporateSetsIntro
+          lang={lang}
+          listId={menuCategorySectionId('public-menu-category', CORPORATE_SETS_CATEGORY_ID)}
+          onNavigate={(event, path) => { event.preventDefault(); navigateWithTransition(path) }}
+        />
+      )}
 
       <main id="public-menu-content" className="mx-auto max-w-[1280px] scroll-mt-28 px-3 pb-5 pt-3 sm:px-6 sm:pt-5">
         {frozenMeals && (

@@ -52,6 +52,7 @@
     "src/components/CashierLoyaltyNameSearch.jsx",
     "src/components/CheckinCountdownBar.jsx",
     "src/components/ChoiceTiles.jsx",
+    "src/components/CorporateSetsIntro.jsx",
     "src/components/DailyBreakEvenBreakdown.jsx",
     "src/components/DateRangePicker.jsx",
     "src/components/FestiveDecor.jsx",

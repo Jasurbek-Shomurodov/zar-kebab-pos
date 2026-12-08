@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { formatGroupedNumber } from '../../../src/lib/formatCurrency.js'
 import { FESTIVE_EVENTS, findFestiveEvent } from '../../../src/lib/festiveEvents.js'
-import { buildFestiveTable, festiveCopy, festiveTable } from '../../../src/lib/festiveTables.js'
+import { buildFestiveTable, festiveCopy, festivePublicItems, festiveTable } from '../../../src/lib/festiveTables.js'
 import { localizedItemText } from '../../../src/lib/publicSeo.js'
 import { configurePayrollFonts } from './payrollReportImage.js'
 import { callTelegramApi, escapeTelegramHtml, sendTelegramMessage, sendTelegramPhoto } from './telegram.js'
@@ -196,8 +196,12 @@ export async function handleFestiveStart(supabase, message, command, { fetchImpl
   const event = eventOf(command)
   const copy = festiveCopy(event, command.lang)
   const table = festiveTable(event, command.tableId)
-  const { data, error } = await supabase.rpc('get_public_menu_data')
-  const built = error ? { rows: [] } : buildFestiveTable(event, table, command.guests, data?.items || [])
+  // The same prices the public menu shows: tourist prices when the owner turned them on for the site.
+  const [{ data, error }, prices] = await Promise.all([
+    supabase.rpc('get_public_menu_data'),
+    supabase.rpc('public_menu_price_settings'),
+  ])
+  const built = error ? { rows: [] } : buildFestiveTable(event, table, command.guests, festivePublicItems(data?.items, prices?.error ? null : prices?.data))
   if (!built.rows.length) {
     if (error) console.error('[telegram/festive] menu read failed:', error)
     await sendTelegramMessage(message.chat.id, escapeTelegramHtml(copy.bot.unavailable))

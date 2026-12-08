@@ -6,10 +6,12 @@ import {
   CATERING_COPY, CATERING_EVENT, CATERING_MAX_GUESTS, CATERING_MIN_GUESTS, CATERING_TABLES, CATERING_URL,
 } from '../src/lib/cateringContent.js'
 import {
-  buildFestiveTable, clampFestiveGuests, festiveBotUrl, festiveDishQuantity, festiveJsonLd, festiveSeo, festiveStartPayload,
+  buildFestiveTable, clampFestiveGuests, festiveBotUrl, festiveDishQuantity, festiveJsonLd, festivePublicItems, festiveSeo, festiveStartPayload,
 } from '../src/lib/festiveTables.js'
 import { FESTIVE_EVENTS, TABLE_REQUEST_EVENTS, activeFestiveEvent, findFestiveEvent, parseFestiveStartCommand } from '../src/lib/festiveEvents.js'
 import { NEW_YEAR_EVENT } from '../src/lib/newYearContent.js'
+import { CORPORATE_SETS_COPY, CORPORATE_SETS_EVENT, CORPORATE_SETS_TABLES } from '../src/lib/corporateSetsContent.js'
+import { buildFestiveTeamCaption as teamCaption, handleFestiveStart } from '../api/telegram/_lib/festiveRequest.js'
 import { PUBLIC_LANGS, localizedPublicUrl, publicAlternates, publicLangFromSearch } from '../src/lib/publicSeo.js'
 import { loadInitialLang, syncLangAddress } from '../src/store/reducerHelpers.js'
 import { SECTION_PAGES, cateringBody, cateringDishes, renderPage, sectionSitemapUrls, sitemapXml } from '../scripts/prerender-public-seo.mjs'
@@ -228,4 +230,96 @@ test('the catering page and the site menu follow the public design rules', () =>
   // The holiday link shows only in season and comes from the event, not from a hard-coded route.
   assert.match(home, /\{festive && <a href=\{festive\.route\}[^\n]*lux-nav-link-accent/)
   assert.match(read('src/index.css'), /\.lux-nav-link-accent \{ color: var\(--lux-gold\); \}/)
+})
+
+test('calculators quote the prices the public menu shows, tourist prices included', async () => {
+  // GIVEN the owner turned tourist prices on for the public site
+  const on = { tourist_menu_enabled: true, public_tourist_prices: true }
+  // WHEN the calculator prices the lunch sets
+  const built = buildFestiveTable(CATERING_EVENT, lunch, 20, festivePublicItems(menu, on))
+  // THEN every set costs what the menu card shows (45 000 becomes 54 000)
+  assert.equal(built.perGuest, 54000)
+  assert.equal(built.total, 20 * 54000)
+  // Off, switched off as a whole, or unknown (the settings read failed): regular prices.
+  for (const settings of [{ tourist_menu_enabled: true, public_tourist_prices: false }, { tourist_menu_enabled: false, public_tourist_prices: true }, null, undefined]) {
+    assert.equal(buildFestiveTable(CATERING_EVENT, lunch, 20, festivePublicItems(menu, settings)).perGuest, 45000)
+  }
+  assert.deepEqual(festivePublicItems(null, on), [])
+  // The stored menu rows are not changed.
+  assert.equal(menu[0].price, 45000)
+
+  // The page and the bot both read the setting next to the menu.
+  const builder = read('src/components/FestiveTableBuilder.jsx')
+  assert.match(builder, /supabase\.rpc\('public_menu_price_settings'\)/)
+  assert.match(builder, /festivePublicItems\(\(data\?\.items \|\| \[\]\)\.filter\(isPublicMenuItem\), prices\.error \? null : prices\.data\)/)
+
+  const calls = []
+  const realFetch = globalThis.fetch
+  const realToken = process.env.TELEGRAM_BOT_TOKEN
+  process.env.TELEGRAM_BOT_TOKEN = 'test-token'
+  globalThis.fetch = async (url, init) => {
+    const body = init.body instanceof FormData ? Object.fromEntries([...init.body.entries()].map(([key, value]) => [key, typeof value === 'string' ? value : 'file'])) : JSON.parse(init.body)
+    calls.push({ method: String(url).split('/').pop(), ...body })
+    return new Response(JSON.stringify({ ok: true, result: { message_id: calls.length } }), { status: 200 })
+  }
+  const supabase = {
+    rpc: async name => name === 'public_menu_price_settings' ? { data: on, error: null } : { data: { items: menu }, error: null },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { chat_id: '-100200', is_enabled: true }, error: null }) }) }) }),
+  }
+  try {
+    const message = { chat: { id: 9001, type: 'private' }, from: { id: 9001, first_name: 'Office' } }
+    const result = await handleFestiveStart(supabase, message, { eventId: 'catering', tableId: 'lunch', guests: 20, lang: 'ru' }, { fetchImpl: async () => new Response('', { status: 404 }) })
+    assert.deepEqual(result, { sent: true, team: 'sent' })
+    assert.match(calls[1].caption, /Итого по меню: 1\s080\s000 UZS \(на гостя 54\s000 UZS\)/)
+  } finally {
+    globalThis.fetch = realFetch
+    if (realToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN
+    else process.env.TELEGRAM_BOT_TOKEN = realToken
+  }
+})
+
+test('corporate sets have a team calculator that deals one set a person', () => {
+  const sets = ['MI-4NWCJP3CFX', 'MI-UV92AKM7R7', 'MI-DNG3GWV64D', 'MI-WE28LPJ6LQ', 'MI-X4MW4ST7TX', 'MI-YR7DLX9ART', 'MI-9XFBLXN6KK', 'MI-TWBM5RUFCM', 'MI-84ZKRK4ZKL']
+  const all = sets.map((key, index) => ({ id: `c${index}`, external_id: key, name_ru: `Сет ${index}`, name_uz: `Set ${index}`, name_en: `Set ${index}`, price: 45000 }))
+  // GIVEN every selection and several team sizes
+  for (const table of CORPORATE_SETS_TABLES) {
+    assert.equal(new Set(table.dishes.map(dish => dish.key)).size, table.dishes.length)
+    for (const dish of table.dishes) assert.ok(sets.includes(dish.key), dish.key)
+    for (const guests of [1, 5, 10, 23, 300]) {
+      // WHEN the order is built
+      const built = buildFestiveTable(CORPORATE_SETS_EVENT, table, guests, all)
+      // THEN the sets add up to the headcount, at menu prices, linking to the sets page
+      assert.equal(built.rows.reduce((sum, row) => sum + row.quantity, 0), guests, `${table.id} ${guests}`)
+      assert.equal(built.total, guests * 45000)
+      for (const row of built.rows) assert.ok(row.path.startsWith('/corporate-sets/item/'))
+    }
+  }
+  // Same copy shape in three languages; no price, minimum or fee is written.
+  const keys = Object.keys(CORPORATE_SETS_COPY.ru).sort()
+  for (const lang of PUBLIC_LANGS) {
+    assert.deepEqual(Object.keys(CORPORATE_SETS_COPY[lang]).sort(), keys, lang)
+    for (const table of CORPORATE_SETS_TABLES) assert.equal(CORPORATE_SETS_COPY[lang].tables[table.id]?.length, 2)
+    assert.ok(CORPORATE_SETS_COPY[lang].seoDescription.length <= 160, lang)
+  }
+  assert.doesNotMatch(JSON.stringify(CORPORATE_SETS_COPY), /\d{2,3}[  ]?000|минимальн|minimum|minimal/i)
+
+  // The bot knows the page by its own code and words the Team request for it.
+  assert.equal(festiveStartPayload(CORPORATE_SETS_EVENT, { tableId: 'chicken', guests: 12, lang: 'uz' }), 'cs_chicken_12_uz')
+  const parsed = parseFestiveStartCommand('/start cs_meat_30_ru')
+  assert.equal(parsed.tableId, 'meat')
+  assert.equal(parsed.guests, 30)
+  assert.equal(parseAttendanceCheckinCommand('/start cs_mix_10_ru'), null)
+  assert.equal(parseEmployeeStartToken('/start cs_mix_10_ru'), '')
+  assert.equal(TABLE_REQUEST_EVENTS.includes(CORPORATE_SETS_EVENT), true)
+  assert.equal(FESTIVE_EVENTS.includes(CORPORATE_SETS_EVENT), false)
+  const caption = teamCaption(buildFestiveTable(CORPORATE_SETS_EVENT, CORPORATE_SETS_TABLES[0], 10, all), { eventId: 'corporate-sets', tableId: 'mix', lang: 'ru', user: { id: 7, first_name: 'Ali' } })
+  assert.match(caption, /^🍱 <b>Заявка на корпоративные сеты<\/b>\nНабор: Ассорти сетов · 10 человек/)
+
+  // The page keeps its menu cards and gains the hero and the calculator above them.
+  const home = read('src/pages/PublicMenu.jsx')
+  const intro = read('src/components/CorporateSetsIntro.jsx')
+  assert.match(home, /\{corporateSets && \(\s*<CorporateSetsIntro/)
+  assert.match(intro, /<FestiveTableBuilder event=\{CORPORATE_SETS_EVENT\}/)
+  assert.match(intro, /<h1 /)
+  assert.doesNotMatch(intro, /supabase|Loader2|animate-spin|alert\(|console\.log|toLocaleString|#[0-9A-Fa-f]{6}\b|text-\[(7|8|9|10|11)px\]/)
 })
