@@ -1156,9 +1156,11 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
             sectionPrefix="public-menu-category"
             topOffset={headerOffset}
             scrollOffset={64}
+            // The bar is full-bleed, but the chip row itself stays as wide as the page content, so on
+            // a very wide screen chips never run past the paging arrows that flank it.
             className={`relative z-10 mx-[calc(50%-50vw)] mb-5 sm:mb-8 ${showHero ? '-mt-[76px] sm:-mt-[104px]' : 'mt-1'}`}
-            rowClassName="lux-fade-edges !pb-1.5 pt-1.5 px-3 sm:px-[max(24px,calc(50vw-616px))]"
-            collapsedContentClassName="lux-fade-edges py-1.5 !px-3 sm:!px-[max(24px,calc(50vw-616px))]"
+            rowClassName="lux-fade-edges !pb-1.5 pt-1.5 px-3 sm:mx-[max(0px,calc(50vw-640px))] sm:px-6"
+            collapsedContentClassName="lux-fade-edges py-1.5 !px-3 sm:mx-[max(0px,calc(50vw-640px))] sm:!px-6"
             variant="lux"
             scrollArrows
             collapsedPosition="fixed"
