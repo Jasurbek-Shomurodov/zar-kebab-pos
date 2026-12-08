@@ -1,6 +1,7 @@
 import { getAccountingPageSummaryFromOrderSummary, normalizeAccountingPaidOrderSummary } from './accounting.js'
 import {
   buildFinalizedEmployeeMealExpenseRows,
+  isEmployeeMealRow,
   buildSalaryBonusExpenseRows,
   buildSalaryPaymentExpenseRows,
   normalizeExpenseAmount,
@@ -146,7 +147,9 @@ function spendingGroup(row) {
   return spendingGroupOfCategory(row?.category)
 }
 
-export const SPENDING_GROUPS = ['salaries', 'bazaar', 'meals', 'other']
+// Groups that are money spent. `meals` (calculated staff meals) is tracked per
+// day and bucket for information but is not one of them.
+export const SPENDING_GROUPS = ['salaries', 'bazaar', 'other']
 
 export function buildDailySpending(entries = [], dateFrom, dateTo) {
   const days = listIsoDates(dateFrom, dateTo).map(date => ({ date, total: 0, salaries: 0, bazaar: 0, meals: 0, other: 0 }))
@@ -156,8 +159,11 @@ export function buildDailySpending(entries = [], dateFrom, dateTo) {
     const amount = normalizeExpenseAmount(row?.amount)
     const day = byDate.get(row?.expense_date)
     if (!day || amount <= 0) continue
-    day[spendingGroup(row)] += amount
-    day.total += amount
+    const group = spendingGroup(row)
+    day[group] += amount
+    // Calculated staff meals are shown for information; the food is already
+    // in the Bazaar spending, so it never adds to the day's total.
+    if (group !== 'meals') day.total += amount
   }
   return days
 }
@@ -213,7 +219,7 @@ export function buildDayMoneyFlow(paidOrderSummary, entries = [], date) {
   const summary = getAccountingAnalysisSummary(paidOrderSummary, dayEntries, date, date)
   const categories = getTopExpenseCategories(summary.expenseSummary.byCategory)
   const payments = dayEntries
-    .filter(entry => normalizeExpenseEntryType(entry?.entry_type) === 'expense' && normalizeExpenseAmount(entry?.amount) > 0)
+    .filter(entry => normalizeExpenseEntryType(entry?.entry_type) === 'expense' && normalizeExpenseAmount(entry?.amount) > 0 && !isEmployeeMealRow(entry))
     .map(entry => ({
       id: entry.id,
       category: entry.category,
@@ -669,7 +675,8 @@ export function buildMonthlySpending(rows = [], monthStarts = []) {
   for (const row of rows || []) {
     const month = byMonth.get(row?.monthStart)
     const amount = normalizeExpenseAmount(row?.amount)
-    if (!month || amount <= 0) continue
+    // Before migration 296 the RPC still sends calculated meals as a category.
+    if (!month || amount <= 0 || row.category === 'employee_meals') continue
     const key = spendingGroupOfCategory(row.category) === 'salaries' ? 'salaries' : String(row.category || 'other')
     month.byCategory[key] = (month.byCategory[key] || 0) + amount
     month.total += amount

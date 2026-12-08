@@ -38,8 +38,12 @@ export function buildMonthCloseInvestorMessage(snapshot) {
     if (Number(snapshot.other_income) > 0) lines.push(`Другой доход: ${money(snapshot.other_income)}`)
     lines.push(`Расходы: −${money(snapshot.recorded_expenses)}`)
     if (Number(snapshot.legacy_paid_bonuses) > 0) lines.push(`Сразу выплаченные бонусы: −${money(snapshot.legacy_paid_bonuses)}`)
-    lines.push(`Питание сотрудников: −${money(snapshot.employee_meals)}`)
+    // Closes from migration 296 on no longer subtract calculated meals: the
+    // food is already in the Bazaar expenses. Older snapshots have no flag.
+    if (snapshot.meals_deducted !== false) lines.push(`Питание сотрудников: −${money(snapshot.employee_meals)}`)
     lines.push(`Заработанная зарплата: −${money(snapshot.salary_earned)}`)
+    if (Number(snapshot.meal_correction) > 0) lines.push(`Возврат питания, вычтенного дважды в прошлых месяцах: +${money(snapshot.meal_correction)}`)
+    if (snapshot.meals_deducted === false && Number(snapshot.employee_meals) > 0) lines.push(`Питание сотрудников (справочно, уже в расходах базара): ${money(snapshot.employee_meals)}`)
     if (Number(snapshot.investor_support) > 0) lines.push(`Поддержка инвестора (не прибыль): ${money(snapshot.investor_support)}`)
     lines.push(`Списано с общего остатка: ${signedMoney(snapshot.settled_amount)}`, '', ...footer)
     return lines.join('\n')

@@ -166,8 +166,8 @@ export default function MonthlyEstimate() {
       utilitiesPaid: 'Kommunal to‘langan',
       utilitiesRemaining: 'Kommunal to‘lanishi kerak',
       otherSpent: 'Boshqa xarajatlar',
-      employeeMealsActual: 'Hisoblangan xodimlar ovqati',
-      employeeMealsRemaining: 'Xodimlar ovqati oy oxirigacha',
+      employeeMealsActual: 'Xodimlar ovqati (ma’lumot uchun, bozor ichida)',
+      employeeMealsRemaining: 'Xodimlar ovqati oy oxirigacha (ma’lumot uchun)',
       employeeDays: 'xodim-kun',
       payroll: 'Maosh va xodimlar',
       fixedBills: 'Doimiy to‘lovlar',
@@ -185,7 +185,7 @@ export default function MonthlyEstimate() {
       cmpOtherIncome: 'Investor va boshqa daromad',
       cmpPayroll: 'Maosh va bonuslar',
       cmpProducts: 'Bozor mahsulotlari',
-      cmpMeals: 'Xodimlar ovqati',
+     
       cmpRent: 'Ijara',
       cmpUtilities: 'Kommunal',
       cmpOther: 'Boshqa xarajatlar',
@@ -249,8 +249,8 @@ export default function MonthlyEstimate() {
       utilitiesPaid: 'Коммуналка оплачена',
       utilitiesRemaining: 'Осталось оплатить коммуналку',
       otherSpent: 'Другие расходы',
-      employeeMealsActual: 'Начисленное питание сотрудников',
-      employeeMealsRemaining: 'Питание сотрудников до конца месяца',
+      employeeMealsActual: 'Питание сотрудников (справочно, уже в базаре)',
+      employeeMealsRemaining: 'Питание сотрудников до конца месяца (справочно)',
       employeeDays: 'чел.-дн.',
       payroll: 'Зарплата и сотрудники',
       fixedBills: 'Постоянные платежи',
@@ -268,7 +268,7 @@ export default function MonthlyEstimate() {
       cmpOtherIncome: 'Инвестор и другой доход',
       cmpPayroll: 'Зарплаты и бонусы',
       cmpProducts: 'Продукты с базара',
-      cmpMeals: 'Питание сотрудников',
+     
       cmpRent: 'Аренда',
       cmpUtilities: 'Коммунальные',
       cmpOther: 'Прочие расходы',
@@ -332,8 +332,8 @@ export default function MonthlyEstimate() {
       utilitiesPaid: 'Utilities paid',
       utilitiesRemaining: 'Utilities still due',
       otherSpent: 'Other expenses',
-      employeeMealsActual: 'Finalized employee meals',
-      employeeMealsRemaining: 'Employee meals through month end',
+      employeeMealsActual: 'Employee meals (for information, inside Bazaar)',
+      employeeMealsRemaining: 'Employee meals through month end (for information)',
       employeeDays: 'employee-days',
       payroll: 'Payroll and staff',
       fixedBills: 'Fixed bills',
@@ -351,7 +351,7 @@ export default function MonthlyEstimate() {
       cmpOtherIncome: 'Investor and other income',
       cmpPayroll: 'Salaries and bonuses',
       cmpProducts: 'Bazaar products',
-      cmpMeals: 'Employee meals',
+     
       cmpRent: 'Rent',
       cmpUtilities: 'Utilities',
       cmpOther: 'Other expenses',
@@ -586,11 +586,12 @@ export default function MonthlyEstimate() {
   const completedSalesTotal = completedSales?.cafeIncome || 0
   const salesRevenue = completedSalesTotal + paidOrders.reduce((sum, order) => sum + getOrderRevenueTotal(order), 0)
   const incomeSummary = summarizeIncomeEntries(incomeEntries)
-  const allActualExpenseRows = [...salaryPaymentRows, ...salaryBonusRows, ...finalizedEmployeeMealRows, ...manualExpenseRows]
+  // Calculated staff meals stay out of spending: that food is in the Bazaar rows.
+  const allActualExpenseRows = [...salaryPaymentRows, ...salaryBonusRows, ...manualExpenseRows]
   const actualExpenseSummary = summarizeExpenses(allActualExpenseRows)
   const salaryPaymentTotal = summarizeExpenses(salaryPaymentRows).total
   const salaryBonusTotal = summarizeExpenses(salaryBonusRows).total
-  const employeeMealActualTotal = summarizeExpenses(finalizedEmployeeMealRows).total
+  const employeeMealActualTotal = summarizeExpenses(finalizedEmployeeMealRows).employeeMeals
   const recordedExpenseTotal = summarizeExpenses(manualExpenseRows).total
   const investorInvestedTotal = incomeSummary.byCategory.investor_support || 0
   const productsSpentTotal = actualExpenseSummary.byCategory.products_bazaar || 0
@@ -630,7 +631,6 @@ export default function MonthlyEstimate() {
     + salaryOperatingSummary.expectedSalaryCost
     + rentExpectedRemaining
     + utilitiesExpectedRemaining
-    + employeeMealEstimate.total
     + bazaarExpectedRemaining
 
   const yesterday = addLocalDateDays(today, -1)
@@ -652,14 +652,14 @@ export default function MonthlyEstimate() {
     const manual = rows.filter(row => normalizeExpenseEntryType(row.entry_type) === 'expense')
     const mealRows = buildFinalizedEmployeeMealExpenseRows(meals)
     const bonusRows = buildSalaryBonusExpenseRows(salaryProfiles, start, end)
-    const allRows = [...bonusRows, ...mealRows, ...manual]
+    const allRows = [...bonusRows, ...manual]
     return summarizeEstimateMonthActuals({
       salesRevenue: previousSalesRevenue,
       incomeTotal: summarizeIncomeEntries(income).total,
       salaryOperatingCost: getSelectedMonthSalaryOperatingSummary(salaryProfiles, end).expectedSalaryCost,
       salaryBonusTotal: summarizeExpenses(bonusRows).total,
       byCategory: summarizeExpenses(allRows).byCategory,
-      employeeMealTotal: summarizeExpenses(mealRows).total,
+      employeeMealTotal: summarizeExpenses(mealRows).employeeMeals,
       manualExpenseTotal: summarizeExpenses(manual).total,
     })
   }, [previousMonthRows, salaryProfiles])
@@ -668,7 +668,6 @@ export default function MonthlyEstimate() {
     otherIncome: incomeSummary.total,
     payroll: salaryOperatingSummary.expectedSalaryCost + salaryBonusTotal,
     products: productsSpentTotal + bazaarExpectedRemaining,
-    meals: employeeMealActualTotal + employeeMealEstimate.total,
     rent: recordedRentTotal + rentExpectedRemaining,
     utilities: recordedUtilitiesTotal + utilitiesExpectedRemaining,
     other: otherRecordedExpenseTotal,
@@ -687,7 +686,6 @@ export default function MonthlyEstimate() {
     { key: 'salary-paid', label: l.salaryPaid, amount: salaryPaymentTotal, color: '#2a6fdb' },
     { key: 'salary-bonus', label: l.salaryBonus, amount: salaryBonusTotal, color: '#8b5cf6' },
     { key: 'products', label: l.productsSpent, amount: productsSpentTotal, color: '#ff5a00' },
-    { key: 'employee-meals', label: l.employeeMealsActual, amount: employeeMealActualTotal, color: '#c4262c' },
     { key: 'other-recorded', label: l.otherSpent, amount: otherRecordedExpenseTotal, color: '#68655f' },
     { key: 'rent-paid', label: l.rentPaidAmount, amount: recordedRentTotal, color: '#0f766e' },
     { key: 'utilities-paid', label: l.utilitiesPaid, amount: recordedUtilitiesTotal, color: '#9a5a00' },
@@ -725,7 +723,7 @@ export default function MonthlyEstimate() {
       key: 'operations',
       icon: ReceiptText,
       title: l.operations,
-      total: productsSpentTotal + bazaarExpectedRemaining + otherRecordedExpenseTotal + employeeMealActualTotal + employeeMealEstimate.total,
+      total: productsSpentTotal + bazaarExpectedRemaining + otherRecordedExpenseTotal,
       rows: [
         { label: l.productsSpent, value: formatCurrency(productsSpentTotal) },
         { label: l.bazaarRemaining, value: formatCurrency(bazaarExpectedRemaining), tone: bazaarExpectedRemaining > 0 ? 'caution' : 'positive' },
@@ -734,7 +732,6 @@ export default function MonthlyEstimate() {
         {
           label: `${l.employeeMealsRemaining} · ${employeeMealEstimate.presentEmployeeDays} ${l.employeeDays}`,
           value: formatCurrency(employeeMealEstimate.total),
-          tone: employeeMealEstimate.total > 0 ? 'caution' : 'positive',
         },
       ],
     },
@@ -984,7 +981,6 @@ const COMPARISON_ROW_LABELS = {
   otherIncome: 'cmpOtherIncome',
   payroll: 'cmpPayroll',
   products: 'cmpProducts',
-  meals: 'cmpMeals',
   rent: 'cmpRent',
   utilities: 'cmpUtilities',
   other: 'cmpOther',

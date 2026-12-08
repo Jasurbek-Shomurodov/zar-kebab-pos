@@ -41,7 +41,8 @@ test('every financial screen reads finalized meals rather than recalculating his
   assert.doesNotMatch(reports, /buildEmployeeMealExpenseRows\(/)
   assert.doesNotMatch(accounting, /buildEmployeeMealExpenseRows\(/)
   assert.doesNotMatch(accountingHistory, /buildEmployeeMealExpenseRows\(/)
-  assert.match(monthlyEstimate, /allActualExpenseRows = \[\.\.\.salaryPaymentRows, \.\.\.salaryBonusRows, \.\.\.finalizedEmployeeMealRows, \.\.\.manualExpenseRows\]/)
+  // Calculated meals are information only: never part of the spending rows.
+  assert.match(monthlyEstimate, /allActualExpenseRows = \[\.\.\.salaryPaymentRows, \.\.\.salaryBonusRows, \.\.\.manualExpenseRows\]/)
   assert.match(monthlyEstimate, /mealForecastStart = today < monthStart[\s\S]*?: today/)
 })
 

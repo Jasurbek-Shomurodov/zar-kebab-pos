@@ -371,7 +371,7 @@ These bugs were recently fixed and are now protected by tests:
    - Migration `147` freezes legacy dates once with the only recoverable pre-ledger input: the rate configured when the migration is applied. Later rate edits affect only subsequently finalized dates.
    - The daily cron asks the database for missing meal dates independently of KPI runs and repairs them in bounded batches, including for restaurants with no KPI rule.
    - Recorded absences and employment start/end boundaries control who is counted. Future days are excluded from actual reports.
-   - Calculated meal rows reduce the report remainder but do not claim a cash/card/terminal payment method or mutate the recorded expense ledger.
+   - From migration `296` calculated meal rows are information only in money-based figures (Accounting, Reports, Financial analysis, Monthly Estimate, Owner profit, all-time remainder, monthly cash flow): staff food is bought through Daily Bazaar, so it is already a recorded expense. Only the recipe-based daily Telegram summary and break-even target still subtract them, because sold-dish recipe cost does not include staff food. Months closed before `296` keep their frozen profit (`meals_deducted`); the meals they subtracted return once as `meal_correction` on the first month after them.
    - The aggregate daily Telegram message shows the employee-count formula and goes to the configured ZarKebab Investor group. Its legacy database target key remains `salary_events` for delivery-history compatibility.
 
 46. Financial report history uses immutable category and daily snapshots.

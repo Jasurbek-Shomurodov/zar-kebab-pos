@@ -1188,6 +1188,10 @@ export default {
   {
    "filename": "295_morning_reports_at_0800.sql",
    "sha256": "194f7298804398783f7dd898663a5644e6e3de9750eaf19538935048454ed74f"
+  },
+  {
+   "filename": "296_staff_meals_information_only.sql",
+   "sha256": "81482300330e4fa292ab9542594dd23311db995cced5472eef6356e84b86ef57"
   }
  ],
  "functions": [
@@ -1298,8 +1302,8 @@ export default {
   },
   {
    "name": "get_accounting_all_time_balance",
-   "filename": "257_accounting_month_closes.sql",
-   "md5": "aa08192d3ebee19f3506a392856d5b73"
+   "filename": "296_staff_meals_information_only.sql",
+   "md5": "8a1689b389f9001def2399dbc547cad8"
   },
   {
    "name": "invoke_game_club_team_notifications",
@@ -1523,8 +1527,8 @@ export default {
   },
   {
    "name": "get_accounting_monthly_cashflow",
-   "filename": "230_financial_analysis_feature_access.sql",
-   "md5": "b028ce9df82d6ea29bcf4b0e15bc2c82"
+   "filename": "296_staff_meals_information_only.sql",
+   "md5": "200baea9a14921208ad0d3ef02853e86"
   },
   {
    "name": "get_financial_analysis",
@@ -1708,18 +1712,18 @@ export default {
   },
   {
    "name": "accounting_month_close_json",
-   "filename": "257_accounting_month_closes.sql",
-   "md5": "ebd2f7bf7f278c778ef3ddd610fa5af8"
+   "filename": "296_staff_meals_information_only.sql",
+   "md5": "edf9da9adc0b05892bcd31cf9cb35834"
   },
   {
    "name": "get_accounting_owner_profit",
-   "filename": "258_owner_profit_expense_categories.sql",
-   "md5": "b41545f7fb3d849d046fe86280f25989"
+   "filename": "296_staff_meals_information_only.sql",
+   "md5": "fee0a60e15a760e5efd75ef3b588efc3"
   },
   {
    "name": "close_accounting_month",
-   "filename": "257_accounting_month_closes.sql",
-   "md5": "a1d49a48580727c46e3023b7381a7136"
+   "filename": "296_staff_meals_information_only.sql",
+   "md5": "0c3b08d80b1fc7622ee2f54f65b50ee7"
   },
   {
    "name": "accounting_closed_through",
@@ -1748,8 +1752,8 @@ export default {
   },
   {
    "name": "get_accounting_monthly_breakdown",
-   "filename": "261_accounting_monthly_breakdown.sql",
-   "md5": "2170758e70c9d1dec7b57359b99b668b"
+   "filename": "296_staff_meals_information_only.sql",
+   "md5": "1652789ff46764dc2ad1d39579d1bb21"
   },
   {
    "name": "apply_daily_break_even",
@@ -1955,6 +1959,11 @@ export default {
    "name": "guard_salary_entry_employment",
    "filename": "294_payroll_inactive_entry_guard.sql",
    "md5": "c87cb50d62feedcfaf6769a1ec3eb95c"
+  },
+  {
+   "name": "accounting_meal_correction",
+   "filename": "296_staff_meals_information_only.sql",
+   "md5": "d19113150c41b411e3e222ec489be5cf"
   }
  ]
 }

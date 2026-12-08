@@ -120,7 +120,9 @@ test('last month actuals use salary operating cost and compare row by row', () =
   })
   assert.equal(previous.payroll, 95_000_000)
   assert.equal(previous.other, 2_000_000)
-  assert.equal(previous.expectedOut, 95_000_000 + 40_000_000 + 7_000_000 + 15_000_000 + 3_000_000 + 2_000_000)
+  // Staff meals (7M) are information: that food is inside products already.
+  assert.equal(previous.meals, 7_000_000)
+  assert.equal(previous.expectedOut, 95_000_000 + 40_000_000 + 15_000_000 + 3_000_000 + 2_000_000)
   assert.equal(previous.left, 210_000_000 - previous.expectedOut)
 
   const rows = buildMonthComparisonRows({ ...previous, products: 50_000_000, other: 0 }, previous)
@@ -128,7 +130,8 @@ test('last month actuals use salary operating cost and compare row by row', () =
   assert.equal(byKey.products.change, 10_000_000)
   assert.equal(byKey.products.changePct, 25)
   assert.equal(byKey.other.changePct, -100)
-  assert.equal(buildMonthComparisonRows({ rent: 5 }, { rent: 0 })[5].changePct, null)
+  assert.equal(byKey.meals, undefined)
+  assert.equal(buildMonthComparisonRows({ rent: 5 }, { rent: 0 })[4].changePct, null)
 })
 
 test('method rows add paid-order income already summed per method by the summary RPC', () => {

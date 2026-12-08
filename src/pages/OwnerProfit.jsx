@@ -34,6 +34,7 @@ const LABELS = {
   uz: {
     title: 'Egasi foydasi', refresh: 'Yangilash', loading: 'Oylar yuklanmoqda',
     tabOverview: 'Umumiy', tabTake: 'Foydani olish',
+    mealsInfo: 'Xodimlar ovqati (ma’lumot uchun, bozor xarajatlari ichida)', mealCorrection: 'Oldingi oylarda ikki marta ayirilgan ovqat qaytarildi',
     intro: 'Har oy noldan boshlanadi: o‘sha oy kirimi minus o‘sha oy xarajatlari, maosh ishlangan oyiga yoziladi. Yopilgan oylar o‘zgarmaydi, ochiq oylar jonli yangilanadi.',
     introTake: 'Tugagan oyni yopib, uning egasi foydasini oling: raqamlar muzlatiladi, qolgan pul umumiy qoldiqdan chiqariladi va Investor kanaliga xabar boradi. Oylar navbat bilan, keyingi oyning 4-sanasidan yopiladi. Yopish va qayta ochish faqat egasiga ruxsat.',
     totalClosed: 'Yopilgan oylar foydasi', totalClosedSub: '{n} ta yopilgan oy', average: 'O‘rtacha oylik foyda', averageSub: 'Yopilgan oylar bo‘yicha',
@@ -57,6 +58,7 @@ const LABELS = {
   ru: {
     title: 'Прибыль владельца', refresh: 'Обновить', loading: 'Загрузка месяцев',
     tabOverview: 'Обзор', tabTake: 'Снять прибыль',
+    mealsInfo: 'Питание сотрудников (справочно, уже в расходах базара)', mealCorrection: 'Возврат питания, вычтенного дважды в прошлых месяцах',
     intro: 'Каждый месяц начинается с нуля: доход месяца минус расходы месяца, зарплата — в месяце, когда её заработали. Закрытые месяцы не меняются, открытые обновляются в реальном времени.',
     introTake: 'Закройте завершённый месяц, чтобы снять его прибыль владельца: цифры фиксируются, остаток списывается с общего остатка, в канал инвестора уходит сообщение. Месяцы закрываются по порядку, с 4-го числа следующего месяца. Закрывать и открывать снова может только владелец.',
     totalClosed: 'Прибыль закрытых месяцев', totalClosedSub: 'Закрыто месяцев: {n}', average: 'Средняя прибыль в месяц', averageSub: 'По закрытым месяцам',
@@ -80,6 +82,7 @@ const LABELS = {
   en: {
     title: 'Owner profit', refresh: 'Refresh', loading: 'Loading months',
     tabOverview: 'Overview', tabTake: 'Take profit',
+    mealsInfo: 'Employees meal (for information, already in Bazaar spending)', mealCorrection: 'Meals subtracted twice in earlier months, returned',
     intro: 'Every month starts from zero: that month’s income minus that month’s costs, with salary counted in the month it was earned. Closed months are final; open months update live.',
     introTake: 'Close a finished month to take its owner profit: the figures are frozen, what is left leaves the all-time remainder, and the Investor channel is told. Months close in order from the 4th of the next month. Only the owner can close or reopen.',
     totalClosed: 'Closed months profit', totalClosedSub: '{n} closed months', average: 'Average monthly profit', averageSub: 'Across closed months',
@@ -286,8 +289,9 @@ function MonthDetails({ row, l, lang }) {
     [l.otherIncome, row.otherIncome],
     [l.recordedExpenses, -row.recordedExpenses],
     [l.legacyBonuses, -row.legacyPaidBonuses],
-    [l.meals, -row.employeeMeals],
+    [l.meals, row.mealsDeducted ? -row.employeeMeals : 0],
     [l.salary, -row.salaryEarned],
+    [l.mealCorrection, row.mealCorrection || 0],
   ].filter(([, value], index) => index < 1 || value)
   return (
     <div className="grid gap-4 bg-[#faf9f7] px-3 py-4 lg:grid-cols-2">
@@ -296,6 +300,9 @@ function MonthDetails({ row, l, lang }) {
           <div key={label} className="flex justify-between gap-4"><dt className="text-[#68655f]">{label}</dt><dd className="whitespace-nowrap tabular-nums">{signed(value)}</dd></div>
         ))}
         <div className="flex justify-between gap-4 border-t border-[#e4e1de] pt-1.5 font-semibold"><dt>{l.profit}</dt><dd className={`whitespace-nowrap tabular-nums ${profitTone(row.ownerProfit)}`}>{signed(row.ownerProfit)}</dd></div>
+        {!row.mealsDeducted && row.employeeMeals > 0 && (
+          <div className="flex justify-between gap-4 text-[#68655f]"><dt>{l.mealsInfo}</dt><dd className="whitespace-nowrap tabular-nums">{formatCurrency(row.employeeMeals)}</dd></div>
+        )}
         {row.investorSupport > 0 && (
           <div className="flex justify-between gap-4 text-[#68655f]"><dt>{l.investorSupport}</dt><dd className="whitespace-nowrap tabular-nums">{signed(row.investorSupport)}</dd></div>
         )}
@@ -394,6 +401,7 @@ export default function OwnerProfit() {
     openMonths: data.openMonths,
     salaryProfiles,
     today: data.today,
+    mealsAreInformation: data.mealsAreInformation,
   }) : []), [data, salaryProfiles])
   const summary = useMemo(() => summarizeClosedOwnerProfit(rows), [rows])
   const earliestOpen = rows.find(row => row.status !== 'closed')

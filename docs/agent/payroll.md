@@ -72,9 +72,9 @@
 
 - `average_daily_employee_meal_uzs` is per present employee per day, not one restaurant total.
 - `employee_daily_meal_expenses` freezes completed-day rate, present count and total; reports use it, never today's setting. One-time backfill, never recalculated.
-- Absences/employment boundaries set meal attendance; skip future dates.
-- Cron repairs meal dates independently in bounded batches.
-- Meal rows reduce report remainder; no payment method or cash ledger mutation.
+- Absences/employment dates set attendance; no future dates.
+- Cron repairs meal dates in bounded batches.
+- `296`: info only in money figures (food is in Bazaar); recipe-based daily summary/break-even subtract.
 
 - `210`: see [salary orders](salary-orders.md).
 

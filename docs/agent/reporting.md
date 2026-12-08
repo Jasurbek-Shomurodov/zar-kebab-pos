@@ -46,7 +46,7 @@
 
 - Small overview aggregates; details in reports/receipts.
 - Month forecasts use that month’s actual/expected costs, excluding prior arrears.
-- Fines are payroll deductions, never cash expenses. Employee meal snapshots are calculated costs with no payment method.
+- Fines are payroll deductions, never cash expenses. Employee meal snapshots are information (`296`), never added to spending.
 - Game Club (`game_club`) has a separate Dashboard/Reports revenue bucket. Immutable paid totals stay in Accounting, category, payment and range totals. Never reclassify historical take-away/delivery. Tests: `tests/gameClubOrders.test.js`.
 - Ingredients movement (`186`): `get_ingredient_movement(date,date)`: purchases, paid-order recipe usage, amounts, bought−used per ingredient/unit, ≤366 Tashkent dates. `279`: sheet (`ingredientPurchaseSheet.js`). Missing snapshots are counted; `188` drops unmatched/unmanaged ingredients. No opening stock or waste; not an on-hand balance. Compatible g/kg, ml/l, pcs/piece normalize; packages stay separate. Raw snapshots remain service-only. `275`: one lookup per name.
 - `187`–`188`: categories; movement only for added (`is_catalog_managed`) ingredients, archived ones with history included. Filters and sorting run locally, no refetch.
@@ -54,6 +54,6 @@
 - Reports overview, item, dish and order-list data: SQL readers (`281`–`283`, `src/lib/reportsRpc.js`), Closeout included. Only Excel (`src/lib/sheetKit.js`) loads the full range.
 - Dish Analysis: All dishes (`293` totals) ranks 30 direct sellers. Selection shows description, sources, hours/log. Add frozen `tech_card_component_snapshot` quantities × parent quantity; deduplicate orders. No inferred recipes/legacy contents or added set revenue. Tests: `tests/dishSales.test.js`, Excel `dishSalesExport.test.js`.
 - Dish sales: loading/errors are never zero. Low sellers: 15 active products incl. unsold.
-- Dish reconciliation helper keeps saved inputs and coverage/residual checks (no UI panel). Period remainder includes calculated meals, excludes opening balances. Closeout variance without counted balances is Not measured. Tests: `tests/closeout.test.js`.
+- Dish reconciliation helper keeps saved inputs and coverage/residual checks (no UI panel). Period remainder excludes calculated meals and opening balances. Closeout variance without counted balances is Not measured. Tests: `tests/closeout.test.js`.
 - `210`: see [salary orders](salary-orders.md).
 - Custom calendars: `src/components/CalendarPicker.jsx`; ISO values/bounds preserved. Tests: `tests/calendarPicker.test.js`.

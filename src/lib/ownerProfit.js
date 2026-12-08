@@ -13,6 +13,13 @@ import { withReadTimeout, withWriteTimeout } from './writeTimeout.js'
 // its own income against its own costs, with salary counted in the month it
 // was earned. Expenses may be back-dated three days, so a month can be closed
 // from the 4th of the next month.
+//
+// Calculated staff meals (migration 296) are information only: the food is
+// bought through Daily Bazaar, so it is already in the recorded expenses.
+// Closes made before 296 subtracted them (`mealsDeducted`) and stay frozen;
+// what they subtracted comes back once as `mealCorrection` on the first month
+// after them. Until the RPC reports `meal_basis`, open months keep the old
+// formula so the preview matches what the database would save.
 export const MONTH_CLOSE_BACKDATE_DAYS = 3
 
 function amount(value) {
@@ -65,6 +72,7 @@ function normalizeComponents(row = {}) {
     recordedExpenses: amount(row.recorded_expenses),
     legacyPaidBonuses: amount(row.legacy_paid_bonuses),
     employeeMeals: amount(row.employee_meals),
+    mealCorrection: Math.max(0, amount(row.meal_correction)),
   }
 }
 
@@ -72,6 +80,7 @@ export function normalizeMonthClose(row = {}) {
   return {
     ...normalizeComponents(row),
     id: row.id || null,
+    mealsDeducted: row.meals_deducted !== false,
     salaryEarned: amount(row.salary_earned),
     salaryBreakdown: Array.isArray(row.salary_breakdown) ? row.salary_breakdown : [],
     ownerProfit: amount(row.owner_profit),
@@ -100,6 +109,7 @@ function normalizeExpenseCategories(rows) {
 export function normalizeOwnerProfitData(data = {}) {
   return {
     today: String(data?.today || '').slice(0, 10),
+    mealsAreInformation: data?.meal_basis === 'information',
     firstActiveMonth: data?.first_active_month ? String(data.first_active_month).slice(0, 10) : null,
     closes: (data?.closes || []).map(normalizeMonthClose).filter(row => /^\d{4}-\d{2}-01$/.test(row.monthStart)),
     openMonths: (data?.open_months || []).map(normalizeComponents).filter(row => /^\d{4}-\d{2}-01$/.test(row.monthStart)),
@@ -130,27 +140,29 @@ export function buildOwnerProfitSankey(row, monthCategories = null) {
   } else {
     add(OWNER_PROFIT_EXPENSES_NODE, row.recordedExpenses)
   }
-  add('employee_meals', row.employeeMeals)
+  if (row.mealsDeducted) add('employee_meals', row.employeeMeals)
   add(OWNER_PROFIT_SALARY_NODE, row.salaryEarned)
   add(OWNER_PROFIT_LEGACY_BONUS_NODE, row.legacyPaidBonuses)
   const categories = getTopExpenseCategories(byCategory)
   return {
     categories,
     colors: assignCategoryColors(categories),
-    sankey: buildAccountingSankey({ cafeIncome: row.cafeIncome, otherIncome: row.otherIncome, categories }),
+    // The one-time meal correction enters like income, so what is left still
+    // equals the month's owner profit.
+    sankey: buildAccountingSankey({ cafeIncome: row.cafeIncome, otherIncome: row.otherIncome + (row.mealCorrection || 0), categories }),
   }
 }
 
 // One row per month, oldest first. Closed months show their frozen close.
 // Open months are live: the oldest finished one is `ready` once the back-date
 // window has passed, later finished ones `waiting`, this month `current`.
-export function buildOwnerProfitMonths({ closes = [], openMonths = [], salaryProfiles = [], today = '' } = {}) {
+export function buildOwnerProfitMonths({ closes = [], openMonths = [], salaryProfiles = [], today = '', mealsAreInformation = false } = {}) {
   const rows = closes.map(close => ({
     ...close,
     status: 'closed',
     dateTo: getSalaryMonthEndDate(close.monthStart),
     income: close.cafeIncome + close.otherIncome,
-    costs: close.recordedExpenses + close.legacyPaidBonuses + close.employeeMeals + close.salaryEarned,
+    costs: close.recordedExpenses + close.legacyPaidBonuses + (close.mealsDeducted ? close.employeeMeals : 0) + close.salaryEarned,
   }))
   let readyAssigned = false
   for (const month of openMonths) {
@@ -159,7 +171,9 @@ export function buildOwnerProfitMonths({ closes = [], openMonths = [], salaryPro
     const dateTo = isCurrent ? today : monthEnd
     const salary = getMonthSalaryEarned(salaryProfiles, month.monthStart, dateTo)
     const income = month.cafeIncome + month.otherIncome
-    const costs = month.recordedExpenses + month.legacyPaidBonuses + month.employeeMeals + salary.total
+    const mealsDeducted = !mealsAreInformation
+    const mealCorrection = mealsAreInformation ? month.mealCorrection || 0 : 0
+    const costs = month.recordedExpenses + month.legacyPaidBonuses + (mealsDeducted ? month.employeeMeals : 0) + salary.total
     const availableFrom = getMonthCloseAvailableDate(month.monthStart)
     let status = 'current'
     if (!isCurrent) {
@@ -173,10 +187,12 @@ export function buildOwnerProfitMonths({ closes = [], openMonths = [], salaryPro
       availableFrom,
       salaryEarned: salary.total,
       salaryBreakdown: salary.breakdown,
+      mealsDeducted,
+      mealCorrection,
       income,
       costs,
-      ownerProfit: income - costs,
-      settledAmount: income - costs + month.investorSupport,
+      ownerProfit: income - costs + mealCorrection,
+      settledAmount: income - costs + mealCorrection + month.investorSupport,
     })
   }
   return rows.map(row => ({

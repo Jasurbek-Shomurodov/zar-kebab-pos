@@ -48,7 +48,7 @@ const LABELS = {
   expenses:       { uz: 'Xarajatlar', ru: 'Расходы', en: 'Expenses' },
   employeeMeals:  { uz: 'Xodimlar ovqati', ru: 'Питание сотрудников', en: 'Employees meal' },
   netIncome:      { uz: 'Barcha xarajatlardan keyin', ru: 'После всех расходов', en: 'After all expenses' },
-  mealsNote:      { uz: 'Davomat bo‘yicha hisoblangan, xarajatlarga kiritilgan', ru: 'Рассчитано по посещаемости, входит в расходы', en: 'Calculated from attendance, included in expenses' },
+  mealsNote:      { uz: 'Ma’lumot uchun: bozor xarajatlari ichida, qayta ayirilmaydi', ru: 'Справочно: уже в расходах базара, повторно не вычитается', en: 'For information: already in Bazaar spending, not subtracted again' },
   leftNote:       { uz: 'Davr harakati, boshlang‘ich qoldiqsiz', ru: 'Движение за период, без начального остатка', en: 'Movement for the period, excluding opening balances' },
   ordersSuffix:   { uz: 'buyurtma', ru: 'заказов', en: 'orders' },
   date:           { uz: 'Sana', ru: 'Дата', en: 'Date' },

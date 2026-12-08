@@ -31,7 +31,7 @@ export function ExpenseBreakdownDialog({ rows, expenseSummary, expenseCashflow, 
           <SummaryRow roll icon={Banknote} label={labels.cash} value={formatCurrency(expenseCashflow.byMethod.cash.left)} />
           <SummaryRow roll icon={CreditCard} label={labels.card} value={formatCurrency(expenseCashflow.byMethod.card.left)} />
           <SummaryRow roll icon={Monitor} label={labels.terminal} value={formatCurrency(expenseCashflow.byMethod.terminal.left)} />
-          <SummaryRow roll icon={UtensilsCrossed} label={labels.employeeMeals} value={formatCurrency(expenseSummary.byCategory.employee_meals || 0)} />
+          <SummaryRow roll icon={UtensilsCrossed} label={labels.employeeMeals} value={formatCurrency(expenseSummary.employeeMeals || 0)} />
           <SummaryRow roll icon={Wallet} label={labels.totalLeft} value={formatCurrency(cashflowLeft)} bold valueClass={cashflowLeft < 0 ? 'text-[#c4262c]' : 'text-[#1d7a52]'} />
         </div>
       </div>

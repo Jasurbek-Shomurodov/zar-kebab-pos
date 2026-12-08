@@ -192,7 +192,7 @@ export function getAccountingExpenseBreakdown(rows = []) {
   return {
     salaryExpensesTotal: summarizeExpenses(salaryRows).total,
     productBazaarExpensesTotal: summarizeExpenses(productBazaarRows).total,
-    employeeMealExpensesTotal: summarizeExpenses(employeeMealRows).total,
+    employeeMealExpensesTotal: summarizeExpenses(employeeMealRows).employeeMeals,
     otherExpensesTotal: summarizeExpenses(otherRows).total,
   }
 }

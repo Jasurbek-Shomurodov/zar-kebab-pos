@@ -850,18 +850,31 @@ export function summarizeIncomeEntries(entries = []) {
   return summary
 }
 
+// Calculated staff meals are information, not spending: the food is bought
+// through Daily Bazaar, so its money is already in the recorded expenses.
+export function isEmployeeMealRow(expense) {
+  return Boolean(expense?.is_employee_meal_estimate) || expense?.category === 'employee_meals'
+}
+
+// `total`, `count`, `byCategory` and `byMethod` are money spent. Calculated
+// staff meals are reported next to them in `employeeMeals` and never added.
 export function summarizeExpenses(expenses = []) {
   const summary = {
     total: 0,
     count: 0,
     byCategory: {},
     byMethod: {},
+    employeeMeals: 0,
   }
 
   for (const expense of expenses) {
     if (normalizeExpenseEntryType(expense?.entry_type) !== 'expense') continue
     const amount = normalizeExpenseAmount(expense?.amount)
     if (amount <= 0) continue
+    if (isEmployeeMealRow(expense)) {
+      summary.employeeMeals += amount
+      continue
+    }
     summary.total += amount
     summary.count += 1
     const category = expense?.category || 'other'

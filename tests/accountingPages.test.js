@@ -359,7 +359,7 @@ test('All Accounting salary breakdown includes payments bonuses and legacy salar
   })
 })
 
-test('Accounting reports employee meals as calculated operating cost without assigning cash payment', () => {
+test('Accounting shows calculated employee meals for information and never subtracts them', () => {
   const summary = getAccountingPageSummary([
     paidOrder('meal-day', '2026-07-12', 1_000),
   ], [{
@@ -372,10 +372,14 @@ test('Accounting reports employee meals as calculated operating cost without ass
     is_employee_meal_estimate: true,
   }], '2026-07-12', '2026-07-12')
 
-  assert.equal(summary.expenseSummary.total, 150)
+  // The food is bought through Daily Bazaar, so it is already a recorded
+  // expense: the calculated meal total is reported but not counted again.
+  assert.equal(summary.expenseSummary.total, 0)
+  assert.equal(summary.expenseSummary.employeeMeals, 150)
+  assert.equal(summary.expenseSummary.byCategory.employee_meals, undefined)
   assert.equal(summary.employeeMealExpensesTotal, 150)
   assert.equal(summary.otherExpensesTotal, 0)
-  assert.equal(summary.netIncome, 850)
+  assert.equal(summary.netIncome, 1_000)
   assert.equal(summary.cashflow.byMethod.cash.expenses, 0)
   assert.equal(getAccountingHistoryDeleteTarget({
     id: 'employee-meals-2026-07-12',

@@ -180,11 +180,20 @@ test('Owner profit has its own drawer row behind Financial analysis access', () 
 
 test('a month Sankey splits costs by category and leaves owner profit', () => {
   const row = { cafeIncome: 10_000_000, otherIncome: 0, recordedExpenses: 3_000_000, employeeMeals: 500_000, salaryEarned: 4_000_000, legacyPaidBonuses: 0 }
-  const { sankey } = buildOwnerProfitSankey(row, { products_bazaar: 2_000_000, rent: 1_000_000 })
-  assert.deepEqual(sankey.sources.map(node => node.key), ['cafe'])
-  assert.deepEqual(sankey.targets.map(node => [node.key, node.amount]), [
+  // A month closed before migration 296 subtracted calculated meals.
+  const legacy = buildOwnerProfitSankey({ ...row, mealsDeducted: true }, { products_bazaar: 2_000_000, rent: 1_000_000 }).sankey
+  assert.deepEqual(legacy.sources.map(node => node.key), ['cafe'])
+  assert.deepEqual(legacy.targets.map(node => [node.key, node.amount]), [
     ['salary_earned', 4_000_000], ['products_bazaar', 2_000_000], ['rent', 1_000_000], ['employee_meals', 500_000], ['__left__', 2_500_000],
   ])
+  // From 296 on they are information: the food is already in products_bazaar.
+  const { sankey } = buildOwnerProfitSankey({ ...row, mealsDeducted: false }, { products_bazaar: 2_000_000, rent: 1_000_000 })
+  assert.deepEqual(sankey.targets.map(node => [node.key, node.amount]), [
+    ['salary_earned', 4_000_000], ['products_bazaar', 2_000_000], ['rent', 1_000_000], ['__left__', 3_000_000],
+  ])
+  // The one-time correction enters like income, so what is left is the profit.
+  const corrected = buildOwnerProfitSankey({ ...row, mealsDeducted: false, mealCorrection: 700_000 }, { products_bazaar: 2_000_000, rent: 1_000_000 }).sankey
+  assert.equal(corrected.targets.at(-1).amount, 3_700_000)
 })
 
 test('a loss month adds an owner-covered source; mismatched categories fall back to one Expenses node', () => {

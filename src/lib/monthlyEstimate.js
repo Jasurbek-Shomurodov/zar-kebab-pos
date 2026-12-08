@@ -113,10 +113,12 @@ export function getMonthlyEstimateOutlook({
   }
 }
 
-export const MONTH_COMPARISON_KEYS = ['cafeIncome', 'otherIncome', 'payroll', 'products', 'meals', 'rent', 'utilities', 'other', 'expectedOut', 'left']
+export const MONTH_COMPARISON_KEYS = ['cafeIncome', 'otherIncome', 'payroll', 'products', 'rent', 'utilities', 'other', 'expectedOut', 'left']
 
 // A finished month's actuals on the same basis as the estimate: salary is the
 // month's operating cost (not cash paid, which can include advances or arrears).
+// Calculated staff meals are returned for information only: the food is in
+// `products` already, so they are not part of `expectedOut`.
 export function summarizeEstimateMonthActuals({
   salesRevenue = 0,
   incomeTotal = 0,
@@ -132,7 +134,7 @@ export function summarizeEstimateMonthActuals({
   const other = Math.max(0, money(manualExpenseTotal) - products - rent - utilities)
   const payroll = money(salaryOperatingCost) + money(salaryBonusTotal)
   const meals = money(employeeMealTotal)
-  const expectedOut = payroll + products + meals + rent + utilities + other
+  const expectedOut = payroll + products + rent + utilities + other
   const cafeIncome = money(salesRevenue)
   const otherIncome = money(incomeTotal)
   return { cafeIncome, otherIncome, payroll, products, meals, rent, utilities, other, expectedOut, left: cafeIncome + otherIncome - expectedOut }
