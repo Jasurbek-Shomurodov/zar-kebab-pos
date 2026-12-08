@@ -37,7 +37,7 @@ systemDark?.addEventListener?.('change', () => {
 
 // Browser bar colour per theme (<meta name="theme-color">); dark is the shell
 // colour of the dark palette, which index.html also paints before React starts.
-const BAR_COLOR = { light: '#ff5a00', dark: '#101412' }
+const BAR_COLOR = { light: '#ff5a00', dark: '#131110' }
 
 function apply() {
   if (typeof document === 'undefined') return

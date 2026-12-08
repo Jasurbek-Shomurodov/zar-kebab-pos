@@ -1545,7 +1545,7 @@ export default function WaiterOrder() {
         onClick={openCart}
         className={`relative min-w-0 max-w-[min(260px,38vw)] flex-shrink rounded-full font-semibold transition-all active:scale-[0.98] ${
           cartCount > 0 || hasSubmittedItems ? 'lux-primary' : 'lux-chip lux-chip-static'
-        } ${cartPulse ? 'scale-[1.04] ring-4 ring-[#E2AB64]/40' : ''} ${className}`}
+        } ${cartPulse ? 'scale-[1.04] ring-4 ring-[#FF7A30]/40' : ''} ${className}`}
         title={cartButtonLabel}
         aria-label={`${lang === 'uz' ? 'Savat' : lang === 'ru' ? 'Корзина' : 'Cart'}: ${cartButtonLabel}`}
         type="button"
@@ -1557,7 +1557,7 @@ export default function WaiterOrder() {
           </span>
         </span>
         {(cartCount > 0 || hasSubmittedItems) && (
-          <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1F1A15] px-1 text-xs font-semibold tabular-nums text-[#FFF8EE] ring-2 ring-[#E2AB64] sm:hidden">
+          <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1F1A15] px-1 text-xs font-semibold tabular-nums text-[#FFF8EE] ring-2 ring-[#FF7A30] sm:hidden">
             {cartCount || submittedItemCount}
           </span>
         )}

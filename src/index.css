@@ -31,7 +31,7 @@ body {
 }
 
 /* ── Public "lux" kit (zarkebab.uz) ────────────────────────────────────────
-   Warm glass surfaces with soft blur, small shadows and copper gradients.
+   Warm glass surfaces with soft blur, small shadows and the brand orange for actions.
    Colours live in variables so light and dark are both designed here rather
    than produced by the automatic dark-theme remap. */
 .zk-lux {
@@ -41,8 +41,9 @@ body {
   --lux-title: #1F1A15;
   --lux-body: #4A423A;
   --lux-muted: #6F6358;
-  /* 5.2:1 on the cream page, so small gold labels and prices stay readable in daylight. */
-  --lux-gold: #8A5A22;
+  /* The accent ink (the variable keeps its old name): brand orange dark enough for small
+     labels and prices, 4.9:1 on the cream page. Same ink as the staff --ws-primary-ink. */
+  --lux-gold: #B84300;
   --lux-line: rgb(120 90 60 / 14%);
   --lux-glass: linear-gradient(180deg, rgb(255 253 249 / 82%) 0%, rgb(250 244 235 / 92%) 100%);
   --lux-glass-border: rgb(120 90 60 / 13%);
@@ -51,8 +52,8 @@ body {
   --lux-chip-text: #4A423A;
   --lux-cta-bg: linear-gradient(180deg, #FFFDF9 0%, #F2E5D2 100%);
   --lux-cta-text: #3A2A1C;
-  --lux-cta-border: rgb(201 138 62 / 70%);
-  --lux-cta-glow: 0 0 22px rgb(217 140 60 / 26%);
+  --lux-cta-border: rgb(204 72 0 / 55%);
+  --lux-cta-glow: 0 0 22px rgb(255 90 0 / 18%);
   background: var(--lux-page);
   color: var(--lux-text);
 }
@@ -63,7 +64,7 @@ html[data-theme="dark"] .zk-lux {
   --lux-title: #FFF8EE;
   --lux-body: #E4D8C8;
   --lux-muted: #B9A994;
-  --lux-gold: #D9A866;
+  --lux-gold: #FF8F52;
   --lux-line: rgb(255 236 210 / 12%);
   --lux-glass: linear-gradient(180deg, rgb(58 44 33 / 62%) 0%, rgb(30 23 18 / 82%) 100%);
   --lux-glass-border: rgb(255 236 210 / 12%);
@@ -72,8 +73,8 @@ html[data-theme="dark"] .zk-lux {
   --lux-chip-text: #E9DCCB;
   --lux-cta-bg: linear-gradient(180deg, rgb(74 55 40) 0%, rgb(36 27 20) 100%);
   --lux-cta-text: #FFF8EE;
-  --lux-cta-border: rgb(226 171 100 / 70%);
-  --lux-cta-glow: 0 0 24px rgb(217 140 60 / 32%);
+  --lux-cta-border: rgb(255 122 48 / 60%);
+  --lux-cta-glow: 0 0 24px rgb(255 90 0 / 24%);
 }
 .zk-lux .lux-title { color: var(--lux-title); }
 .zk-lux .lux-body { color: var(--lux-body); }
@@ -101,31 +102,26 @@ html[data-theme="dark"] .zk-lux {
   transition: background-color .2s, box-shadow .2s, color .2s;
 }
 .lux-chip[aria-pressed="true"]:not(.lux-chip-static) {
-  background: linear-gradient(180deg, #B97A37 0%, #7C4F22 100%) !important;
-  border-color: #E2AB64 !important;
-  color: #FFF8EE !important;
-  box-shadow: 0 6px 16px rgb(201 138 62 / 30%);
+  background: #CC4800 !important;
+  border-color: rgb(255 122 48 / 70%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 16px rgb(204 72 0 / 26%);
 }
-/* Copper pill for the main action. Light mode uses a lighter copper so it doesn't sit
-   on the cream page as a near-black bar; dark mode runs from dark brown to copper. */
+/* Orange pill for the main action: the same solid as the staff primary button
+   (--ws-primary-solid), 4.7:1 under its white label in both themes. */
 .lux-primary {
-  background: linear-gradient(90deg, #A86D33 0%, #C08447 55%, #D9A466 100%);
-  border: 1px solid rgb(201 138 62 / 45%);
-  color: #FFFDF9;
-  text-shadow: 0 1px 1px rgb(90 55 20 / 25%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%), 0 6px 16px rgb(176 122 58 / 22%);
+  background: #CC4800;
+  border: 1px solid rgb(255 122 48 / 55%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 6px 16px rgb(204 72 0 / 24%);
   transition: filter .2s, transform .2s;
 }
 html[data-theme="dark"] .lux-primary {
-  background: linear-gradient(90deg, #2A1E15 0%, #6B4423 55%, #C98A47 100%);
-  border-color: rgb(226 171 100 / 55%);
-  color: #FFF8EE;
-  text-shadow: none;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 8px 22px rgb(150 95 40 / 30%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 8px 22px rgb(204 72 0 / 30%);
 }
 .lux-primary:hover { filter: brightness(1.08); }
 .lux-primary:active { transform: scale(.99); }
-/* Outlined glass pill with a soft gold glow. */
+/* Outlined glass pill with a soft orange glow. */
 .lux-cta {
   background: var(--lux-cta-bg);
   border: 1px solid var(--lux-cta-border);
@@ -464,7 +460,7 @@ h3 { font-size: 1.0625rem; } /* 17px */
 @media (prefers-reduced-motion: reduce) {
   .zk-shimmer::after { animation: none; }
 }
-html[data-theme="dark"] .zk-shimmer { background: #222a25; }
+html[data-theme="dark"] .zk-shimmer { background: #26221f; }
 /* Public pages: warm placeholders that match the lux glass cards. */
 .zk-lux .zk-shimmer { background: #ECE3D7; }
 html[data-theme="dark"] .zk-lux .zk-shimmer { background: #2A211A; }
@@ -492,7 +488,7 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 select:not([multiple]):not([size]):not(.appearance-none):disabled { cursor: not-allowed; }
 @media screen {
   html[data-theme="dark"] select:not([multiple]):not([size]):not(.appearance-none) {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1afa5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aba197' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 }
 @media print {

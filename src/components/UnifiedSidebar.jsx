@@ -272,7 +272,7 @@ export default function UnifiedSidebar({ onClose, onCollapse, navigationDisabled
           aria-disabled={navigationDisabled || undefined}
           data-active={active}
           aria-current={active ? 'page' : undefined}
-          className={`${NAV_ROW} ${active ? 'bg-[#ebe8e5] font-semibold' : ''}`}
+          className={`${NAV_ROW} ${active ? 'bg-[#fff1e8] font-semibold' : ''}`}
         >
           <Icon size={17} strokeWidth={2} className={`flex-shrink-0 ${active ? 'text-[#bf4300] opacity-100' : 'opacity-70'}`} />
           <span className="truncate">{item.labels[lang] || item.labels.en}</span>
@@ -358,7 +358,7 @@ export default function UnifiedSidebar({ onClose, onCollapse, navigationDisabled
             disabled={navigationDisabled || !settings}
             data-active={current === 'settings'}
             aria-current={current === 'settings' ? 'page' : undefined}
-            className={`flex min-w-0 flex-1 items-center gap-[10px] rounded-lg p-1.5 text-left transition-colors enabled:hover:bg-[#ebe8e5] disabled:cursor-default ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${current === 'settings' ? 'bg-[#ebe8e5]' : ''}`}
+            className={`flex min-w-0 flex-1 items-center gap-[10px] rounded-lg p-1.5 text-left transition-colors enabled:hover:bg-[#ebe8e5] disabled:cursor-default ${FOCUS_RING} focus-visible:outline-offset-[-2px] ${current === 'settings' ? 'bg-[#fff1e8]' : ''}`}
           >
             <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-[#ebe8e5] text-sm font-semibold text-[#22201d]">{initial}</span>
             <span className="min-w-0 flex-1 leading-[1.35]">

@@ -748,7 +748,7 @@ export function AppShellShimmer() {
 export function SignInShimmer() {
   const bar = '!bg-white/10'
   return (
-    <div role="status" aria-busy="true" className="flex min-h-screen flex-col items-center justify-center bg-[#07130F] px-5 py-14">
+    <div role="status" aria-busy="true" className="flex min-h-screen flex-col items-center justify-center bg-[#131110] px-5 py-14">
       <div className="flex w-full max-w-[380px] flex-col items-center gap-4" aria-hidden="true">
         <Shimmer className={`h-16 w-16 rounded-2xl ${bar}`} />
         <Shimmer className={`h-6 w-48 ${bar}`} />

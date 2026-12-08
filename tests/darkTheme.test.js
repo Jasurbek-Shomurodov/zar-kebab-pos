@@ -15,8 +15,8 @@ test('Vite regenerates the gitignored dark theme stylesheet so new colour classe
 test('dark palette is screen-only and remaps neutral surfaces but not brand orange', () => {
   const css = buildDarkThemeCss()
   assert.match(css, /^@media screen \{/m)
-  assert.match(css, /html\[data-theme="dark"\] \.bg-white \{ background-color: #181e1b; \}/)
-  assert.match(css, /html\[data-theme="dark"\] \.text-\\\[\\#1F2937\\\] \{ color: #edf3ef; \}/)
+  assert.match(css, /html\[data-theme="dark"\] \.bg-white \{ background-color: #1c1917; \}/)
+  assert.match(css, /html\[data-theme="dark"\] \.text-\\\[\\#1F2937\\\] \{ color: #f3eee9; \}/)
   assert.doesNotMatch(css, /\.bg-\\\[\\#ff5a00\\\] \{/)
   assert.match(css, /\.text-\\\[\\#1d7a52\\\] \{ color: #4cc38a; \}/)
   assert.match(source('src/main.jsx'), /import '\.\/styles\/dark-theme\.css'/)
@@ -25,7 +25,7 @@ test('dark palette is screen-only and remaps neutral surfaces but not brand oran
 test('dark palette keeps forced overrides and status tints visible', () => {
   const css = buildDarkThemeCss()
   // Tech card unit price is a forced light surface; it must not stay white on dark.
-  assert.match(css, /\.\\!bg-\\\[\\#f6f5f3\\\] \{ background-color: #101412 !important; \}/)
+  assert.match(css, /\.\\!bg-\\\[\\#f6f5f3\\\] \{ background-color: #131110 !important; \}/)
   // Invalid ingredient picker keeps a red tint and a readable red border.
   assert.match(css, /\.bg-\\\[\\#fdf3f3\\\] \{ background-color: #3a1c1a; \}/)
   assert.match(css, /\.border-\\\[\\#c4262c\\\] \{ border-color: #e0645c; \}/)
@@ -41,11 +41,11 @@ test('pale status tints keep their hue and status inks stay readable on dark', (
   }
   // Status surfaces must not collapse into the neutral muted card.
   for (const cls of ['bg-green-50', 'bg-amber-50', 'bg-blue-50', 'bg-violet-100']) {
-    assert.notEqual(rule(cls, 'background-color'), '#151b17', cls)
+    assert.notEqual(rule(cls, 'background-color'), '#181513', cls)
   }
   // Greys written as hex and warm cream paper still remap to neutral greys.
-  assert.equal(rule('border-[#D1D5DB]', 'border-color'), '#3d4a41')
-  assert.equal(rule('bg-[#FAF6EE]', 'background-color'), '#151b17')
+  assert.equal(rule('border-[#D1D5DB]', 'border-color'), '#463d36')
+  assert.equal(rule('bg-[#FAF6EE]', 'background-color'), '#181513')
   // Tailwind status inks switch to their light 300 shade; brand orange stays.
   assert.equal(rule('text-blue-700', 'color'), '#93c5fd')
   assert.equal(rule('text-red-700', 'color'), '#fca5a5')

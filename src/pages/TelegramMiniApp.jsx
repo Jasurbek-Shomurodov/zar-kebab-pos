@@ -165,7 +165,7 @@ function BottomNav({ active, onSelect, lang }) {
             aria-current={active === id ? 'page' : undefined}
             onClick={() => onSelect(id)}
             className={`relative flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-[12px] font-black ${
-              active === id ? 'bg-[#163B2D] text-white' : 'text-[#5B665A]'
+              active === id ? 'bg-[#cc4800] text-white' : 'text-[#5B665A]'
             }`}
           >
             <Icon size={20} aria-hidden="true" />
@@ -264,7 +264,7 @@ function MenuView({ categories, items, lang, loading }) {
     <>
       <div className="sticky top-0 z-20 border-b border-[#E8DED2] bg-[#FBF6EE]/95 px-4 pb-3 pt-3 backdrop-blur">
         <div className="mx-auto max-w-md">
-          <h1 className="text-2xl font-black text-[#163B2D]">Zar Kebab</h1>
+          <h1 className="text-2xl font-black text-[#22201d]">Zar Kebab</h1>
           <div className="relative mt-3">
             <Search size={18} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5B665A]" />
             <input
@@ -284,7 +284,7 @@ function MenuView({ categories, items, lang, loading }) {
                 aria-pressed={activeCategory === category.id}
                 onClick={() => setActiveCategory(category.id)}
                 className={`h-11 shrink-0 rounded-[8px] px-4 text-sm font-black ${
-                  activeCategory === category.id ? 'bg-[#163B2D] text-white' : 'border border-[#E8DED2] bg-white text-[#4C5B52]'
+                  activeCategory === category.id ? 'bg-[#cc4800] text-white' : 'border border-[#E8DED2] bg-white text-[#4C5B52]'
                 }`}
               >
                 {category.id === 'all' ? l.all : getCategoryName(category, lang)}
@@ -307,13 +307,13 @@ function MenuView({ categories, items, lang, loading }) {
         ) : visibleItems.length === 0 ? (
           <div className="rounded-[8px] border border-[#E8DED2] bg-white px-4 py-8 text-center" role="status">
             <Search size={28} aria-hidden="true" className="mx-auto text-[#5B665A]" />
-            <p className="mt-3 font-black text-[#163B2D]">{l.nothingFound}</p>
+            <p className="mt-3 font-black text-[#22201d]">{l.nothingFound}</p>
             <p className="mt-1 text-sm font-semibold text-[#5B665A]">{l.nothingFoundHint}</p>
             {(query || activeCategory !== 'all') && (
               <button
                 type="button"
                 onClick={() => { setSearch(''); setActiveCategory('all') }}
-                className="mt-4 h-11 rounded-[8px] border border-[#E8DED2] bg-white px-4 text-sm font-black text-[#163B2D]"
+                className="mt-4 h-11 rounded-[8px] border border-[#E8DED2] bg-white px-4 text-sm font-black text-[#22201d]"
               >
                 {l.showAll}
               </button>
@@ -335,7 +335,7 @@ function LoyaltyView({ loyalty, onLoyaltyChange, onCheckLoyalty, lang }) {
   const l = tr(lang)
   return (
     <main className="mx-auto max-w-md px-4 py-4 pb-28">
-      <h1 className="text-2xl font-black text-[#163B2D]">{l.loyaltyCard}</h1>
+      <h1 className="text-2xl font-black text-[#22201d]">{l.loyaltyCard}</h1>
       <section className="mt-4 rounded-[8px] border border-[#E8DED2] bg-white p-4">
         <input
           aria-label={l.cardNumberLabel}
@@ -345,7 +345,7 @@ function LoyaltyView({ loyalty, onLoyaltyChange, onCheckLoyalty, lang }) {
           placeholder={l.cardNumberPlaceholder}
           className="h-12 w-full rounded-[8px] border border-[#E8DED2] px-3 font-semibold outline-none focus:border-[#FF5A00]"
         />
-        <button type="button" onClick={onCheckLoyalty} className="mt-3 h-12 w-full rounded-[8px] bg-[#163B2D] font-black text-white">
+        <button type="button" onClick={onCheckLoyalty} className="mt-3 h-12 w-full rounded-[8px] bg-[#cc4800] font-black text-white">
           {l.checkBalance}
         </button>
         {loyalty.messageCode && (
@@ -362,7 +362,7 @@ function ContactView({ lang }) {
   const l = tr(lang)
   return (
     <main className="mx-auto max-w-md px-4 py-4 pb-28">
-      <h1 className="text-2xl font-black text-[#163B2D]">{l.contactTitle}</h1>
+      <h1 className="text-2xl font-black text-[#22201d]">{l.contactTitle}</h1>
       <section className="mt-4 space-y-3 rounded-[8px] border border-[#E8DED2] bg-white p-4">
         <p className="flex items-center gap-2 font-bold text-[#4C5B52]"><MapPin size={18} aria-hidden="true" /> {l.restaurant}</p>
         <p className="font-semibold text-[#5B665A]">{l.contactSub}</p>
@@ -462,8 +462,8 @@ export default function TelegramMiniApp() {
       <div className="flex min-h-screen items-center justify-center bg-[#FBF6EE] p-4">
         <div className="w-full max-w-sm rounded-[8px] border border-[#E8DED2] bg-white p-5 text-center">
           <AlertCircle className="mx-auto text-[#FF5A00]" size={34} aria-hidden="true" />
-          <p className="mt-3 font-black text-[#163B2D]" role="alert">{errorText}</p>
-          <button type="button" onClick={retryBoot} className="mt-4 h-12 w-full rounded-[8px] bg-[#163B2D] font-black text-white">
+          <p className="mt-3 font-black text-[#22201d]" role="alert">{errorText}</p>
+          <button type="button" onClick={retryBoot} className="mt-4 h-12 w-full rounded-[8px] bg-[#cc4800] font-black text-white">
             {l.retry}
           </button>
         </div>

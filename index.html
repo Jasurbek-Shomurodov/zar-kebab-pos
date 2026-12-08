@@ -35,12 +35,12 @@
         var savedTheme = localStorage.getItem('zar-theme')
         if (location.pathname !== '/telegram' && (savedTheme === 'dark' || (savedTheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))) {
           document.documentElement.classList.add('boot-dark')
-          document.querySelector('meta[name="theme-color"]').content = '#101412'
+          document.querySelector('meta[name="theme-color"]').content = '#131110'
           document.querySelector('meta[name="color-scheme"]').content = 'dark'
         }
       } catch (e) { /* stays light until the app decides */ }
     </script>
-    <style>.boot-dark { color-scheme: dark } .boot-dark, .boot-dark body { background-color: #101412 }</style>
+    <style>.boot-dark { color-scheme: dark } .boot-dark, .boot-dark body { background-color: #131110 }</style>
 
     <meta property="og:type" content="restaurant" />
     <meta property="og:site_name" content="Zar Kebab" />

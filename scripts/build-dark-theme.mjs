@@ -15,22 +15,22 @@ import twColors from 'tailwindcss/colors.js'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const DARK_THEME_CSS = path.join(ROOT, 'src/styles/dark-theme.css')
 
-// The personal-finance (Hoggish) dark palette: green-tinted near-black
-// surfaces and hairlines. Zar Kebab orange stays the accent, as in light mode.
+// The Ember dark palette: warm charcoal surfaces and hairlines, the same family
+// as the public site's dark theme. Zar Kebab orange stays the accent, as in light mode.
 const DARK = {
-  shell: '#101412',
-  card: '#181e1b',
-  muted: '#151b17',
-  hover: '#222a25',
-  strong: '#2b352f',
-  heavy: '#48554c',
-  text: '#edf3ef',
-  textMuted: '#a1afa5',
-  textSubtle: '#839087',
+  shell: '#131110',
+  card: '#1c1917',
+  muted: '#181513',
+  hover: '#26221f',
+  strong: '#302a26',
+  heavy: '#4e4640',
+  text: '#f3eee9',
+  textMuted: '#aba197',
+  textSubtle: '#91877d',
   // Faint text still has to be read: 4.8:1 on the card, not the 2.9:1 it used to be.
-  textFaint: '#7f8c83',
-  border: '#303b33',
-  borderStrong: '#3d4a41',
+  textFaint: '#8d8379',
+  border: '#342d28',
+  borderStrong: '#463d36',
 }
 
 // The workspace's light semantic inks (--ws-positive/negative/caution) take
@@ -38,7 +38,7 @@ const DARK = {
 const SEMANTIC_TEXT = {
   '#1d7a52': '#4cc38a',
   '#c4262c': '#f0a096',
-  '#9a5a00': '#dfb883',
+  '#9a5a00': '#e3bc7a',
 }
 
 // Pale status surfaces sit close enough to grey that the neutral test would
@@ -46,7 +46,7 @@ const SEMANTIC_TEXT = {
 const SEMANTIC_BG = {
   '#fdf3f3': '#3a1c1a',
   '#fef2f2': '#2e1917',
-  '#fff1e8': '#33241a',
+  '#fff1e8': '#3a2315',
 }
 
 // Status hairlines are dark enough to vanish on a dark surface; lift them.
@@ -263,14 +263,14 @@ export function buildDarkThemeCss() {
     --ws-border: ${DARK.border};
     --ws-input: ${DARK.borderStrong};
     --ws-hover: ${DARK.hover};
-    --ws-accent: #33241a;
+    --ws-accent: #3a2315;
     --ws-positive: #4cc38a;
     --ws-negative: #f0a096;
     --ws-negative-solid: #b3261e;
     --ws-negative-solid-hover: #99201a;
-    --ws-primary-ink: #ff7a30;
+    --ws-primary-ink: #ff8f52;
     --ws-info: #8ab4f8;
-    --ws-caution: #dfb883;
+    --ws-caution: #e3bc7a;
     --ws-shadow-card: 0 1px 2px rgb(0 0 0 / 30%);
   }
   html[data-theme="dark"] { background-color: ${DARK.shell}; }

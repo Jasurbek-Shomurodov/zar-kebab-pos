@@ -30,28 +30,31 @@ Three kits share the app and must not be mixed on one screen:
 ## Colour
 
 Colour carries meaning, never decoration. One accent, four status tones, and
-neutrals for everything else.
+neutrals for everything else. The palette is **Ember**: brand orange on warm
+neutrals, with a warm charcoal dark theme. Staff screens and the public site
+share the same orange: `#ff5a00` for marks, `#cc4800` under a white label,
+`#bf4300` / `#b84300` for small text. No gold, copper or green-tinted surfaces.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--ws-background` | `#f6f5f3` | `#101412` | page, sidebar, top bar |
-| `--ws-card` | `#ffffff` | `#181e1b` | panels, fields, dialogs |
-| `--ws-muted` | `#efece9` | `#151b17` | quiet fills, pills, segmented track |
-| `--ws-hover` | `#ebe8e5` | `#222a25` | hovered or pressed row |
-| `--ws-border` | `#e4e1de` | `#303b33` | card and hairline border |
-| `--ws-input` | `#dcd9d6` | `#3d4a41` | field border |
-| `--ws-foreground` | `#22201d` | `#edf3ef` | body text |
-| `--ws-muted-foreground` | `#68655f` | `#a1afa5` | secondary text: the only muted ink |
+| `--ws-background` | `#f6f5f3` | `#131110` | page, sidebar, top bar |
+| `--ws-card` | `#ffffff` | `#1c1917` | panels, fields, dialogs |
+| `--ws-muted` | `#efece9` | `#181513` | quiet fills, pills, segmented track |
+| `--ws-hover` | `#ebe8e5` | `#26221f` | hovered or pressed row |
+| `--ws-border` | `#e4e1de` | `#342d28` | card and hairline border |
+| `--ws-input` | `#dcd9d6` | `#463d36` | field border |
+| `--ws-foreground` | `#22201d` | `#f3eee9` | body text |
+| `--ws-muted-foreground` | `#68655f` | `#aba197` | secondary text: the only muted ink |
 | `--ws-primary` | `#ff5a00` | `#ff5a00` | brand accent: icons, large figures, focus ring, active marker |
-| `--ws-primary-ink` | `#bf4300` | `#ff7a30` | orange *text* under 24px (links, active tab, accent badge) |
+| `--ws-primary-ink` | `#bf4300` | `#ff8f52` | orange *text* under 24px (links, active tab, accent badge) |
 | `--ws-primary-solid` | `#cc4800` | `#cc4800` | fill under a white label (primary button, count badge) |
 | `--ws-primary-solid-hover` | `#b23f00` | `#b23f00` | its hover and pressed state |
-| `--ws-accent` | `#fff1e8` | `#33241a` | pale selected surface |
+| `--ws-accent` | `#fff1e8` | `#3a2315` | pale selected surface, active sidebar row |
 | `--ws-positive` | `#1d7a52` | `#4cc38a` | money in, paid, available, success |
 | `--ws-negative` | `#c4262c` | `#f0a096` | money out, overdue, fine, cancelled, error (ink) |
 | `--ws-negative-solid` | `#c4262c` | `#b3261e` | fill under a white label (confirm delete) |
 | `--ws-negative-solid-hover` | `#a81f24` | `#99201a` | its hover and pressed state |
-| `--ws-caution` | `#9a5a00` | `#dfb883` | pending, waiting, needs attention |
+| `--ws-caution` | `#9a5a00` | `#e3bc7a` | pending, waiting, needs attention |
 | `--ws-info` | `#2a6fdb` | `#8ab4f8` | neutral information |
 
 Rules:
@@ -83,8 +86,11 @@ Rules:
   there and guarded by `tests/darkTheme.test.js`. The viewport uses
   `viewport-fit=cover` so the fixed staff shell reaches under iOS 26 Safari's
   floating toolbar; screen-pinned layers pad with `env(safe-area-inset-*)`.
-- **Lux kit.** `--lux-gold` is `#8A5A22` in light and `#D9A866` in dark, so
-  small gold labels pass; `--lux-muted` (`#6F6358` / `#B9A994`) for helper text.
+- **Lux kit.** `--lux-gold` (the name is historical) is the orange accent ink:
+  `#B84300` in light and `#FF8F52` in dark, so small labels and prices pass.
+  `.lux-primary` and the active category chip are solid `#CC4800` under a white
+  label in both themes. `--lux-muted` (`#6F6358` / `#B9A994`) for helper text.
+  Pale cream-gold `#E7C98F` remains only for small labels laid over photos.
 
 ## Type
 

@@ -46,7 +46,7 @@ const HERO_IMAGE =
 function LoginLanguageSwitcher({ className = '' }) {
   const { state, dispatch } = useApp()
   return (
-    <div role="group" aria-label={t(state.lang, 'language')} className={`flex rounded-full border border-[#D4AF37]/55 bg-[#07130F]/65 p-1 shadow-lg backdrop-blur ${className}`}>
+    <div role="group" aria-label={t(state.lang, 'language')} className={`flex rounded-full border border-[#FF7A30]/55 bg-[#131110]/65 p-1 shadow-lg backdrop-blur ${className}`}>
       {['en', 'ru', 'uz'].map(l => (
         <button
           key={l}
@@ -55,8 +55,8 @@ function LoginLanguageSwitcher({ className = '' }) {
           onClick={() => dispatch({ type: 'SET_LANG', payload: l })}
           className={`min-h-11 min-w-11 rounded-full px-3 text-xs font-semibold uppercase transition-colors ${
             state.lang === l
-              ? 'bg-[#D4AF37] text-[#181818]'
-              : 'text-[#F5EBD4]/78 hover:bg-[#D4AF37]/10 hover:text-[#D4AF37]'
+              ? 'bg-[#cc4800] text-white'
+              : 'text-[#F5EBD4]/78 hover:bg-[#FF7A30]/10 hover:text-[#FF7A30]'
           }`}
         >
           {l}
@@ -83,12 +83,12 @@ function BrandMark({ compact = false, lang = 'en', showTagline = false }) {
       <img
         src={getBrandLogo(lang)}
         alt="Zar Kebab"
-        className="h-auto w-full object-contain drop-shadow-[0_14px_26px_rgba(212,175,55,0.24)]"
+        className="h-auto w-full object-contain drop-shadow-[0_14px_26px_rgba(255,106,26,0.24)]"
         loading="eager"
         decoding="async"
       />
       {showTagline && (
-        <p className="mt-1 text-xs font-black uppercase tracking-[0.28em] text-[#D4AF37]">
+        <p className="mt-1 text-xs font-black uppercase tracking-[0.28em] text-[#FF7A30]">
           {t(lang, 'premiumLoginTagline')}
         </p>
       )}
@@ -129,13 +129,13 @@ function LoginCard({
   staffOnly = false,
 }) {
   return (
-    <div className={`rounded-[34px] border border-[#D4AF37]/70 bg-[#07130F]/86 p-5 shadow-[0_32px_90px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-7 lg:p-7 ${className}`}>
+    <div className={`rounded-[34px] border border-[#FF7A30]/70 bg-[#131110]/86 p-5 shadow-[0_32px_90px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-7 lg:p-7 ${className}`}>
       <div className={`${showLogo ? 'mb-4 hidden justify-center lg:flex' : 'hidden'}`}>
         <BrandMark compact lang={lang} />
       </div>
 
       <div className="mb-5 text-center">
-        <div className="mx-auto mb-3 h-px w-32 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+        <div className="mx-auto mb-3 h-px w-32 bg-gradient-to-r from-transparent via-[#FF7A30] to-transparent" />
         <h1
           className="text-3xl font-bold leading-tight text-[#F5EBD4] sm:text-[40px]"
           style={{ fontFamily: "'Onest', sans-serif" }}
@@ -171,7 +171,7 @@ function LoginCard({
           type="button"
           onClick={handleGoogle}
           disabled={googleLoading || loading}
-          className="mb-4 flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/55 bg-white/95 text-sm font-black text-[#181818] shadow-sm transition-all hover:bg-[#F5EBD4] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mb-4 flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-[#FF7A30]/55 bg-white/95 text-sm font-black text-[#181818] shadow-sm transition-all hover:bg-[#F5EBD4] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {googleLoading ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <GoogleIcon />}
           {t(lang, 'continueWithGoogle')}
@@ -180,9 +180,9 @@ function LoginCard({
 
       {!isForgot && !googleOnly && (
         <div className="mb-4 flex items-center gap-5">
-          <div className="h-px flex-1 bg-[#D4AF37]/15" />
+          <div className="h-px flex-1 bg-[#FF7A30]/15" />
           <span className="text-xs font-medium lowercase text-[#F5EBD4]/70">{t(lang, 'premiumLoginOr')}</span>
-          <div className="h-px flex-1 bg-[#D4AF37]/15" />
+          <div className="h-px flex-1 bg-[#FF7A30]/15" />
         </div>
       )}
 
@@ -201,7 +201,7 @@ function LoginCard({
                 onChange={e => { setName(e.target.value); clearMessages() }}
                 placeholder={t(lang, 'authNamePlaceholder')}
                 required
-                className="h-12 w-full rounded-2xl border border-[#D4AF37]/60 bg-[#07130F]/80 px-5 pr-12 text-base text-[#F5EBD4] outline-none transition-all placeholder:text-[#F5EBD4]/60 focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20"
+                className="h-12 w-full rounded-2xl border border-[#FF7A30]/60 bg-[#131110]/80 px-5 pr-12 text-base text-[#F5EBD4] outline-none transition-all placeholder:text-[#F5EBD4]/60 focus:border-[#FF7A30] focus:ring-2 focus:ring-[#FF7A30]/20"
               />
               <User size={21} aria-hidden="true" className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[#F5EBD4]/55" />
             </div>
@@ -222,7 +222,7 @@ function LoginCard({
               onChange={e => { setEmail(e.target.value); clearMessages() }}
               placeholder={t(lang, 'premiumLoginIdentifierPlaceholder')}
               required
-              className="h-12 w-full rounded-2xl border border-[#D4AF37]/60 bg-[#07130F]/80 px-5 pr-12 text-base text-[#F5EBD4] outline-none transition-all placeholder:text-[#F5EBD4]/60 focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20"
+              className="h-12 w-full rounded-2xl border border-[#FF7A30]/60 bg-[#131110]/80 px-5 pr-12 text-base text-[#F5EBD4] outline-none transition-all placeholder:text-[#F5EBD4]/60 focus:border-[#FF7A30] focus:ring-2 focus:ring-[#FF7A30]/20"
             />
             <Mail size={22} aria-hidden="true" className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[#F5EBD4]/55" />
           </div>
@@ -243,14 +243,14 @@ function LoginCard({
                 placeholder={t(lang, 'premiumLoginPasswordPlaceholder')}
                 required
                 minLength={6}
-                className="h-12 w-full rounded-2xl border border-[#D4AF37]/60 bg-[#07130F]/80 px-5 pr-24 text-base text-[#F5EBD4] outline-none transition-all placeholder:text-[#F5EBD4]/60 focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20"
+                className="h-12 w-full rounded-2xl border border-[#FF7A30]/60 bg-[#131110]/80 px-5 pr-24 text-base text-[#F5EBD4] outline-none transition-all placeholder:text-[#F5EBD4]/60 focus:border-[#FF7A30] focus:ring-2 focus:ring-[#FF7A30]/20"
               />
               <Lock size={21} aria-hidden="true" className="pointer-events-none absolute right-14 top-1/2 -translate-y-1/2 text-[#F5EBD4]/55" />
               <button
                 type="button"
                 onClick={() => setShowPass(s => !s)}
                 aria-pressed={showPass}
-                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#F5EBD4]/70 transition-colors hover:text-[#D4AF37] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#F5EBD4]/70 transition-colors hover:text-[#FF7A30] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF7A30]"
                 aria-label={showPass ? t(lang, 'hidePassword') : t(lang, 'showPassword')}
               >
                 {showPass ? <EyeOff size={21} aria-hidden="true" /> : <Eye size={21} aria-hidden="true" />}
@@ -274,14 +274,14 @@ function LoginCard({
                 placeholder={t(lang, 'authConfirmPasswordPlaceholder')}
                 required
                 minLength={6}
-                className="h-12 w-full rounded-2xl border border-[#D4AF37]/60 bg-[#07130F]/80 px-5 pr-24 text-base text-[#F5EBD4] outline-none transition-all placeholder:text-[#F5EBD4]/60 focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20"
+                className="h-12 w-full rounded-2xl border border-[#FF7A30]/60 bg-[#131110]/80 px-5 pr-24 text-base text-[#F5EBD4] outline-none transition-all placeholder:text-[#F5EBD4]/60 focus:border-[#FF7A30] focus:ring-2 focus:ring-[#FF7A30]/20"
               />
               <Lock size={21} aria-hidden="true" className="pointer-events-none absolute right-14 top-1/2 -translate-y-1/2 text-[#F5EBD4]/55" />
               <button
                 type="button"
                 onClick={() => setShowConfirmPass(s => !s)}
                 aria-pressed={showConfirmPass}
-                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#F5EBD4]/70 transition-colors hover:text-[#D4AF37] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[#F5EBD4]/70 transition-colors hover:text-[#FF7A30] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF7A30]"
                 aria-label={showConfirmPass ? t(lang, 'hidePassword') : t(lang, 'showPassword')}
               >
                 {showConfirmPass ? <EyeOff size={21} aria-hidden="true" /> : <Eye size={21} aria-hidden="true" />}
@@ -295,7 +295,7 @@ function LoginCard({
             <button
               type="button"
               onClick={() => { setMode('forgot'); clearMessages() }}
-              className="-my-1 inline-flex min-h-11 items-center text-sm font-semibold text-[#D4AF37] underline-offset-4 transition-colors hover:text-[#F5EBD4] hover:underline"
+              className="-my-1 inline-flex min-h-11 items-center text-sm font-semibold text-[#FF7A30] underline-offset-4 transition-colors hover:text-[#F5EBD4] hover:underline"
             >
               {t(lang, 'forgotPassword')}
             </button>
@@ -305,7 +305,7 @@ function LoginCard({
         <button
           type="submit"
           disabled={loading || resetCooldown > 0}
-          className="group flex h-12 w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] via-[#F0C866] to-[#B8872D] text-base font-bold text-[#181818] shadow-[0_18px_40px_rgba(212,175,55,0.23)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+          className="group flex h-12 w-full items-center justify-center gap-3 rounded-2xl bg-[#cc4800] text-base font-bold text-white shadow-[0_18px_40px_rgba(204,72,0,0.3)] transition-all hover:bg-[#b23f00] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
           {isForgot
@@ -324,7 +324,7 @@ function LoginCard({
             <button
               type="button"
               onClick={() => { setMode('signup'); clearMessages() }}
-              className="font-black text-[#D4AF37] underline-offset-4 hover:underline"
+              className="font-black text-[#FF7A30] underline-offset-4 hover:underline"
             >
               {t(lang, 'authSignUp')}
             </button>
@@ -336,7 +336,7 @@ function LoginCard({
             <button
               type="button"
               onClick={() => { setMode('signin'); clearMessages() }}
-              className="font-black text-[#D4AF37] underline-offset-4 hover:underline"
+              className="font-black text-[#FF7A30] underline-offset-4 hover:underline"
             >
               {t(lang, 'signIn')}
             </button>
@@ -346,7 +346,7 @@ function LoginCard({
           <button
             type="button"
             onClick={() => { setMode('signin'); clearMessages() }}
-            className="font-black text-[#D4AF37] underline-offset-4 hover:underline"
+            className="font-black text-[#FF7A30] underline-offset-4 hover:underline"
           >
             {t(lang, 'backToSignIn')}
           </button>
@@ -354,15 +354,15 @@ function LoginCard({
       </div>}
 
       {!staffOnly && !googleOnly && <div className="my-4 flex items-center gap-5">
-        <div className="h-px flex-1 bg-[#D4AF37]/15" />
+        <div className="h-px flex-1 bg-[#FF7A30]/15" />
         <span className="text-xs font-medium lowercase text-[#F5EBD4]/70">{t(lang, 'premiumLoginOr')}</span>
-        <div className="h-px flex-1 bg-[#D4AF37]/15" />
+        <div className="h-px flex-1 bg-[#FF7A30]/15" />
       </div>}
 
       {!staffOnly && !googleOnly && <button
         type="button"
         onClick={() => navigate('/menu')}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/65 text-base font-bold text-[#D4AF37] transition-all hover:border-[#D4AF37] hover:bg-[#D4AF37]/10"
+        className="flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-[#FF7A30]/65 text-base font-bold text-[#FF7A30] transition-all hover:border-[#FF7A30] hover:bg-[#FF7A30]/10"
       >
         <UserRound size={22} aria-hidden="true" />
         {t(lang, 'premiumLoginGuest')}
@@ -539,7 +539,7 @@ export default function Login({ googleOnly = false, staffOnly = false }) {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#07130F] text-[#F5EBD4] lg:grid lg:grid-cols-[46%_54%]">
+    <div className="min-h-screen overflow-x-hidden bg-[#131110] text-[#F5EBD4] lg:grid lg:grid-cols-[46%_54%]">
       <div className="fixed bottom-4 left-4 z-40 hidden lg:block no-print">
         <LanguageSwitcher />
       </div>
@@ -548,17 +548,17 @@ export default function Login({ googleOnly = false, staffOnly = false }) {
       <section
         className="relative flex flex-col items-center justify-center overflow-hidden px-5 pb-14 pt-16 text-center sm:pb-16 lg:hidden"
         style={{
-          backgroundImage: `linear-gradient(180deg, rgba(7,19,15,0.28), rgba(7,19,15,0.72) 48%, #07130F 100%), url(${HERO_IMAGE})`,
+          backgroundImage: `linear-gradient(180deg, rgba(19,17,16,0.28), rgba(19,17,16,0.72) 48%, #131110 100%), url(${HERO_IMAGE})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
       >
         <LoginLanguageSwitcher className="absolute right-3 top-3 z-20" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(212,175,55,0.22),transparent_36%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(255,106,26,0.22),transparent_36%)]" />
         <div className="relative z-10 flex flex-col items-center">
           <BrandMark compact lang={lang} />
           <div className="hidden sm:block">
-            <div className="mx-auto my-4 h-px w-32 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+            <div className="mx-auto my-4 h-px w-32 bg-gradient-to-r from-transparent via-[#FF7A30] to-transparent" />
             <p
               className="max-w-[340px] text-2xl font-bold leading-tight text-[#F5EBD4]"
               style={{ fontFamily: "'Onest', sans-serif" }}
@@ -575,16 +575,16 @@ export default function Login({ googleOnly = false, staffOnly = false }) {
       <section
         className="relative hidden min-h-screen overflow-hidden lg:flex"
         style={{
-          backgroundImage: `linear-gradient(180deg, rgba(7,19,15,0.1), rgba(7,19,15,0.88)), url(${HERO_IMAGE})`,
+          backgroundImage: `linear-gradient(180deg, rgba(19,17,16,0.1), rgba(19,17,16,0.88)), url(${HERO_IMAGE})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(212,175,55,0.18),transparent_32%),linear-gradient(90deg,rgba(7,19,15,0.28),rgba(7,19,15,0.78))]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(255,106,26,0.18),transparent_32%),linear-gradient(90deg,rgba(19,17,16,0.28),rgba(19,17,16,0.78))]" />
         <div className="relative z-10 flex w-full flex-col items-center justify-between px-14 py-16 text-center">
           <div className="pt-4">
             <BrandMark lang={lang} showTagline />
-            <div className="mx-auto my-8 h-px w-36 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+            <div className="mx-auto my-8 h-px w-36 bg-gradient-to-r from-transparent via-[#FF7A30] to-transparent" />
           </div>
 
           <div className="max-w-[430px]">
@@ -599,15 +599,15 @@ export default function Login({ googleOnly = false, staffOnly = false }) {
             </p>
           </div>
 
-          <div className="grid w-full max-w-[520px] grid-cols-3 overflow-hidden rounded-[28px] border border-[#D4AF37]/55 bg-[#07130F]/75 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur">
+          <div className="grid w-full max-w-[520px] grid-cols-3 overflow-hidden rounded-[28px] border border-[#FF7A30]/55 bg-[#131110]/75 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur">
             {[
               [Utensils, 'premiumLoginFeatureFire'],
               [Leaf, 'premiumLoginFeatureFlavor'],
               [Utensils, 'premiumLoginFeatureRecipe'],
             ].map(([Icon, key]) => (
-              <div key={key} className="border-r border-[#D4AF37]/20 px-5 py-6 last:border-r-0">
-                <Icon size={26} className="mx-auto mb-4 text-[#D4AF37]" aria-hidden="true" />
-                <p className="text-xs font-semibold text-[#D4AF37]">
+              <div key={key} className="border-r border-[#FF7A30]/20 px-5 py-6 last:border-r-0">
+                <Icon size={26} className="mx-auto mb-4 text-[#FF7A30]" aria-hidden="true" />
+                <p className="text-xs font-semibold text-[#FF7A30]">
                   {t(lang, key)}
                 </p>
               </div>
@@ -617,14 +617,14 @@ export default function Login({ googleOnly = false, staffOnly = false }) {
       </section>
 
       {/* One card for every width: the form exists once, so each field has one label and one id. */}
-      <main className="relative -mt-10 bg-[#07130F] px-4 pb-7 lg:mt-0 lg:flex lg:min-h-screen lg:items-center lg:justify-center lg:bg-[radial-gradient(circle_at_top_left,rgba(212,175,55,0.13),transparent_30%),linear-gradient(135deg,#06100D_0%,#0F2B22_48%,#050807_100%)] lg:px-8 lg:py-6">
-        <div className="absolute inset-x-0 top-0 h-48 bg-[radial-gradient(circle_at_50%_0%,rgba(212,175,55,0.13),transparent_58%)] lg:hidden" />
-        <div className="absolute inset-0 hidden opacity-[0.08] [background-image:linear-gradient(30deg,#D4AF37_12%,transparent_12.5%,transparent_87%,#D4AF37_87.5%,#D4AF37),linear-gradient(150deg,#D4AF37_12%,transparent_12.5%,transparent_87%,#D4AF37_87.5%,#D4AF37)] [background-position:0_0,0_0] [background-size:42px_74px] lg:block" />
+      <main className="relative -mt-10 bg-[#131110] px-4 pb-7 lg:mt-0 lg:flex lg:min-h-screen lg:items-center lg:justify-center lg:bg-[radial-gradient(circle_at_top_left,rgba(255,106,26,0.13),transparent_30%),linear-gradient(135deg,#0E0C0B_0%,#2A1A12_48%,#0A0908_100%)] lg:px-8 lg:py-6">
+        <div className="absolute inset-x-0 top-0 h-48 bg-[radial-gradient(circle_at_50%_0%,rgba(255,106,26,0.13),transparent_58%)] lg:hidden" />
+        <div className="absolute inset-0 hidden opacity-[0.08] [background-image:linear-gradient(30deg,#FF7A30_12%,transparent_12.5%,transparent_87%,#FF7A30_87.5%,#FF7A30),linear-gradient(150deg,#FF7A30_12%,transparent_12.5%,transparent_87%,#FF7A30_87.5%,#FF7A30)] [background-position:0_0,0_0] [background-size:42px_74px] lg:block" />
 
         <div className="relative z-10 mx-auto w-full max-w-[520px] lg:max-w-[600px]">
-          <LoginCard {...cardProps} className="max-lg:rounded-[30px] max-lg:bg-[#0B211A]/92 max-lg:shadow-[0_28px_80px_rgba(0,0,0,0.55)]" />
+          <LoginCard {...cardProps} className="max-lg:rounded-[30px] max-lg:bg-[#1C1917]/92 max-lg:shadow-[0_28px_80px_rgba(0,0,0,0.55)]" />
           <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs leading-5 text-[#F5EBD4]/72 lg:text-sm">
-            <ShieldCheck size={16} className="flex-shrink-0 text-[#D4AF37]" aria-hidden="true" />
+            <ShieldCheck size={16} className="flex-shrink-0 text-[#FF7A30]" aria-hidden="true" />
             {t(lang, 'premiumLoginSecurity')}
           </p>
         </div>

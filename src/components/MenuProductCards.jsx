@@ -23,7 +23,7 @@ import { useTheme } from '../lib/theme'
 function MenuImageFallback({ iconSize = 32, active = false }) {
   return (
     <div className="flex h-full w-full items-center justify-center bg-orange-50">
-      <UtensilsCrossed size={iconSize} className={active ? 'text-[#ff4d00]' : 'text-orange-300'} />
+      <UtensilsCrossed size={iconSize} className={active ? 'text-[#ff5a00]' : 'text-orange-300'} />
     </div>
   )
 }
@@ -236,7 +236,7 @@ export function CategoryCard({ cat, active, onClick, lang, eager = false }) {
         {isAll ? (
           <div className="h-full w-full flex items-center justify-center">
             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${active ? 'bg-[#ff5a1f]/15' : 'bg-white shadow-sm'}`}>
-              <LayoutGrid size={24} className={active ? 'text-[#ff4d00]' : 'text-[#ff8a3d]'} />
+              <LayoutGrid size={24} className={active ? 'text-[#ff5a00]' : 'text-[#ff8a3d]'} />
             </div>
           </div>
         ) : cat.image_url ? (
@@ -255,7 +255,7 @@ export function CategoryCard({ cat, active, onClick, lang, eager = false }) {
       </div>
 
       <div className="min-h-[58px] px-2.5 py-2.5 text-center flex items-center justify-center">
-        <p className={`line-clamp-2 text-sm font-extrabold leading-tight ${active ? 'text-[#ff4d00]' : 'text-[#1F2937]'}`}>
+        <p className={`line-clamp-2 text-sm font-extrabold leading-tight ${active ? 'text-[#ff5a00]' : 'text-[#1F2937]'}`}>
           {title}
         </p>
       </div>
@@ -309,7 +309,7 @@ export function ProductCard({ item, qty, onAdd, onIncrement, onDecrement, onOpen
   return (
     <>
     {compactMobileGrid && !readOnly && (
-      <div data-menu-product-card className={`lux-glass flex h-full flex-col gap-1 rounded-xl p-2 sm:hidden ${inCart ? 'ring-2 ring-[#E2AB64]/70' : ''}`}>
+      <div data-menu-product-card className={`lux-glass flex h-full flex-col gap-1 rounded-xl p-2 sm:hidden ${inCart ? 'ring-2 ring-[#FF7A30]/70' : ''}`}>
         <button type="button" onClick={() => onOpenDetail(item)} className="flex min-h-11 w-full min-w-0 items-center gap-2 text-left">
           <span data-menu-product-image className="h-10 w-10 shrink-0 overflow-hidden rounded-lg" style={{ background: 'rgb(120 90 60 / 10%)' }}>
             <SafeMenuImage src={item.image_url} alt="" className="h-full w-full object-cover" loading={eager ? 'eager' : 'lazy'} fallbackIconSize={24} />
@@ -593,7 +593,7 @@ export function PublicDishCard({ item, onOpenDetail, lang, eager = false, format
       role="button"
       tabIndex={0}
       onKeyDown={event => event.key === 'Enter' && onOpenDetail(item, event.currentTarget.querySelector('[data-menu-product-image]'))}
-      className="lux-glass group flex h-full cursor-pointer select-none flex-col rounded-[24px] p-1.5 outline-none transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#E2AB64]/60 sm:rounded-[28px] sm:p-2"
+      className="lux-glass group flex h-full cursor-pointer select-none flex-col rounded-[24px] p-1.5 outline-none transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#FF7A30]/60 sm:rounded-[28px] sm:p-2"
     >
       <LuxDishPhoto item={item} name={name} description={plainMenuText(getItemDesc(item, lang))} eager={eager} discountPct={discountPercent(pricing)}>
         <button
@@ -657,7 +657,7 @@ function LuxOrderCard({ item, qty, onAdd, onIncrement, onDecrement, onOpenDetail
       role="button"
       tabIndex={0}
       onKeyDown={event => event.key === 'Enter' && onOpenDetail(item, event.currentTarget.querySelector('[data-menu-product-image]'))}
-      className={`lux-glass group flex h-full cursor-pointer select-none flex-col rounded-[24px] p-1.5 outline-none transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#E2AB64]/60 sm:rounded-[28px] sm:p-2 ${inCart ? 'ring-2 ring-[#E2AB64]/70' : ''} ${className}`}
+      className={`lux-glass group flex h-full cursor-pointer select-none flex-col rounded-[24px] p-1.5 outline-none transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#FF7A30]/60 sm:rounded-[28px] sm:p-2 ${inCart ? 'ring-2 ring-[#FF7A30]/70' : ''} ${className}`}
     >
       <LuxDishPhoto item={item} name={name} description={plainMenuText(getItemDesc(item, lang))} eager={eager} discountPct={discountPercent(pricing)} dimmed={unavailable}>
         {inCart && (
@@ -717,7 +717,7 @@ const PUBLIC_DETAIL_PALETTES = {
     title: '#FFF8EE',
     body: '#E4D8C8',
     muted: '#C8B8A4',
-    gold: '#D9A866',
+    gold: '#FF8F52',
     backdropOpacity: 0.45,
     backdropVeil: 'radial-gradient(ellipse at center, rgb(18 14 11 / 35%) 0%, rgb(18 14 11 / 92%) 75%)',
     photoFade: 'linear-gradient(0deg, #120E0B 0%, rgb(18 14 11 / 0%) 100%)',
@@ -732,8 +732,8 @@ const PUBLIC_DETAIL_PALETTES = {
     logoRing: 'none',
     cta: {
       background: 'linear-gradient(180deg, rgb(74 55 40) 0%, rgb(36 27 20) 100%)',
-      border: '1px solid rgb(226 171 100 / 75%)',
-      boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 28px rgb(217 140 60 / 38%)',
+      border: '1px solid rgb(255 122 48 / 65%)',
+      boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 28px rgb(255 90 0 / 26%)',
       color: '#FFF8EE',
     },
   },
@@ -743,7 +743,7 @@ const PUBLIC_DETAIL_PALETTES = {
     title: '#1F1A15',
     body: '#4A423A',
     muted: '#7A6E62',
-    gold: '#8A5A22',
+    gold: '#B84300',
     backdropOpacity: 0.35,
     backdropVeil: 'radial-gradient(ellipse at center, rgb(246 240 231 / 40%) 0%, rgb(246 240 231 / 94%) 75%)',
     photoFade: 'linear-gradient(0deg, #F6F0E7 0%, rgb(246 240 231 / 0%) 100%)',
@@ -758,8 +758,8 @@ const PUBLIC_DETAIL_PALETTES = {
     logoRing: '0 0 0 1px rgb(120 90 60 / 14%)',
     cta: {
       background: 'linear-gradient(180deg, #FFFDF9 0%, #F2E5D2 100%)',
-      border: '1px solid rgb(201 138 62 / 70%)',
-      boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 26px rgb(217 140 60 / 28%)',
+      border: '1px solid rgb(204 72 0 / 55%)',
+      boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 90%), 0 0 26px rgb(255 90 0 / 18%)',
       color: '#3A2A1C',
     },
   },
@@ -855,7 +855,7 @@ export function PublicDishDetailPage({ item, category, lang, onBack, formatPrice
   }
   const quietPanel = { background: ui.panel, border: ui.panelBorder }
   const chipIdle = { background: ui.chip, border: ui.chipBorder, color: ui.chipText }
-  const chipActive = { background: 'linear-gradient(180deg, #B97A37 0%, #7C4F22 100%)', border: '1px solid #E2AB64', color: '#FFF8EE', boxShadow: '0 6px 18px rgb(201 138 62 / 35%)' }
+  const chipActive = { background: '#CC4800', border: '1px solid rgb(255 122 48 / 70%)', color: '#FFFFFF', boxShadow: '0 6px 18px rgb(204 72 0 / 30%)' }
 
   return (
     <div className="relative h-full overflow-hidden" style={{ background: ui.page, color: ui.text }}>
@@ -918,7 +918,7 @@ export function PublicDishDetailPage({ item, category, lang, onBack, formatPrice
                     aria-label={`${name} ${index + 1}`}
                     aria-pressed={active}
                     className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-xl transition-opacity"
-                    style={{ border: active ? '1.5px solid #E2AB64' : ui.chipBorder, opacity: active ? 1 : 0.6 }}
+                    style={{ border: active ? '1.5px solid #FF7A30' : ui.chipBorder, opacity: active ? 1 : 0.6 }}
                   >
                     <SafeMenuImage src={url} alt="" className="h-full w-full object-cover object-center" fallbackIconSize={18} autoPlay={false} />
                     {isMenuVideoUrl(url) && (
@@ -1215,7 +1215,7 @@ function ClassicProductDetailPage({ item, category, currentQty, currentNotes, la
         <div className="min-w-0 flex-1">
           <h1 className={`truncate text-xl font-black uppercase tracking-tight ${unavailable ? 'text-[#6B7280]' : 'text-[#111827]'}`}>{name}</h1>
           {category && (
-            <p className="mt-0.5 text-xs font-black uppercase tracking-wider text-[#FF4D00]">
+            <p className="mt-0.5 text-xs font-black uppercase tracking-wider text-[#FF5A00]">
               {getCategoryName(category, lang)}
             </p>
           )}
@@ -1241,7 +1241,7 @@ function ClassicProductDetailPage({ item, category, currentQty, currentNotes, la
               {formatPrice(pricing.oldPrice)}
             </p>
           )}
-          <p className={`text-xl sm:text-2xl font-black tabular-nums ${unavailable ? 'text-[#6B7280]' : pricing.discounted ? 'text-red-600' : 'text-[#FF4D00]'}`}>
+          <p className={`text-xl sm:text-2xl font-black tabular-nums ${unavailable ? 'text-[#6B7280]' : pricing.discounted ? 'text-red-600' : 'text-[#FF5A00]'}`}>
             {formatPrice(pricing.price)}{pricing.maxPrice > pricing.price ? ` – ${formatPrice(pricing.maxPrice)}` : ''}{priceUnit}
           </p>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-black text-amber-700 ring-1 ring-amber-200">
@@ -1326,7 +1326,7 @@ function ClassicProductDetailPage({ item, category, currentQty, currentNotes, la
             <div className="min-w-0 space-y-5">
               <div>
                 {category && (
-                  <span className="mb-3 inline-flex rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF4D00]">
+                  <span className="mb-3 inline-flex rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF5A00]">
                     {getCategoryName(category, lang)}
                   </span>
                 )}
@@ -1343,26 +1343,26 @@ function ClassicProductDetailPage({ item, category, currentQty, currentNotes, la
                   {pricing.discounted && (
                     <p className="text-sm font-bold text-[#9CA3AF] line-through">{formatPrice(pricing.oldPrice)}</p>
                   )}
-                  <p className={`${unavailable ? 'text-lg text-[#6B7280]' : pricing.discounted ? 'text-xl text-red-600' : 'text-lg text-[#FF4D00]'} font-black`}>
+                  <p className={`${unavailable ? 'text-lg text-[#6B7280]' : pricing.discounted ? 'text-xl text-red-600' : 'text-lg text-[#FF5A00]'} font-black`}>
                     {formatPrice(pricing.price)}{pricing.maxPrice > pricing.price ? ` – ${formatPrice(pricing.maxPrice)}` : ''}{priceUnit}
                   </p>
                   {grams && (
-                    <span className="rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF4D00] ring-1 ring-[#FFD8BF]">
+                    <span className="rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF5A00] ring-1 ring-[#FFD8BF]">
                       {grams}
                     </span>
                   )}
                   {millilitres && (
-                    <span className="rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF4D00] ring-1 ring-[#FFD8BF]">
+                    <span className="rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF5A00] ring-1 ring-[#FFD8BF]">
                       {millilitres}
                     </span>
                   )}
                   {kcal && (
-                    <span className="rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF4D00] ring-1 ring-[#FFD8BF]">
+                    <span className="rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF5A00] ring-1 ring-[#FFD8BF]">
                       {kcal}
                     </span>
                   )}
                   {serves && (
-                    <span className="rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF4D00] ring-1 ring-[#FFD8BF]">
+                    <span className="rounded-full bg-[#FFF4ED] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#FF5A00] ring-1 ring-[#FFD8BF]">
                       {serves}
                     </span>
                   )}

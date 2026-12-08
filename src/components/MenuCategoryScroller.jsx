@@ -25,7 +25,7 @@ function CategoryImage({ src, alt, active }) {
       className="h-full w-full object-cover object-center"
       fallback={
         <div className="flex h-full w-full items-center justify-center bg-orange-50">
-          <UtensilsCrossed size={28} className={active ? 'text-[#ff4d00]' : 'text-orange-300'} />
+          <UtensilsCrossed size={28} className={active ? 'text-[#ff5a00]' : 'text-orange-300'} />
         </div>
       }
     />
@@ -111,8 +111,8 @@ function LargeCategoryCard({ category, active, title, onClick }) {
       }`}>
         {isAll ? (
           <div className="flex h-full w-full items-center justify-center">
-            <div className={`flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10 lg:h-11 lg:w-11 xl:h-12 xl:w-12 xl:rounded-2xl ${active ? 'bg-[#ff5a1f]/12 text-[#ff4d00]' : 'bg-white shadow-sm'}`}>
-              <LayoutGrid size={20} className={active ? 'text-[#ff4d00]' : 'text-[#ff8a3d]'} />
+            <div className={`flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10 lg:h-11 lg:w-11 xl:h-12 xl:w-12 xl:rounded-2xl ${active ? 'bg-[#ff5a1f]/12 text-[#ff5a00]' : 'bg-white shadow-sm'}`}>
+              <LayoutGrid size={20} className={active ? 'text-[#ff5a00]' : 'text-[#ff8a3d]'} />
             </div>
           </div>
         ) : (
@@ -121,7 +121,7 @@ function LargeCategoryCard({ category, active, title, onClick }) {
       </div>
 
       <div className="flex min-h-[38px] items-center justify-center px-1.5 py-1.5 sm:min-h-[48px] sm:px-2 md:min-h-[52px] lg:min-h-[54px] xl:min-h-[58px] xl:px-2.5 xl:py-2.5">
-        <p className={`line-clamp-2 text-xs font-extrabold leading-tight md:text-[13px] xl:text-sm ${active ? 'text-[#ff4d00]' : 'text-[#1F2937]'}`}>
+        <p className={`line-clamp-2 text-xs font-extrabold leading-tight md:text-[13px] xl:text-sm ${active ? 'text-[#ff5a00]' : 'text-[#1F2937]'}`}>
           {title}
         </p>
       </div>
@@ -139,22 +139,22 @@ function CategoryChip({ category, active, title, count, onClick }) {
       aria-pressed={active}
       className={`flex h-11 w-auto min-w-fit max-w-none flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1 text-sm font-black transition-all sm:min-w-[96px] sm:gap-2 sm:rounded-2xl sm:px-3 ${
         active
-          ? 'border-[#ff5a1f] bg-[#fff4ed] text-[#ff4d00] shadow-sm'
+          ? 'border-[#ff5a1f] bg-[#fff4ed] text-[#ff5a00] shadow-sm'
           : 'border-[#E5E7EB] bg-white text-[#1F2937] hover:border-orange-200 hover:bg-orange-50/40'
       }`}
     >
       <span className={`flex h-6 w-6 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg ${active ? 'bg-[#FFE8D8]' : 'bg-[#F3F4F6]'}`}>
         {isAll ? (
-          <LayoutGrid size={15} className={active ? 'text-[#ff4d00]' : 'text-[#ff8a3d]'} />
+          <LayoutGrid size={15} className={active ? 'text-[#ff5a00]' : 'text-[#ff8a3d]'} />
         ) : category.image_url ? (
           <CategoryImage src={category.image_url} alt={title} active={active} />
         ) : (
-          <UtensilsCrossed size={15} className={active ? 'text-[#ff4d00]' : 'text-orange-300'} />
+          <UtensilsCrossed size={15} className={active ? 'text-[#ff5a00]' : 'text-orange-300'} />
         )}
       </span>
       <span className="max-w-none flex-shrink-0 whitespace-nowrap text-xs leading-tight">{title}</span>
       {Number.isFinite(count) && (
-        <span className={`flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-md px-1 text-xs font-black tabular-nums leading-none sm:h-6 sm:min-w-6 sm:rounded-lg sm:px-1.5 ${active ? 'bg-white/90 text-[#ff4d00]' : 'bg-[#E8F1FF] text-[#2563EB]'}`}>
+        <span className={`flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-md px-1 text-xs font-black tabular-nums leading-none sm:h-6 sm:min-w-6 sm:rounded-lg sm:px-1.5 ${active ? 'bg-white/90 text-[#ff5a00]' : 'bg-[#E8F1FF] text-[#2563EB]'}`}>
           {count}
         </span>
       )}
