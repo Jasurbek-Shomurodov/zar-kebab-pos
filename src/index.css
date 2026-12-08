@@ -212,6 +212,11 @@ html[data-theme="dark"] .lux-header { box-shadow: 0 8px 26px rgb(0 0 0 / 30%); }
 }
 /* The holiday in season stands out in the accent ink. */
 .lux-nav-link-accent { color: var(--lux-gold); }
+/* The site menu panel sits over dish photos, so it is solid, not see-through glass, and it drops
+   from the button that opens it. */
+.zk-lux .lux-menu-panel { background: var(--lux-page); transform-origin: top left; animation: lux-menu-drop 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes lux-menu-drop { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .zk-lux .lux-menu-panel { animation: none; } }
 .lux-header-photo .lux-nav-link { color: #FFF8EE; }
 .lux-header-photo .lux-nav-link-accent { color: #E7C98F; }
 .lux-header-photo .lux-nav-link[aria-current="page"] { color: #E7C98F; }

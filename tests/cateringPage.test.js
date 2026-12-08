@@ -223,6 +223,9 @@ test('the catering page and the site menu follow the public design rules', () =>
   assert.match(siteMenu, /role="dialog"/)
   assert.match(siteMenu, /aria-modal="true"/)
   assert.match(siteMenu, /z-dialog/)
+  // The panel opens under the button that opened it (top-left), solid over dish photos, never at the far end of the screen.
+  assert.match(siteMenu, /fixed inset-0 z-dialog flex items-start justify-start/)
+  assert.match(read('src/index.css'), /\.zk-lux \.lux-menu-panel \{ background: var\(--lux-page\);/)
   assert.match(siteMenu, /Escape/)
   assert.match(siteMenu, /useRestaurantOpen/)
   assert.match(siteMenu, /tel:|contacts\.phone/)

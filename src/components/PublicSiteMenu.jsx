@@ -81,13 +81,14 @@ export function PublicSiteMenuSheet({ open, lang, siteCopy, contacts, links, fes
   const rowClass = 'lux-title flex min-h-12 items-center justify-between gap-3 rounded-2xl px-4 text-[15px] font-medium'
 
   return (
-    <div className="fixed inset-0 z-dialog flex items-end justify-center p-3 sm:items-center" role="presentation" onClick={onClose} style={{ background: 'rgb(15 11 8 / 45%)' }}>
+    // The panel opens from the top-left corner, under the button that opened it, at every width.
+    <div className="fixed inset-0 z-dialog flex items-start justify-start p-3" role="presentation" onClick={onClose} style={{ background: 'rgb(15 11 8 / 45%)' }}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={copy.title}
         onClick={event => event.stopPropagation()}
-        className="lux-glass zk-sheet-in flex max-h-full w-full max-w-[440px] flex-col rounded-[28px] p-3"
+        className="lux-glass lux-menu-panel flex max-h-full w-full max-w-[440px] flex-col rounded-[28px] p-3"
       >
         <div className="flex flex-shrink-0 items-center justify-between gap-3 pl-3">
           <div className="min-w-0 text-[13px]">
