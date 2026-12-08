@@ -1,4 +1,5 @@
-// Shared engine for festive dasturxon pages (New Year today; Navruz, Eid and other holidays next).
+// Shared engine for festive dasturxon pages (New Year today; Navruz, Eid and other holidays next)
+// and for the catering calculator (src/lib/cateringContent.js), which is the same kind of event.
 // A holiday is one event object: its route, example tables made of real menu dishes, copy in three
 // languages and a short code for the Telegram bot. Everything here works for any event, so a new
 // holiday is a content file plus one line in src/lib/festiveEvents.js.
@@ -7,16 +8,19 @@
 //   id, code            'new-year', 'ny' (code is the /start payload prefix: letters only, unique)
 //   route, url          public path and absolute URL
 //   guests              { min, max, default, presets }
-//   tables              [{ id, dishes: [{ key, per }] }]  key = dish link key, one unit per `per` guests
+//   tables              [{ id, dishes: [{ key, per }] }]  key = dish link key, one unit per `per` guests;
+//                       { key, share: [index, of] } instead deals one unit to every `of`-th guest, so
+//                       dishes that share the same `of` add up to exactly one unit a guest (lunch boxes);
+//                       `base` is the dish's public section when it is not the main menu
 //   copy                { ru, uz, en } with the same shape in every language
 //   decor               name of the page ornament ('garland')
-//   team                { emoji, title } heading of the request posted to the Team group (Russian)
-//   serviceTypes        schema.org serviceType list
+//   team                { emoji, title, tableLabel?, followUp? } the request posted to the Team group (Russian)
+//   serviceTypes        schema.org serviceType list; serviceSchemaType overrides the Service @type
 //   yearFor(now), daysUntil(now), inSeason(now)   inSeason: the home page shows the big invitation
 import { isPublicMenuItem } from './menuItems.js'
 import { getMenuItemLinkKey, getMenuItemPublicPath } from './menuLinks.js'
 import { getMenuPricing } from './menuPricing.js'
-import { PUBLIC_SITE_ORIGIN, localizedItemText } from './publicSeo.js'
+import { PUBLIC_SITE_ORIGIN, localizedItemText, localizedPublicUrl } from './publicSeo.js'
 
 export const FESTIVE_LANGS = ['ru', 'uz', 'en']
 
@@ -34,6 +38,15 @@ export function clampFestiveGuests(event, value) {
   return Math.min(event.guests.max, Math.max(event.guests.min, guests))
 }
 
+// Units of one dish for a party: one per `per` guests, or this dish's turn among `of` shared dishes.
+export function festiveDishQuantity(dish, guests) {
+  if (Array.isArray(dish.share)) {
+    const [index, of] = dish.share
+    return Math.floor((guests + of - 1 - index) / of)
+  }
+  return Math.ceil(guests / dish.per)
+}
+
 // Rows and totals of one example table for a party size, at the menu's current prices.
 // A dish that left the public menu, is switched off or has no price simply drops out.
 export function buildFestiveTable(event, table, guests, items) {
@@ -45,8 +58,9 @@ export function buildFestiveTable(event, table, guests, items) {
     if (!item || item.available === false) continue
     const { price } = getMenuPricing(item)
     if (!(price > 0)) continue
-    const quantity = Math.ceil(count / dish.per)
-    rows.push({ key: dish.key, item, quantity, price, total: price * quantity, path: getMenuItemPublicPath(item, '/menu') })
+    const quantity = festiveDishQuantity(dish, count)
+    if (!(quantity > 0)) continue
+    rows.push({ key: dish.key, item, quantity, price, total: price * quantity, path: getMenuItemPublicPath(item, dish.base || '/menu') })
   }
   const total = rows.reduce((sum, row) => sum + row.total, 0)
   return { guests: count, rows, total, perGuest: rows.length ? Math.round(total / count) : 0 }
@@ -85,30 +99,35 @@ export function festiveRequestText(event, lang, { guests, tableTitle, rows = [] 
 export function festiveSeo(event, lang = 'ru', now = Date.now()) {
   const copy = festiveCopy(event, lang)
   return {
-    title: copy.seoTitle(event.yearFor(now)),
+    title: typeof copy.seoTitle === 'function' ? copy.seoTitle(event.yearFor(now)) : copy.seoTitle,
     description: copy.seoDescription,
     keywords: copy.seoKeywords,
     url: event.url,
   }
 }
 
-// Structured data for the static page: the page itself, its breadcrumb, the booking service with the
-// example dishes (names and links only, never prices) and the FAQ in all three languages.
-export function festiveJsonLd(event, { items = [], image = '', now = Date.now() } = {}) {
-  const seo = festiveSeo(event, 'ru', now)
+// Structured data for the static page: the page itself, its breadcrumb, the service with the
+// example dishes (names and links only, never prices) and the FAQ. Without `lang` it describes the
+// language-neutral URL with the FAQ in all three languages; with `lang`, that language's own page.
+export function festiveJsonLd(event, { items = [], image = '', now = Date.now(), lang = '' } = {}) {
+  const main = event.copy[lang] ? lang : 'ru'
+  const langs = event.copy[lang] ? [lang] : FESTIVE_LANGS
+  const seo = festiveSeo(event, main, now)
+  const url = localizedPublicUrl(event.url, event.copy[lang] ? lang : '')
+  const copy = event.copy[main]
   const byKey = new Map(items.filter(isPublicMenuItem).map(item => [getMenuItemLinkKey(item), item]))
-  const dishKeys = [...new Set(event.tables.flatMap(table => table.dishes.map(dish => dish.key)))]
-  const dishes = dishKeys.map(key => byKey.get(key)).filter(Boolean)
+  const baseByKey = new Map(event.tables.flatMap(table => table.dishes.map(dish => [dish.key, dish.base || '/menu'])))
+  const dishes = [...baseByKey.keys()].map(key => byKey.get(key)).filter(Boolean)
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebPage',
-        '@id': `${event.url}#webpage`,
-        url: event.url,
+        '@id': `${url}#webpage`,
+        url,
         name: seo.title,
         description: seo.description,
-        inLanguage: FESTIVE_LANGS,
+        inLanguage: langs,
         isPartOf: { '@id': `${PUBLIC_SITE_ORIGIN}/#website` },
         about: { '@id': `${PUBLIC_SITE_ORIGIN}/#restaurant` },
         ...(image ? { primaryImageOfPage: image } : {}),
@@ -117,17 +136,17 @@ export function festiveJsonLd(event, { items = [], image = '', now = Date.now() 
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Zar Kebab', item: `${PUBLIC_SITE_ORIGIN}/` },
-          { '@type': 'ListItem', position: 2, name: event.copy.ru.title, item: event.url },
+          { '@type': 'ListItem', position: 2, name: copy.title, item: url },
         ],
       },
       {
-        '@type': 'Service',
+        '@type': event.serviceSchemaType || 'Service',
         '@id': `${event.url}#service`,
-        name: event.copy.ru.title,
-        alternateName: [event.copy.uz.title, event.copy.en.title],
+        name: copy.title,
+        alternateName: FESTIVE_LANGS.filter(code => code !== main).map(code => event.copy[code].title),
         serviceType: event.serviceTypes,
         description: seo.description,
-        url: event.url,
+        url,
         provider: { '@id': `${PUBLIC_SITE_ORIGIN}/#restaurant` },
         areaServed: { '@type': 'City', name: 'Tashkent' },
         availableChannel: {
@@ -138,13 +157,13 @@ export function festiveJsonLd(event, { items = [], image = '', now = Date.now() 
         ...(dishes.length ? {
           hasOfferCatalog: {
             '@type': 'OfferCatalog',
-            name: event.copy.ru.builderTitle,
+            name: copy.builderTitle,
             itemListElement: dishes.map(item => ({
               '@type': 'Offer',
               itemOffered: {
                 '@type': 'MenuItem',
-                name: localizedItemText(item, 'name', 'ru'),
-                url: `${PUBLIC_SITE_ORIGIN}${getMenuItemPublicPath(item, '/menu')}`,
+                name: localizedItemText(item, 'name', main),
+                url: `${PUBLIC_SITE_ORIGIN}${getMenuItemPublicPath(item, baseByKey.get(getMenuItemLinkKey(item)))}`,
               },
             })),
           },
@@ -152,13 +171,13 @@ export function festiveJsonLd(event, { items = [], image = '', now = Date.now() 
       },
       {
         '@type': 'FAQPage',
-        '@id': `${event.url}#faq`,
-        inLanguage: FESTIVE_LANGS,
-        mainEntity: FESTIVE_LANGS.flatMap(lang => event.copy[lang].faq.map(([question, answer]) => ({
+        '@id': `${url}#faq`,
+        inLanguage: langs,
+        mainEntity: langs.flatMap(code => event.copy[code].faq.map(([question, answer]) => ({
           '@type': 'Question',
           name: question,
-          inLanguage: lang,
-          acceptedAnswer: { '@type': 'Answer', text: answer, inLanguage: lang },
+          inLanguage: code,
+          acceptedAnswer: { '@type': 'Answer', text: answer, inLanguage: code },
         }))),
       },
     ],

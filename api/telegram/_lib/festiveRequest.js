@@ -9,7 +9,8 @@ import { callTelegramApi, escapeTelegramHtml, sendTelegramMessage, sendTelegramP
 // A guest who taps "Send this dasturxon to Telegram" on a festive page (/new-year today, Navruz and
 // other holidays next) opens the bot with /start <code>_<table>_<guests>_<lang>. The bot answers
 // with a picture of that table (dishes, how many guests, totals at live menu prices) and posts the
-// same request to the Team group. Every holiday in src/lib/festiveEvents.js is served by this file.
+// same request to the Team group. Every holiday in src/lib/festiveEvents.js is served by this file,
+// and so is the catering calculator (/catering), which is an event of the same engine.
 // Only public menu data is read: names, photos and selling prices, never costs.
 
 const WIDTH = 1080
@@ -156,17 +157,17 @@ export function buildFestiveTeamCaption(built, { eventId, tableId, lang, user })
   const money = amount => `${formatGroupedNumber(amount)} UZS`
   return [
     `${event.team.emoji} <b>${escapeTelegramHtml(event.team.title)}</b>`,
-    `Дастархан: ${escapeTelegramHtml(tableTitle(event, tableId, 'ru'))} · ${escapeTelegramHtml(event.copy.ru.guestsUnit(built.guests))}`,
+    `${escapeTelegramHtml(event.team.tableLabel || 'Дастархан')}: ${escapeTelegramHtml(tableTitle(event, tableId, 'ru'))} · ${escapeTelegramHtml(event.copy.ru.guestsUnit(built.guests))}`,
     `Итого по меню: ${money(built.total)} (на гостя ${money(built.perGuest)})`,
     `Гость: ${guestLink(user)}`,
     `Язык гостя: ${String(lang || 'ru').toUpperCase()}`,
-    'Свяжитесь с гостем, чтобы уточнить дату и время.',
+    escapeTelegramHtml(event.team.followUp || 'Свяжитесь с гостем, чтобы уточнить дату и время.'),
   ].join('\n')
 }
 
 export function buildFestiveContactMessage(message) {
   return [
-    '📞 <b>Гость оставил номер для праздничной заявки</b>',
+    '📞 <b>Гость оставил номер для заявки с сайта</b>',
     `Гость: ${guestLink(message.from)}`,
     `Телефон: ${escapeTelegramHtml(message.contact?.phone_number || '')}`,
   ].join('\n')

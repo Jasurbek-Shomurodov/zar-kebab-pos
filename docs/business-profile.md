@@ -34,5 +34,12 @@ Source of truth for SEO and map listings. Facts come from the site code (`index.
   - uz: halol restoran Toshkent, shashlik Toshkent, osh Toshkent, manti, chuchvara, kabob
   - en: halal food Tashkent, halal restaurant Tashkent, shashlik Tashkent, plov Tashkent,
     dumplings Tashkent, kebab Tashkent, Uzbek food Tashkent
+- Catering (`/catering`): delivery to offices, teams, construction sites and events in Tashkent,
+  10 to 300+ people (as published on the site). Owner still to confirm, so the page leaves them out:
+  - Delivery fee and which districts are covered: TODO
+  - Minimum order or headcount: TODO
+  - How far ahead to order: TODO
+  - Whether the 15% service charge applies to delivery: TODO
+  - Contract, invoice and bank transfer terms for companies: TODO
 - Google Business Profile URL: TODO (Share → copy link) and review link (Ask for reviews → copy)
 - Yandex Business URL: https://yandex.com/maps/org/zarkebab/34684464035/ (review link: TODO)

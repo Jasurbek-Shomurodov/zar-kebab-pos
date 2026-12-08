@@ -70,6 +70,72 @@
     },
     {
       "source": "/catering",
+      "has": [
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "ru"
+        }
+      ],
+      "destination": "/catering.ru.html"
+    },
+    {
+      "source": "/catering",
+      "has": [
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "uz"
+        }
+      ],
+      "destination": "/catering.uz.html"
+    },
+    {
+      "source": "/catering",
+      "has": [
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "en"
+        }
+      ],
+      "destination": "/catering.en.html"
+    },
+    {
+      "source": "/new-year",
+      "has": [
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "ru"
+        }
+      ],
+      "destination": "/new-year.ru.html"
+    },
+    {
+      "source": "/new-year",
+      "has": [
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "uz"
+        }
+      ],
+      "destination": "/new-year.uz.html"
+    },
+    {
+      "source": "/new-year",
+      "has": [
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "en"
+        }
+      ],
+      "destination": "/new-year.en.html"
+    },
+    {
+      "source": "/catering",
       "destination": "/catering.html"
     },
     {

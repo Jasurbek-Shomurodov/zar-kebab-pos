@@ -210,7 +210,10 @@ html[data-theme="dark"] .lux-header { box-shadow: 0 8px 26px rgb(0 0 0 / 30%); }
   .lux-nav-link:hover { color: var(--lux-gold); }
   .lux-nav-link:hover::after { transform: scaleX(1); }
 }
+/* The holiday in season stands out in the accent ink. */
+.lux-nav-link-accent { color: var(--lux-gold); }
 .lux-header-photo .lux-nav-link { color: #FFF8EE; }
+.lux-header-photo .lux-nav-link-accent { color: #E7C98F; }
 .lux-header-photo .lux-nav-link[aria-current="page"] { color: #E7C98F; }
 @media (hover: hover) {
   .lux-header-photo .lux-nav-link:hover { color: #E7C98F; }

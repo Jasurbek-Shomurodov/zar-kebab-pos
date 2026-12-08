@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Clock3, Coins, Instagram, MapPin, Phone, Search, Send, UtensilsCrossed, X } from 'lucide-react'
+import { ArrowLeft, Clock3, Coins, Instagram, MapPin, Menu, Phone, Search, Send, UtensilsCrossed, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { getCategoryName } from '../lib/i18n'
 import { getBrandLogo } from '../lib/brandLogo'
@@ -32,6 +32,8 @@ import {
   PublicDishDetailPage,
 } from '../components/MenuProductCards'
 import { PublicActionBar, PublicVisitSection } from '../components/PublicVisit'
+import { PublicSiteMenuSheet, PublicUtilityBar } from '../components/PublicSiteMenu'
+import { festiveCopy } from '../lib/festiveTables'
 import heroImage from '../assets/brand/zarkebab-hero-kebab.webp'
 
 // Stable catalog identity: the Catering category is now Corporate Sets.
@@ -68,6 +70,7 @@ const PUBLIC_SITE_COPY = {
     newYear: 'Yangi yil va korporativlar',
     vacancies: 'Ish o‘rinlari',
     contacts: 'Aloqa',
+    siteMenu: 'Sayt bo‘limlari',
     company: 'Restoran',
     information: 'Ma’lumot',
     address: 'Manzil',
@@ -85,6 +88,7 @@ const PUBLIC_SITE_COPY = {
     newYear: 'Новый год и корпоративы',
     vacancies: 'Вакансии',
     contacts: 'Контакты',
+    siteMenu: 'Разделы сайта',
     company: 'Ресторан',
     information: 'Информация',
     address: 'Адрес',
@@ -102,6 +106,7 @@ const PUBLIC_SITE_COPY = {
     newYear: 'New Year and parties',
     vacancies: 'Vacancies',
     contacts: 'Contacts',
+    siteMenu: 'Site sections',
     company: 'Restaurant',
     information: 'Information',
     address: 'Address',
@@ -122,6 +127,13 @@ function navigateToPublicSection(event, sectionId) {
   event.preventDefault()
   target.scrollIntoView({ behavior: pageScrollBehavior(), block: 'start' })
   window.history.replaceState(null, '', `#${sectionId}`)
+}
+
+// The header's height before it is measured: phones, tablets, and the desktop bar with its info strip.
+function fallbackHeaderOffset(premium) {
+  const width = globalThis.window?.innerWidth || 0
+  if (width < 640) return 122
+  return width >= 1024 && !premium ? 109 : 73
 }
 
 function HeaderSelect({ value, onChange, options, ariaLabel, icon: Icon, className = '' }) {
@@ -606,7 +618,7 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
   const [detailItem, setDetailItem] = useState(null)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [searchCategoryId, setSearchCategoryId] = useState('all')
-  const [headerOffset, setHeaderOffset] = useState(() => globalThis.window?.innerWidth < 640 ? 122 : 73)
+  const [headerOffset, setHeaderOffset] = useState(() => fallbackHeaderOffset(premium))
   const [premiumLang, setPremiumLang] = useState('en')
   const [menuCurrency, setMenuCurrency] = useState(() => premium ? 'USD' : getDefaultMenuCurrency())
   const [currencyRates, setCurrencyRates] = useState({ UZS: 1 })
@@ -614,6 +626,8 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
   const menuBasePath = premium ? '/premium-menu' : corporateSets ? '/corporate-sets' : frozenMeals ? '/frozen-meals' : '/menu'
   // Corporate sets and frozen meals are single-purpose pages: no hero, deals or uncategorized dishes.
   const sectionPage = corporateSets || frozenMeals
+  // The holiday in season, if any: it joins the navigation and the phone site menu.
+  const festive = premium ? null : activeFestiveEvent()
   const lang = premium ? premiumLang : appLang
   const seo = PUBLIC_MENU_SEO[lang] || PUBLIC_MENU_SEO.ru
   const siteCopy = PUBLIC_SITE_COPY[lang] || PUBLIC_SITE_COPY.en
@@ -625,6 +639,8 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
   const detailSourceRef = useRef(null)
   const [mapChooserOpen, setMapChooserOpen] = useState(false)
   const closeMapChooser = useCallback(() => setMapChooserOpen(false), [])
+  const [siteMenuOpen, setSiteMenuOpen] = useState(false)
+  const closeSiteMenu = useCallback(() => setSiteMenuOpen(false), [])
   const menuLoadSeqRef = useRef(0)
 
   // The owner can switch the Tourist menu off; guests then see the regular menu.
@@ -728,7 +744,7 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
     function updateHeaderOffset() {
       const header = headerRef.current
       const measuredHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 0
-      setHeaderOffset(measuredHeight || (window.innerWidth < 640 ? 122 : 73))
+      setHeaderOffset(measuredHeight || fallbackHeaderOffset(premium))
     }
 
     updateHeaderOffset()
@@ -1049,16 +1065,31 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
       <div data-nosnippet="">
         <header ref={headerRef} className={`${headerOverHero && !searchMode ? 'lux-header-photo' : 'lux-header'} fixed left-0 right-0 top-0 z-40 border-b transition-[background,box-shadow] duration-300`}>
           <div className="mx-auto max-w-[1280px] px-3 py-2 sm:px-6 sm:py-3">
+            {/* Phones and tablets: the site menu (sections, hours, contacts and the theme switch) opens
+                from the first button, so the bar keeps four controls at 320px. */}
             <div className="relative flex h-11 items-center justify-between lg:hidden">
-              <button
-                type="button"
-                onClick={openSearch}
-                aria-label={lang === 'uz' ? 'Qidirish' : lang === 'ru' ? 'Поиск' : 'Search'}
-                className="lux-chip flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full active:scale-95"
-              >
-                <Search size={17} aria-hidden="true" />
-              </button>
-              <ThemeToggle lang={lang} variant="lux" className="ml-1 mr-auto !h-11 !w-11" />
+              <div className="flex items-center gap-1">
+                {!premium && (
+                  <button
+                    type="button"
+                    onClick={() => setSiteMenuOpen(true)}
+                    aria-label={siteCopy.siteMenu}
+                    aria-haspopup="dialog"
+                    className="lux-chip flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full active:scale-95"
+                  >
+                    <Menu size={18} aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label={lang === 'uz' ? 'Qidirish' : lang === 'ru' ? 'Поиск' : 'Search'}
+                  className="lux-chip flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full active:scale-95"
+                >
+                  <Search size={17} aria-hidden="true" />
+                </button>
+                {premium && <ThemeToggle lang={lang} variant="lux" className="ml-1 !h-11 !w-11" />}
+              </div>
 
               <div className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center gap-1 min-[480px]:gap-2">
                 <img src={getBrandLogo(lang)} alt="Zar Kebab" className="h-7 w-auto object-contain min-[400px]:h-8 min-[480px]:h-9" />
@@ -1086,9 +1117,10 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
               </div>
             </div>
 
-            {/* Desktop: wordmark left, one-line navigation in the middle, controls right. Links never
-                wrap; the three that do not fit beside the controls at 1024px join from 1280px and
-                are always in the footer. */}
+            {/* Desktop: an info strip (open now, hours, address, phone), then wordmark left, one-line
+                navigation in the middle, controls right. Links never wrap; the two that do not fit
+                beside the controls at 1024px join from 1280px and are always in the footer. */}
+            {!premium && <PublicUtilityBar lang={lang} siteCopy={siteCopy} contacts={PUBLIC_CONTACTS} onOpenMap={openMapChooser} onOpenVacancies={openVacancies} />}
             <div className="hidden grid-cols-[auto_1fr_auto] items-center gap-6 lg:grid xl:gap-8">
               <a href="/menu" onClick={openMenuHome} aria-label="Zar Kebab" className="flex min-h-11 items-center gap-2.5 justify-self-start">
                 <img src={getBrandLogo(lang)} alt="" className="h-12 w-auto object-contain" />
@@ -1098,12 +1130,11 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
               {premium ? <span /> : (
                 <nav className="flex min-w-0 items-center gap-5 justify-self-start xl:gap-6" aria-label={siteCopy.company}>
                   <a href="/menu" onClick={openMenuHome} aria-current={sectionPage ? undefined : 'page'} className="lux-nav-link">{siteCopy.menu}</a>
+                  {festive && <a href={festive.route} onClick={event => openFestive(event, festive.route)} className="lux-nav-link lux-nav-link-accent">{festiveCopy(festive, lang).navTitle}</a>}
                   <a href="/corporate-sets" onClick={openCorporateSets} aria-current={corporateSets ? 'page' : undefined} className="lux-nav-link">{siteCopy.corporateSets}</a>
-                  <a href="/frozen-meals" onClick={openFrozenMeals} aria-current={frozenMeals ? 'page' : undefined} className="lux-nav-link">{siteCopy.frozenMeals}</a>
-                  <a href="/menu#public-menu-deals" onClick={event => navigateToPublicSection(event, 'public-menu-deals')} className="lux-nav-link">{siteCopy.promotions}</a>
-                  <a href="/catering" onClick={openCatering} className="lux-nav-link max-xl:hidden">{siteCopy.catering}</a>
-                  <a href="/vacancies" onClick={openVacancies} className="lux-nav-link max-xl:hidden">{siteCopy.vacancies}</a>
-                  <a href="#public-menu-contacts" onClick={event => navigateToPublicSection(event, 'public-menu-contacts')} className="lux-nav-link max-xl:hidden">{siteCopy.contacts}</a>
+                  <a href="/frozen-meals" onClick={openFrozenMeals} aria-current={frozenMeals ? 'page' : undefined} className="lux-nav-link max-xl:hidden">{siteCopy.frozenMeals}</a>
+                  <a href="/menu#public-menu-deals" onClick={event => navigateToPublicSection(event, 'public-menu-deals')} className="lux-nav-link max-xl:hidden">{siteCopy.promotions}</a>
+                  <a href="/catering" onClick={openCatering} className="lux-nav-link">{siteCopy.catering}</a>
                 </nav>
               )}
 
@@ -1290,6 +1321,26 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
         linkBasePath={menuBasePath}
       />
       <MapChooserSheet open={mapChooserOpen} lang={lang} onClose={closeMapChooser} />
+      {!premium && (
+        <PublicSiteMenuSheet
+          open={siteMenuOpen}
+          lang={lang}
+          siteCopy={siteCopy}
+          contacts={PUBLIC_CONTACTS}
+          festive={festive}
+          onOpenFestive={openFestive}
+          onOpenMap={openMapChooser}
+          onClose={closeSiteMenu}
+          links={[
+            { key: 'menu', href: '/menu', label: siteCopy.menu, onClick: openMenuHome, current: !sectionPage },
+            { key: 'corporate-sets', href: '/corporate-sets', label: siteCopy.corporateSets, onClick: openCorporateSets, current: corporateSets },
+            { key: 'catering', href: '/catering', label: siteCopy.catering, onClick: openCatering },
+            { key: 'frozen-meals', href: '/frozen-meals', label: siteCopy.frozenMeals, onClick: openFrozenMeals, current: frozenMeals },
+            { key: 'deals', href: '/menu#public-menu-deals', label: siteCopy.promotions, onClick: event => navigateToPublicSection(event, 'public-menu-deals') },
+            { key: 'vacancies', href: '/vacancies', label: siteCopy.vacancies, onClick: openVacancies },
+          ]}
+        />
+      )}
     </div>
   )
 }

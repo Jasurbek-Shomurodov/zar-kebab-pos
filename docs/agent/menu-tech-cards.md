@@ -40,7 +40,7 @@
 
 ## Public SEO
 
-- Postbuild `scripts/prerender-public-seo.mjs`: static pages, sitemap. Copy `src/lib/publicSeo.js`, `src/lib/festiveEvents.js` (holidays); no prices/costs.
+- `scripts/prerender-public-seo.mjs` (see header): static, `?lang=` pages, sitemap. Copy `src/lib/publicSeo.js`, `src/lib/festiveEvents.js`; no prices/costs.
 
 ## Inventory
 

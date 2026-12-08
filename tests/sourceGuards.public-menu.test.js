@@ -5,9 +5,11 @@ import { functionBody, readAdminMenuSource, readSource, root, sourceFiles, readP
 
 test('Catering public page is routed and has Russian SEO and contact CTAs', () => {
   const app = readSource('src/App.jsx')
-  const page = readSource('src/pages/CateringPage.jsx')
+  // The page renders the copy from cateringContent.js, which the prerender and the bot share.
+  const page = readSource('src/pages/CateringPage.jsx') + readSource('src/lib/cateringContent.js')
 
   assert.match(app, /path="\/catering"/)
+  assert.match(readSource('src/pages/CateringPage.jsx'), /from '\.\.\/lib\/cateringContent'/)
   assert.match(page, /Кейтеринг и корпоративное питание от Zar Kebab/)
   assert.match(page, /Кейтеринг и корпоративное питание в Ташкенте \| Zar Kebab/)
   assert.match(page, /tel:\+998915095545/)

@@ -208,7 +208,9 @@ test('the page is routed, linked, in the sitemap and described for AI assistants
 })
 
 test('the React page uses the lux kit, shared copy and live prices only', () => {
-  const page = read('src/pages/FestivePage.jsx')
+  // The table builder is its own component, shared with the catering page.
+  const page = read('src/pages/FestivePage.jsx') + read('src/components/FestiveTableBuilder.jsx')
+  assert.match(read('src/pages/FestivePage.jsx'), /<FestiveTableBuilder event=\{event\}/)
   assert.match(read('src/pages/NewYearPage.jsx'), /<FestivePage event=\{NEW_YEAR_EVENT\} \/>/)
   assert.match(page, /className="zk-lux public-page-enter min-h-screen"/)
   assert.match(page, /<LanguageSwitcher variant="lux" \/>/)
@@ -250,7 +252,7 @@ test('the page hands the chosen table to the bot as a /start payload nothing els
   assert.equal(newYearBotUrl('', { tableId: 'east', guests: 12, lang: 'uz' }), '')
   assert.equal(newYearBotUrl('bad name', { tableId: 'east', guests: 12, lang: 'uz' }), '')
 
-  const page = read('src/pages/FestivePage.jsx')
+  const page = read('src/components/FestiveTableBuilder.jsx')
   assert.match(page, /festiveBotUrl\(event, import\.meta\.env\.VITE_TELEGRAM_BOT_USERNAME, \{ tableId: table\.id, guests: built\.guests, lang \}\)\n\s+\|\| `\$\{TELEGRAM_HREF\}\?text=/)
 })
 
@@ -299,7 +301,7 @@ test('the Team request names the table, guests, totals and the guest, in Russian
   ].join('\n'))
   assert.match(buildNewYearTeamCaption(built, { tableId: 'grill', lang: 'ru', user: { id: 7 } }), /Гость: <a href="tg:\/\/user\?id=7">Telegram 7<\/a>\n/)
   assert.equal(buildNewYearContactMessage({ from: { id: 42, first_name: 'Ali' }, contact: { phone_number: '+998901234567' } }), [
-    '📞 <b>Гость оставил номер для праздничной заявки</b>',
+    '📞 <b>Гость оставил номер для заявки с сайта</b>',
     'Гость: <a href="tg://user?id=42">Ali</a>',
     'Телефон: +998901234567',
   ].join('\n'))

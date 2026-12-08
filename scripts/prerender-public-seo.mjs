@@ -6,7 +6,14 @@
 //   dist/menu/item/<key>/index.html one page per public dish (Vercel serves it at /menu/item/<key>;
 //                                   unknown keys fall through to the SPA rewrite)
 //   dist/<section>.html             catering, new-year, corporate-sets, frozen-meals, vacancies
+//   dist/<section>.<lang>.html      catering and new-year in one language each (ru, uz, en), served
+//                                   at /<section>?lang=<lang> with their own title, canonical and hreflang
 //   dist/sitemap.xml                every page above
+//
+// To give another section its own page per language: add `localized` (and `alternates` in `render`)
+// to its SECTION_PAGES entry and three `has: query lang` rewrites in vercel.json, placed before the
+// plain rewrite. The bare address stays the language-neutral x-default; the app opens ?lang= in
+// that language without saving it (loadInitialLang) and usePublicPageSeo keeps the head in step.
 //
 // React replaces the static #root content on load, so visitors see the normal app.
 // Only public menu fields are used (get_public_menu_data): never costs, recipes or tech cards.
@@ -17,9 +24,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isPublicMenuCategory, isPublicMenuItem } from '../src/lib/menuItems.js'
-import { PUBLIC_MENU_SEO, PUBLIC_SITE_ORIGIN, localizedItemText, menuItemSeo } from '../src/lib/publicSeo.js'
-import { getMenuItemLinkKey } from '../src/lib/menuLinks.js'
-import { NEW_YEAR_COPY, NEW_YEAR_TABLES, newYearFor, newYearJsonLd, newYearSeo } from '../src/lib/newYearContent.js'
+import {
+  PUBLIC_LANGS, PUBLIC_MENU_SEO, PUBLIC_OG_LOCALES, PUBLIC_SITE_ORIGIN, localizedItemText, localizedPublicUrl, menuItemSeo,
+  publicAlternates,
+} from '../src/lib/publicSeo.js'
+import { getMenuItemLinkKey, getMenuItemPublicPath } from '../src/lib/menuLinks.js'
+import { CATERING_COPY, CATERING_EVENT, CATERING_TABLES } from '../src/lib/cateringContent.js'
+import { festiveJsonLd, festiveSeo } from '../src/lib/festiveTables.js'
+import { NEW_YEAR_COPY, NEW_YEAR_EVENT, NEW_YEAR_TABLES, newYearFor, newYearJsonLd, newYearSeo } from '../src/lib/newYearContent.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -183,12 +195,32 @@ export function newYearDishes(items = []) {
   }))
 }
 
-// The whole New Year page as plain HTML in three languages: the same copy the React page shows,
-// without prices (the static file only refreshes on deploy).
-export function newYearBody(items = [], now = Date.now()) {
+const LANGUAGE_NAMES = { ru: 'Русский', uz: 'O‘zbekcha', en: 'English' }
+
+// Links from one language's page to the same page in the other languages.
+function languageLinks(route, current) {
+  return `<p>${PUBLIC_LANGS.filter(lang => lang !== current).map(lang => `<a href="${route}?lang=${lang}" hreflang="${lang}" lang="${lang}">${LANGUAGE_NAMES[lang]}</a>`).join(' · ')}</p>`
+}
+
+// A page body: every language on the language-neutral address (Russian first, as the h1), or one
+// language alone on that language's own address.
+function localizedBody(route, section, only = '') {
+  const sections = only
+    ? `${section(only, 'h1')}\n        ${languageLinks(route, only)}`
+    : ['ru', 'uz', 'en'].map(lang => section(lang, lang === 'ru' ? 'h1' : 'h2')).join('\n        ')
+  return `<main id="seo-content">
+        ${sections}
+        ${siteNav()}
+        ${contactBlock()}
+      </main>`
+}
+
+// The whole New Year page as plain HTML: the same copy the React page shows, without prices
+// (the static file only refreshes on deploy). `only` renders a single language.
+export function newYearBody(items = [], now = Date.now(), only = '') {
   const year = newYearFor(now)
   const tables = newYearDishes(items)
-  const language = lang => {
+  const language = (lang, heading) => {
     const copy = NEW_YEAR_COPY[lang]
     const exampleTables = tables.filter(table => table.items.length).map(table => `<h3>${escapeHtml(copy.tables[table.id][0])}</h3>
           <p>${escapeHtml(copy.tables[table.id][1])}</p>
@@ -196,7 +228,7 @@ export function newYearBody(items = [], now = Date.now()) {
 ${table.items.map(item => `            <li><a href="${escapeHtml(menuItemSeo(item).path)}">${escapeHtml(localizedItemText(item, 'name', lang))}</a></li>`).join('\n')}
           </ul>`).join('\n          ')
     return `<section lang="${lang}">
-          <${lang === 'ru' ? 'h1' : 'h2'}>${escapeHtml(copy.title)}</${lang === 'ru' ? 'h1' : 'h2'}>
+          <${heading}>${escapeHtml(copy.title)}</${heading}>
           <p>${escapeHtml(copy.eyebrow(year))}. ${escapeHtml(copy.intro)}</p>
           <p>${escapeHtml(copy.tags.slice(0, 2).join(' · '))}. ${escapeHtml(copy.address)}. ${escapeHtml(copy.hours)}. <a href="${CONTACT.phoneHref}">${CONTACT.phoneLabel}</a> · <a href="${CONTACT.telegram}">Telegram</a></p>
           <h2>${escapeHtml(copy.formatsTitle)}</h2>
@@ -216,11 +248,79 @@ ${copy.steps.map(step => `            <li>${escapeHtml(step)}</li>`).join('\n')}
           ${copy.faq.map(([question, answer]) => `<h3>${escapeHtml(question)}</h3>\n          <p>${escapeHtml(answer)}</p>`).join('\n          ')}
         </section>`
   }
-  return `<main id="seo-content">
-        ${['ru', 'uz', 'en'].map(language).join('\n        ')}
-        ${siteNav()}
-        ${contactBlock()}
-      </main>`
+  return localizedBody('/new-year', language, only)
+}
+
+// Dishes of the catering example orders that are on the public menu right now, with the public
+// section each one links to (corporate sets have their own page).
+export function cateringDishes(items = []) {
+  const byKey = new Map(items.filter(isPublicMenuItem).map(item => [getMenuItemLinkKey(item), item]))
+  return CATERING_TABLES.map(table => ({
+    id: table.id,
+    items: table.dishes
+      .map(dish => ({ item: byKey.get(dish.key), path: byKey.get(dish.key) && getMenuItemPublicPath(byKey.get(dish.key), dish.base || '/menu') }))
+      .filter(entry => entry.item && SAFE_KEY.test(getMenuItemLinkKey(entry.item))),
+  }))
+}
+
+// The whole catering page as plain HTML, without prices. `only` renders a single language.
+export function cateringBody(items = [], only = '') {
+  const tables = cateringDishes(items)
+  const language = (lang, heading) => {
+    const copy = CATERING_COPY[lang]
+    const examples = tables.filter(table => table.items.length).map(table => `<h3>${escapeHtml(copy.tables[table.id][0])}</h3>
+          <p>${escapeHtml(copy.tables[table.id][1])}</p>
+          <ul>
+${table.items.map(({ item, path: href }) => `            <li><a href="${escapeHtml(href)}">${escapeHtml(localizedItemText(item, 'name', lang))}</a></li>`).join('\n')}
+          </ul>`).join('\n          ')
+    return `<section lang="${lang}">
+          <${heading}>${escapeHtml(copy.title)}</${heading}>
+          <p>${escapeHtml(copy.intro)}</p>
+          <p>${escapeHtml(copy.tags.join(' · '))}. ${escapeHtml(copy.teamsLabel)}: ${escapeHtml(copy.teams)}. ${escapeHtml(copy.address)}. ${escapeHtml(copy.hours)}. <a href="${CONTACT.phoneHref}">${CONTACT.phoneLabel}</a> · <a href="${CONTACT.telegram}">Telegram</a></p>
+          <h2>${escapeHtml(copy.builderTitle)}</h2>
+          <p>${escapeHtml(copy.builderText)} ${escapeHtml(copy.priceNote)}</p>
+          ${examples}
+          <p><a href="/corporate-sets">${escapeHtml(copy.setsLink)}</a></p>
+          <h2>${escapeHtml(copy.servicesTitle)}</h2>
+          ${copy.services.map(([title, text]) => `<h3>${escapeHtml(title)}</h3>\n          <p>${escapeHtml(text)}</p>`).join('\n          ')}
+          <h2>${escapeHtml(copy.benefitsTitle)}</h2>
+          <ul>
+${copy.benefits.map(([title, text]) => `            <li>${escapeHtml(title)}. ${escapeHtml(text)}</li>`).join('\n')}
+          </ul>
+          <h2>${escapeHtml(copy.stepsTitle)}</h2>
+          <ol>
+${copy.steps.map(step => `            <li>${escapeHtml(step)}</li>`).join('\n')}
+          </ol>
+          <h2>${escapeHtml(copy.faqTitle)}</h2>
+          ${copy.faq.map(([question, answer]) => `<h3>${escapeHtml(question)}</h3>\n          <p>${escapeHtml(answer)}</p>`).join('\n          ')}
+        </section>`
+  }
+  return localizedBody('/catering', language, only)
+}
+
+// The first example dish with a photo becomes the link-preview image.
+function cateringImage(items = []) {
+  for (const table of cateringDishes(items)) {
+    const image = table.items.map(({ item }) => String(item.image_url || '').trim()).find(Boolean)
+    if (image) return image
+  }
+  return ''
+}
+
+// One language's own page of an event (/new-year?lang=uz): its title, description, canonical,
+// hreflang set, single-language body and FAQ.
+function localizedEventPage(event, lang, body, image, items) {
+  const seo = festiveSeo(event, lang)
+  return {
+    lang,
+    title: seo.title,
+    description: seo.description,
+    url: localizedPublicUrl(event.url, lang),
+    alternates: publicAlternates(event.url),
+    body,
+    image,
+    jsonLd: festiveJsonLd(event, { items, image, lang }),
+  }
 }
 
 // The first example dish with a photo becomes the link-preview image.
@@ -240,13 +340,17 @@ export const SECTION_PAGES = [
     get title() { return newYearSeo('ru').title },
     description: NEW_YEAR_COPY.ru.seoDescription,
     heading: NEW_YEAR_COPY.ru.title,
-    render: items => ({ body: newYearBody(items), image: newYearImage(items), jsonLd: newYearJsonLd({ items, image: newYearImage(items) }) }),
+    render: items => ({ body: newYearBody(items), image: newYearImage(items), jsonLd: newYearJsonLd({ items, image: newYearImage(items) }), alternates: publicAlternates(NEW_YEAR_EVENT.url) }),
+    localized: (lang, items) => localizedEventPage(NEW_YEAR_EVENT, lang, newYearBody(items, Date.now(), lang), newYearImage(items), items),
   },
   {
     route: '/catering',
-    title: 'Кейтеринг и корпоративное питание в Ташкенте | Zar Kebab',
-    description: 'Zar Kebab предлагает корпоративное питание, обеды в офис, шашлык-сеты и кейтеринг для мероприятий в Ташкенте. Индивидуальное меню под ваш бюджет.',
-    heading: 'Кейтеринг и корпоративное питание в Ташкенте — Zar Kebab',
+    priority: '0.9',
+    title: CATERING_COPY.ru.seoTitle,
+    description: CATERING_COPY.ru.seoDescription,
+    heading: CATERING_COPY.ru.title,
+    render: items => ({ body: cateringBody(items), image: cateringImage(items), jsonLd: festiveJsonLd(CATERING_EVENT, { items, image: cateringImage(items) }), alternates: publicAlternates(CATERING_EVENT.url) }),
+    localized: (lang, items) => localizedEventPage(CATERING_EVENT, lang, cateringBody(items, lang), cateringImage(items), items),
   },
   {
     route: '/corporate-sets',
@@ -273,16 +377,26 @@ function setTag(html, pattern, replacement) {
   return html.replace(pattern, replacement)
 }
 
-export function renderPage(template, { title, description, url, image, body, jsonLd }) {
+export function renderPage(template, { title, description, url, image, body, jsonLd, lang, alternates }) {
   let html = template
+  if (lang) {
+    html = setTag(html, /(<html lang=")[^"]*(")/, `$1${lang}$2`)
+    html = setTag(html, /(<meta property="og:locale" content=")[^"]*(")/, `$1${PUBLIC_OG_LOCALES[lang]}$2`)
+  }
   const t = escapeHtml(title)
   const d = escapeHtml(description)
   html = setTag(html, /<title>[^<]*<\/title>/, `<title>${t}</title>`)
   html = setTag(html, /(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${d}$2`)
-  html = setTag(html, /(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`)
+  html = setTag(html, /(<link rel="canonical" href=")[^"]*(")/, `$1${escapeHtml(url)}$2`)
+  // Re-running must not stack alternates either.
+  html = html.replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, '')
+  if (alternates?.length) {
+    const links = alternates.map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${escapeHtml(href)}" />`).join('\n    ')
+    html = html.replace(/(<link rel="canonical" href="[^"]*" \/>)/, `$1\n    ${links}`)
+  }
   html = setTag(html, /(<meta property="og:title" content=")[^"]*(")/, `$1${t}$2`)
   html = setTag(html, /(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${d}$2`)
-  html = setTag(html, /(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`)
+  html = setTag(html, /(<meta property="og:url" content=")[^"]*(")/, `$1${escapeHtml(url)}$2`)
   html = setTag(html, /(<meta name="twitter:title" content=")[^"]*(")/, `$1${t}$2`)
   html = setTag(html, /(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, `$1${d}$2`)
   if (image) {
@@ -336,17 +450,29 @@ function itemJsonLd(item) {
   }
 }
 
+// `alternates` lists the same page in its other languages ([{ hreflang, href }]).
 export function sitemapXml(urls, lastmod) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(({ loc, priority }) => `  <url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.map(({ loc, priority, alternates = [] }) => `  <url>
     <loc>${escapeHtml(loc)}</loc>
     <lastmod>${lastmod}</lastmod>
-    <priority>${priority}</priority>
+    <priority>${priority}</priority>${alternates.map(({ hreflang, href }) => `
+    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${escapeHtml(href)}" />`).join('')}
   </url>`).join('\n')}
 </urlset>
 `
+}
+
+// A section page in the sitemap: its language-neutral address and, when it has them, one address
+// per language, each listing the whole set as alternates.
+export function sectionSitemapUrls(page) {
+  const loc = `${PUBLIC_SITE_ORIGIN}${page.route}`
+  const priority = page.priority || '0.7'
+  if (!page.localized) return [{ loc, priority }]
+  const alternates = publicAlternates(loc)
+  return [{ loc, priority, alternates }, ...PUBLIC_LANGS.map(lang => ({ loc: localizedPublicUrl(loc, lang), priority, alternates }))]
 }
 
 function writeFile(relative, content) {
@@ -378,6 +504,10 @@ async function main() {
       body: sectionBody(page.heading, page.description),
       ...(page.render ? page.render(menu?.items || []) : {}),
     }))
+    if (!page.localized) continue
+    for (const lang of PUBLIC_LANGS) {
+      writeFile(`${page.route.slice(1)}.${lang}.html`, renderPage(template, page.localized(lang, menu?.items || [])))
+    }
   }
   if (!sections.length) {
     console.log(`[prerender-public-seo] wrote ${SECTION_PAGES.length} section pages`)
@@ -414,7 +544,7 @@ async function main() {
 
   writeFile('sitemap.xml', sitemapXml([
     { loc: `${PUBLIC_SITE_ORIGIN}/`, priority: '1.0' },
-    ...SECTION_PAGES.map(page => ({ loc: `${PUBLIC_SITE_ORIGIN}${page.route}`, priority: page.priority || '0.7' })),
+    ...SECTION_PAGES.flatMap(sectionSitemapUrls),
     ...[...seen].map(key => ({ loc: `${PUBLIC_SITE_ORIGIN}/menu/item/${encodeURIComponent(key)}`, priority: '0.6' })),
   ], lastmod))
 

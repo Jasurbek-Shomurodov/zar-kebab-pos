@@ -21,7 +21,7 @@ Key facts:
 - [Menu](https://www.zarkebab.uz/): the full menu with photos and current prices in Uzbek, Russian and English
 - [New Year corporate parties and festive tables](https://www.zarkebab.uz/new-year): New Year celebrations for teams, families and friends in Tashkent, with a calculator that builds an example festive table from the menu for a chosen number of guests, booking steps and answers to common questions
 - [Corporate sets](https://www.zarkebab.uz/corporate-sets): ready sets for office lunches, with prices
-- [Catering](https://www.zarkebab.uz/catering): corporate meals, office lunches and event catering with delivery across Tashkent
+- [Catering and corporate meals](https://www.zarkebab.uz/catering): office lunches in lunch boxes, shashlik and plov for teams, and event catering delivered across Tashkent, with a calculator that prices an example order from the menu for a chosen number of people, ordering steps and answers to common questions
 - [Frozen meals](https://www.zarkebab.uz/frozen-meals): frozen half-prepared dishes to cook at home
 - [Vacancies](https://www.zarkebab.uz/vacancies): open jobs at the restaurant
 
@@ -31,4 +31,17 @@ Key facts:
 - Food: charcoal shashlik platters, wedding plov, lula kebab, Olot samsa, salads, fruit and tea with pakhlava; the table is built from the regular menu and adjusted to the budget
 - Price: there is no fixed package price; the page adds up an example table at current menu prices, and the exact amount is confirmed when booking
 - How to book: message https://t.me/zarkebab or call +998 91-509-55-45 with the date, time and number of guests
-- At your place: corporate sets and catering are delivered across Tashkent
+- At your place: this page is about celebrating in the restaurant; food delivered to an office or event is on the catering page
+
+## Catering at Zar Kebab
+
+- What it is: food delivered to companies and events in Tashkent: daily corporate meals, office lunches in lunch boxes (corporate sets), shashlik and plov for teams, tables for events
+- Who it is for: offices, teams, construction and work sites, meetings, celebrations and banquets, from 10 to 300+ people
+- Price: there is no fixed package price; the page adds up an example order at current menu prices, and the final amount and delivery terms are confirmed when the request is placed
+- How to order: message https://t.me/zarkebab or call +998 91-509-55-45 with the date, time, address and number of people
+- Payment: cash, bank transfer, card terminal, or an agreement for regular clients
+- Halal: all meat is halal
+
+## Languages
+
+The New Year and catering pages have one address per language: add `?lang=ru`, `?lang=uz` or `?lang=en` (for example https://www.zarkebab.uz/catering?lang=en). The address without it follows the visitor's own language.

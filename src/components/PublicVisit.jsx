@@ -59,7 +59,7 @@ const COPY = {
 const FACT_ICONS = [ShieldCheck, Flame, Sunrise]
 
 // Re-checks once a minute so the badge flips at opening and closing time without a reload.
-function useRestaurantOpen() {
+export function useRestaurantOpen() {
   const [open, setOpen] = useState(() => isRestaurantOpen())
   useEffect(() => {
     const interval = window.setInterval(() => setOpen(isRestaurantOpen()), 60_000)

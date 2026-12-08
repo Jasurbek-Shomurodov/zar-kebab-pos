@@ -45,6 +45,10 @@ export function systemLang(languages = globalThis.navigator?.languages?.length ?
 
 export function loadInitialLang() {
   try {
+    // A public address that names its language (/catering?lang=uz, from search results) opens in it.
+    // Nothing is saved: it is this visit's language, not a choice.
+    const asked = /[?&]lang=(ru|uz|en)(?:&|$)/.exec(String(globalThis.location?.search || ''))?.[1]
+    if (asked) return asked
     const saved = localStorage.getItem('zk_lang')
     const validSaved = SUPPORTED_LANGS.includes(saved)
     // zk_lang_chosen is written only when someone picks a language (settingsReducer SET_LANG).
@@ -57,6 +61,17 @@ export function loadInitialLang() {
   } catch {
     return 'en'
   }
+}
+
+// When the address names a language (?lang=uz) and the visitor picks another one, the address
+// follows, so a reload or a shared link opens in the language on screen. No navigation happens.
+export function syncLangAddress(lang, location = globalThis.location, history = globalThis.history) {
+  try {
+    const { pathname, search, hash } = location
+    const pattern = /([?&]lang=)(ru|uz|en)(?=&|$)/
+    if (!SUPPORTED_LANGS.includes(lang) || !pattern.test(search)) return
+    history.replaceState(history.state, '', `${pathname}${search.replace(pattern, `$1${lang}`)}${hash}`)
+  } catch { /* the address stays as it was */ }
 }
 
 export function serviceRatePctFromSettings(settings, priceMode) {

@@ -5,6 +5,29 @@ import { getMenuItemLinkKey, getMenuItemPublicPath } from './menuLinks.js'
 
 export const PUBLIC_SITE_ORIGIN = 'https://www.zarkebab.uz'
 
+// Pages with their own copy in every language (/new-year, /catering) have one address per language:
+// <url>?lang=ru|uz|en. The bare address follows the visitor's own language and is the x-default.
+export const PUBLIC_LANGS = ['ru', 'uz', 'en']
+export const PUBLIC_OG_LOCALES = { ru: 'ru_RU', uz: 'uz_UZ', en: 'en_US' }
+
+/** The language a public address asks for with ?lang=, or '' when it names none. */
+export function publicLangFromSearch(search) {
+  const match = /[?&]lang=(ru|uz|en)(?:&|$)/.exec(String(search || ''))
+  return match ? match[1] : ''
+}
+
+export function localizedPublicUrl(url, lang) {
+  return PUBLIC_LANGS.includes(lang) ? `${url}?lang=${lang}` : url
+}
+
+/** hreflang alternates of a localized page: one per language plus the language-neutral address. */
+export function publicAlternates(url) {
+  return [
+    ...PUBLIC_LANGS.map(lang => ({ hreflang: lang, href: localizedPublicUrl(url, lang) })),
+    { hreflang: 'x-default', href: url },
+  ]
+}
+
 export const PUBLIC_MENU_SEO = {
   uz: {
     title: 'Zar Kebab — Toshkentda halol shashlik, osh va kabob',
