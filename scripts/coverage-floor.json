@@ -54,6 +54,8 @@
     "src/components/ChoiceTiles.jsx",
     "src/components/DailyBreakEvenBreakdown.jsx",
     "src/components/DateRangePicker.jsx",
+    "src/components/FestiveDecor.jsx",
+    "src/components/FestivePromo.jsx",
     "src/components/GuestModeUI.jsx",
     "src/components/ImageLoadShimmer.jsx",
     "src/components/IngredientMovement.jsx",

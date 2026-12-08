@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, ArrowRight, Clock3, CreditCard, Flame, Globe2, Instagram, MapPin, Minus, Phone, Plus, RefreshCw, Send, ShieldCheck,
 } from 'lucide-react'
+import { FESTIVE_DECOR } from '../components/FestiveDecor'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import ThemeToggle from '../components/ThemeToggle'
 import { getBrandLogo } from '../lib/brandLogo'
@@ -24,9 +25,6 @@ const YANDEX_MAP_HREF = 'https://yandex.com/maps/org/zarkebab/34684464035/'
 const GOOGLE_MAP_HREF = 'https://www.google.com/maps/search/?api=1&query=Zar+Kebab+Matbuotchilar+17+Tashkent'
 
 const WHY_ICONS = [ShieldCheck, Flame, Globe2, CreditCard]
-// Bulb positions along the garland wire (x, y of the wire at that point).
-const GARLAND_BULBS = [[40, 13], [120, 21], [200, 25], [280, 25], [360, 21], [440, 13], [520, 21], [600, 25], [680, 25], [760, 21]]
-
 function upsertMeta(name, content) {
   let tag = document.querySelector(`meta[name="${name}"]`)
   if (!tag) {
@@ -36,21 +34,6 @@ function upsertMeta(name, content) {
   }
   tag.setAttribute('content', content)
 }
-
-// A still string of lights: festive without a looping animation.
-function Garland() {
-  return (
-    <svg viewBox="0 0 800 44" preserveAspectRatio="xMidYMin slice" aria-hidden="true" className="lux-gold pointer-events-none absolute inset-x-0 top-0 h-9 w-full sm:h-11">
-      <path d="M0 2 Q200 44 400 2 T800 2" fill="none" className="stroke-current opacity-40" strokeWidth="1.5" />
-      {GARLAND_BULBS.map(([x, y], index) => (
-        <circle key={x} cx={x} cy={y + 6} r={index % 2 ? 4 : 5} className={`fill-current ${index % 3 === 0 ? 'opacity-90' : index % 3 === 1 ? 'opacity-60' : 'opacity-35'}`} />
-      ))}
-    </svg>
-  )
-}
-
-// The ornament across the top of the hero, by the event's `decor`. A holiday without one stays plain.
-const DECOR = { garland: Garland }
 
 function SectionHeading({ children, text = '' }) {
   return (
@@ -90,7 +73,7 @@ export default function FestivePage({ event }) {
   const { state } = useApp()
   const lang = state.lang || 'ru'
   const copy = festiveCopy(event, lang)
-  const Decor = DECOR[event.decor]
+  const Decor = FESTIVE_DECOR[event.decor]
 
   const [items, setItems] = useState([])
   const [menuStatus, setMenuStatus] = useState('loading')

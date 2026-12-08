@@ -37,6 +37,14 @@ export function daysUntilNewYear(now = Date.now()) {
   return Math.max(0, Math.ceil((midnight - Number(now)) / DAY_MS))
 }
 
+// The home page invites guests from 15 November until 10 January, Tashkent time.
+export function isNewYearSeason(now = Date.now()) {
+  const local = new Date(Number(now) + OFFSET_MS)
+  const month = local.getUTCMonth()
+  const day = local.getUTCDate()
+  return month === 11 || (month === 10 && day >= 15) || (month === 0 && day <= 10)
+}
+
 // Example tables built from real menu dishes. `key` is the dish link key (external_id);
 // one unit of the dish is planned for every `per` guests. A dish that leaves the public menu
 // simply drops out of the example.
@@ -94,6 +102,8 @@ export const NEW_YEAR_COPY = {
     call: 'Позвонить',
     telegram: 'Написать в Telegram',
     buildCta: 'Собрать дастархан',
+    promoTitle: 'Новогодний дастархан',
+    promoText: 'Корпоратив, семья или друзья: соберите праздничный стол на свою компанию и забронируйте дату.',
     tags: ['Халяль кухня', 'Шашлык на углях', 'Ежедневно 08:00–23:30'],
     countdownLabel: 'До Нового года',
     countdownDays: days => `${days} ${pluralRu(days, 'день', 'дня', 'дней')}`,
@@ -178,6 +188,8 @@ export const NEW_YEAR_COPY = {
     call: 'Qo‘ng‘iroq qilish',
     telegram: 'Telegramda yozish',
     buildCta: 'Dasturxon tuzish',
+    promoTitle: 'Yangi yil dasturxoni',
+    promoText: 'Korporativ, oila yoki do‘stlar: davrangizga mos bayram dasturxonini tuzing va sanani band qiling.',
     tags: ['Halol oshxona', 'Cho‘g‘da shashlik', 'Har kuni 08:00–23:30'],
     countdownLabel: 'Yangi yilgacha',
     countdownDays: days => `${days} kun`,
@@ -262,6 +274,8 @@ export const NEW_YEAR_COPY = {
     call: 'Call us',
     telegram: 'Message on Telegram',
     buildCta: 'Build your dastarkhan',
+    promoTitle: 'New Year dastarkhan',
+    promoText: 'Team, family or friends: build a festive table for your party and book your date.',
     tags: ['Halal kitchen', 'Charcoal shashlik', 'Open daily 08:00–23:30'],
     countdownLabel: 'Until New Year',
     countdownDays: days => `${days} ${days === 1 ? 'day' : 'days'}`,
@@ -358,6 +372,7 @@ export const NEW_YEAR_EVENT = {
   serviceTypes: ['New Year dastarkhan', 'New Year corporate party', 'Festive group dinner', 'Table reservation'],
   yearFor: newYearFor,
   daysUntil: daysUntilNewYear,
+  inSeason: isNewYearSeason,
 }
 
 export const clampNewYearGuests = value => clampFestiveGuests(NEW_YEAR_EVENT, value)

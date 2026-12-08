@@ -20,7 +20,7 @@ import { SECTION_PAGES, newYearBody, newYearDishes, renderPage } from '../script
 import { newYearBotUrl, newYearStartPayload, parseNewYearStartCommand } from '../src/lib/newYearContent.js'
 import { parseAttendanceCheckinCommand } from '../src/lib/attendance.js'
 import { parseEmployeeStartToken } from '../api/telegram/_lib/salaryMessages.js'
-import { FESTIVE_EVENTS, findFestiveEvent, parseFestiveStartCommand } from '../src/lib/festiveEvents.js'
+import { FESTIVE_EVENTS, activeFestiveEvent, findFestiveEvent, parseFestiveStartCommand } from '../src/lib/festiveEvents.js'
 import {
   buildFestiveContactMessage as buildNewYearContactMessage, buildFestiveTableImageSvg as buildNewYearTableImageSvg,
   buildFestiveTeamCaption as buildNewYearTeamCaption, claimTeamRequest,
@@ -446,4 +446,30 @@ test('every holiday is one event of the shared festive engine', () => {
   assert.doesNotMatch(read('src/pages/FestivePage.jsx'), /newYear|NEW_YEAR/)
   assert.doesNotMatch(read('api/telegram/_lib/festiveRequest.js'), /newYear|NEW_YEAR/)
   assert.doesNotMatch(read('api/telegram/webhook.js'), /newYear|NEW_YEAR/)
+})
+
+test('the home page invites guests to the holiday in season and to nothing outside it', () => {
+  const at = iso => Date.parse(iso)
+  // Tashkent is UTC+5: the season opens on 15 November and closes after 10 January, local time.
+  assert.equal(activeFestiveEvent(at('2026-11-14T18:59:00Z')), null)
+  assert.equal(activeFestiveEvent(at('2026-11-14T19:00:00Z'))?.id, 'new-year')
+  assert.equal(activeFestiveEvent(at('2026-12-08T08:00:00Z'))?.id, 'new-year')
+  assert.equal(activeFestiveEvent(at('2027-01-10T18:59:00Z'))?.id, 'new-year')
+  assert.equal(activeFestiveEvent(at('2027-01-10T19:00:00Z')), null)
+  assert.equal(activeFestiveEvent(at('2027-03-21T08:00:00Z')), null)
+  for (const event of FESTIVE_EVENTS) {
+    for (const lang of ['ru', 'uz', 'en']) {
+      assert.ok(event.copy[lang].promoTitle.length <= 24, `${event.id} ${lang} promo title`)
+      assert.ok(event.copy[lang].promoText.length <= 110, `${event.id} ${lang} promo text`)
+    }
+  }
+
+  const menu = read('src/pages/PublicMenu.jsx')
+  assert.match(menu, /const festive = activeFestiveEvent\(\)/)
+  assert.match(menu, /\{festive && <FestivePromo event=\{festive\} lang=\{lang\} onOpen=\{click => onOpenFestive\(click, festive\.route\)\}/)
+  const promo = read('src/components/FestivePromo.jsx')
+  // One real link to the holiday page, written for any event: no holiday names, prices or animation.
+  assert.match(promo, /href=\{event\.route\}/)
+  assert.doesNotMatch(promo, /newYear|NEW_YEAR|animate-|\d{2,3}[ \u00a0]?000/)
+  assert.match(read('src/pages/FestivePage.jsx'), /FESTIVE_DECOR\[event\.decor\]/)
 })

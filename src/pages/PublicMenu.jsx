@@ -21,6 +21,8 @@ import { findMenuItemByLinkKey, getMenuItemPublicPath } from '../lib/menuLinks'
 import { PUBLIC_MENU_SEO, PUBLIC_SITE_ORIGIN, menuItemSeo } from '../lib/publicSeo'
 import { getMenuItemForPriceMode } from '../lib/priceModes'
 import { loadPublicMenuPriceSettings } from '../lib/db'
+import FestivePromo from '../components/FestivePromo'
+import { activeFestiveEvent } from '../lib/festiveEvents'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import ThemeToggle from '../components/ThemeToggle'
 import { useTheme } from '../lib/theme'
@@ -362,8 +364,10 @@ const HERO_COPY = {
  * Full-width welcome section. The photo runs up under the see-through header and
  * fades into the page at the bottom, where the category chips sit.
  */
-function PublicMenuHero({ lang, onViewMenu, headerOffset = 0, heroRef, theme = 'light' }) {
+function PublicMenuHero({ lang, onViewMenu, onOpenFestive, headerOffset = 0, heroRef, theme = 'light' }) {
   const copy = HERO_COPY[lang] || HERO_COPY.en
+  // The holiday in season (New Year, later Navruz and others) gets a big invitation on the photo.
+  const festive = activeFestiveEvent()
   const dark = theme === 'dark'
   return (
     <section
@@ -393,7 +397,9 @@ function PublicMenuHero({ lang, onViewMenu, headerOffset = 0, heroRef, theme = '
       )}
       {/* Bottom edge melts into the page colour so the categories start on the photo. */}
       <div className="absolute inset-x-0 -bottom-px -z-10 h-28 sm:h-36" style={{ background: 'linear-gradient(0deg, var(--lux-page) 0%, var(--lux-page) 6px, transparent 100%)' }} />
-      <div className="mx-auto flex min-h-[400px] max-w-[1280px] flex-col justify-end px-5 pb-[92px] pt-14 sm:min-h-[78vh] sm:px-8 sm:pb-[132px] sm:pt-24 lg:max-h-[820px]">
+      {/* Below xl the invitation sits above the title, so the photo may grow taller than its usual cap. */}
+      <div className={`relative mx-auto flex min-h-[400px] max-w-[1280px] flex-col justify-end px-5 pb-[92px] pt-14 sm:min-h-[78vh] sm:px-8 sm:pb-[132px] sm:pt-24 ${festive ? 'xl:max-h-[820px]' : 'lg:max-h-[820px]'}`}>
+        {festive && <FestivePromo event={festive} lang={lang} onOpen={click => onOpenFestive(click, festive.route)} className="mb-8 w-full max-w-[460px] flex-shrink-0 xl:absolute xl:bottom-[132px] xl:right-8 xl:mb-0" />}
         <p className="text-xs font-medium uppercase tracking-[0.26em] text-[#E7C98F] sm:tracking-[0.32em]">{copy.eyebrow}</p>
         <h1 className="zk-serif mt-2 text-[52px] font-semibold leading-[0.9] text-white sm:mt-4 sm:text-[104px] lg:text-[128px]" style={{ textShadow: '0 4px 24px rgb(0 0 0 / 35%)' }}>Zar Kebab</h1>
         <p className="mt-3 max-w-[520px] text-[14px] font-light leading-relaxed text-white/85 sm:mt-5 sm:text-[17px]">{copy.tagline}</p>
@@ -1009,6 +1015,11 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
     navigateWithTransition('/catering')
   }
 
+  function openFestive(event, route) {
+    event.preventDefault()
+    navigateWithTransition(route)
+  }
+
   function openNewYear(event) {
     event.preventDefault()
     navigateWithTransition('/new-year')
@@ -1125,7 +1136,7 @@ export default function PublicMenu({ premium = false, searchMode = false, corpor
         </header>
       </div>
 
-      {showHero && <PublicMenuHero lang={lang} onViewMenu={openMenuHome} headerOffset={headerOffset} heroRef={heroRef} theme={theme} />}
+      {showHero && <PublicMenuHero lang={lang} onViewMenu={openMenuHome} onOpenFestive={openFestive} headerOffset={headerOffset} heroRef={heroRef} theme={theme} />}
 
       <main id="public-menu-content" className="mx-auto max-w-[1280px] scroll-mt-28 px-3 pb-5 pt-3 sm:px-6 sm:pt-5">
         {frozenMeals && (

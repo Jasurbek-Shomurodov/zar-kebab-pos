@@ -12,7 +12,7 @@
 //   decor               name of the page ornament ('garland')
 //   team                { emoji, title } heading of the request posted to the Team group (Russian)
 //   serviceTypes        schema.org serviceType list
-//   yearFor(now), daysUntil(now)
+//   yearFor(now), daysUntil(now), inSeason(now)   inSeason: the home page shows the big invitation
 import { isPublicMenuItem } from './menuItems.js'
 import { getMenuItemLinkKey, getMenuItemPublicPath } from './menuLinks.js'
 import { getMenuPricing } from './menuPricing.js'

@@ -13,6 +13,11 @@ export function findFestiveEvent(eventId) {
   return FESTIVE_EVENTS.find(event => event.id === eventId) || null
 }
 
+// The holiday the home page is inviting guests to right now, if any.
+export function activeFestiveEvent(now = Date.now()) {
+  return FESTIVE_EVENTS.find(event => event.inSeason(now)) || null
+}
+
 export function parseFestiveStartCommand(text) {
   return parseFestiveStart(FESTIVE_EVENTS, text)
 }
