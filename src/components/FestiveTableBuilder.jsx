@@ -121,13 +121,14 @@ export default function FestiveTableBuilder({ event, lang, state, onNavigate }) 
         {menuStatus === 'ready' && built.rows.length === 0 && <p className="lux-body mt-4 text-sm leading-relaxed">{copy.emptyTable}</p>}
         {menuStatus === 'ready' && built.rows.length > 0 && (
           <>
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <ul className="mt-4 grid gap-3 min-[340px]:grid-cols-2 sm:grid-cols-3">
+              {/* On a two-column phone grid a lone last dish spans the row with a wide photo, so no hole is left. */}
               {built.rows.map(row => {
                 const name = localizedItemText(row.item, 'name', lang)
                 return (
-                  <li key={row.key} className="lux-line relative overflow-hidden rounded-2xl border">
+                  <li key={row.key} className="lux-line group/dish relative overflow-hidden rounded-2xl border min-[340px]:max-sm:[&:last-child:nth-child(odd)]:col-span-2">
                     {row.item.image_url
-                      ? <img src={row.item.image_url} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                      ? <img src={row.item.image_url} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover min-[340px]:max-sm:group-[:last-child:nth-child(odd)]/dish:aspect-[8/3]" />
                       : <span className="lux-soft block aspect-[4/3] w-full" aria-hidden="true" />}
                     <span className="lux-primary absolute right-2 top-2 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums" aria-hidden="true">× {row.quantity}</span>
                     <div className="px-3 pb-3">

@@ -159,9 +159,9 @@ export default function CateringPage() {
           </div>
         </section>
 
-        <section id="faq" className="mx-auto max-w-[1280px] scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16">
+        <section id="faq" className="mx-auto grid max-w-[1280px] scroll-mt-24 gap-x-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <SectionHeading>{copy.faqTitle}</SectionHeading>
-          <div className="mt-5 max-w-3xl">
+          <div className="mt-5 lg:mt-0">
             {copy.faq.map(([question, answer]) => (
               <details key={question} className="lux-line group border-b">
                 <summary className="lux-title flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-medium leading-snug [&::-webkit-details-marker]:hidden">
