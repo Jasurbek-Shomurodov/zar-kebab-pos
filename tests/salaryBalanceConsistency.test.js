@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { TELEGRAM_LINK_COLUMNS, connectedTelegramLinks } from '../src/lib/employeeTelegramRegistration.js'
 import { readFileSync } from 'node:fs'
 import { getActiveKpiAccounts } from '../src/lib/dailyKpi.js'
 import { loadSalaryRows, getSalaryLedgerLoadError } from '../src/lib/salaryData.js'
@@ -81,6 +82,7 @@ async function loadPage(page, tables) {
     getActiveKpiAccounts,
     setKpiAccountsError() {}, setKpiAccounts() {}, setKpiRules() {}, setKpiRulesAvailable() {}, setTelegramLinks() {}, loadTelegramDeliveryData() {},
     isMissingSalaryMigration: () => false, l: {},
+    TELEGRAM_LINK_COLUMNS, connectedTelegramLinks,
   }
   if (page !== 'EmployeeSalaryHistory') {
     const composeName = page === 'Employees' ? 'composeEmployees' : 'composeSalaryProfiles'

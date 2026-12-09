@@ -51,3 +51,60 @@ export async function linkEmployeeRegistration(supabase, { token, user, chat, no
   if (updateError) throw updateError
   return updated ? 'linked' : 'invalid'
 }
+
+// An existing employee's one-time link (Employees/Salaries QR). Returns
+// { status: 'not_found' } when the token is not an existing employee's (it may
+// be a new-employee registration), 'already_linked' when this Telegram account
+// or chat belongs to another active employee, 'invalid' when the token was used
+// meanwhile, or 'linked' with the profile id. An archived employee's link to
+// the same account is released first, matching migration 248.
+export async function linkExistingEmployeeTelegram(supabase, { token, user, chat, now = new Date() }) {
+  const nowIso = now.toISOString()
+  const telegramUserId = String(user.id)
+  const chatId = String(chat.id)
+  const { data: link, error: findError } = await supabase
+    .from('employee_salary_telegram_links')
+    .select('salary_profile_id')
+    .eq('link_token', token)
+    .gt('link_token_expires_at', nowIso)
+    .maybeSingle()
+  if (findError) throw findError
+  if (!link) return { status: 'not_found' }
+
+  for (const [column, value] of [['telegram_user_id', telegramUserId], ['chat_id', chatId]]) {
+    const { data: other, error: otherError } = await supabase
+      .from('employee_salary_telegram_links')
+      .select('salary_profile_id, salary_profile:employee_salary_profiles(deleted_at)')
+      .eq(column, value)
+      .neq('salary_profile_id', link.salary_profile_id)
+      .maybeSingle()
+    if (otherError) throw otherError
+    if (!other) continue
+    if (!other.salary_profile?.deleted_at) return { status: 'already_linked' }
+    const { error: releaseError } = await supabase
+      .from('employee_salary_telegram_links')
+      .delete()
+      .eq('salary_profile_id', other.salary_profile_id)
+    if (releaseError) throw releaseError
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from('employee_salary_telegram_links')
+    .update({
+      telegram_user_id: telegramUserId,
+      chat_id: chatId,
+      username: user.username || '',
+      preferred_language: 'ru',
+      notifications_enabled: true,
+      link_token: null,
+      link_token_expires_at: null,
+      linked_at: nowIso,
+      updated_at: nowIso,
+    })
+    .eq('salary_profile_id', link.salary_profile_id)
+    .eq('link_token', token)
+    .select('salary_profile_id')
+    .maybeSingle()
+  if (updateError) throw updateError
+  return updated ? { status: 'linked', salaryProfileId: updated.salary_profile_id } : { status: 'invalid' }
+}

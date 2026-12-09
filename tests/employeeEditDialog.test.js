@@ -71,8 +71,9 @@ test('tapping an employee card opens the edit dialog with audited, notifying wri
 
 test('employee cards show Telegram link status and hide it when links cannot be read', () => {
   const source = employees('Employees')
-  assert.match(source, /\.from\('employee_salary_telegram_links'\)\.select\('salary_profile_id, notifications_enabled'\)/)
-  assert.match(source, /setTelegramLinks\(telegramLinkRes\.error \? null : new Map\(/)
+  assert.match(source, /\.from\('employee_salary_telegram_links'\)\.select\(TELEGRAM_LINK_COLUMNS\)/)
+  // Only rows with a bound account count; a row with just an issued token is not linked.
+  assert.match(source, /setTelegramLinks\(telegramLinkRes\.error \? null : connectedTelegramLinks\(telegramLinkRes\.data\)\)/)
   assert.match(source, /\{telegramLinks && \(\s*<Fact label=\{l\.telegram\}/)
   assert.equal(source.split('telegramNotLinked:').length - 1, 3)
 })
@@ -81,7 +82,9 @@ test('the edit dialog links Telegram with the existing one-time link and waits f
   const source = employees('Employees')
   assert.match(source, /supabase\.rpc\('create_employee_salary_telegram_link', \{\s*target_salary_profile_id: employee\.id,/)
   assert.match(source, /`https:\/\/t\.me\/\$\{botUsername\}\?start=employee_\$\{token\}`/)
-  assert.match(source, /import\('qrcode'\)/)
+  // The QR is drawn in the browser by the shared component, never by a hosted service.
+  assert.match(source, /<TelegramLinkQr url=\{telegramInvite\.url\}/)
+  assert.match(fs.readFileSync(new URL('../src/components/TelegramLinkQr.jsx', import.meta.url), 'utf8'), /import\('qrcode'\)/)
   assert.match(source, /\.eq\('salary_profile_id', pendingTelegramEmployeeId\)/)
   assert.equal(source.split('telegramWaiting:').length - 1, 3)
 })

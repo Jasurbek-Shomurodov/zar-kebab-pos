@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import { accountingTitle, buildAccountingTabs } from '../lib/accountingTabs'
 import { Shimmer } from '../components/PageShimmer'
+import TelegramLinkQr from '../components/TelegramLinkQr'
 import { useApp } from '../store/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -249,6 +250,7 @@ export default function Salaries() {
       telegramHelp: 'Xodimga 30 daqiqada muddati tugaydigan shaxsiy ulanish havolasini yuboring.',
       telegramCreateLink: 'Ulanish havolasini yaratish',
       telegramCopy: 'Nusxalash',
+      telegramQrAlt: 'Xodimning Telegram havolasi QR kodi',
       telegramCopied: 'Telegram havolasi nusxalandi',
       telegramLinked: 'Telegram ulangan',
       telegramBotMissing: 'VITE_TELEGRAM_BOT_USERNAME sozlanmagan.',
@@ -440,6 +442,7 @@ export default function Salaries() {
       telegramHelp: 'Отправьте сотруднику личную ссылку, которая действует 30 минут.',
       telegramCreateLink: 'Создать ссылку',
       telegramCopy: 'Копировать',
+      telegramQrAlt: 'QR-код ссылки Telegram сотрудника',
       telegramCopied: 'Ссылка Telegram скопирована',
       telegramLinked: 'Telegram подключён',
       telegramBotMissing: 'Не настроен VITE_TELEGRAM_BOT_USERNAME.',
@@ -631,6 +634,7 @@ export default function Salaries() {
       telegramHelp: 'Send the employee a private link that expires after 30 minutes.',
       telegramCreateLink: 'Create link',
       telegramCopy: 'Copy',
+      telegramQrAlt: 'QR code of the employee Telegram link',
       telegramCopied: 'Telegram link copied',
       telegramLinked: 'Telegram linked',
       telegramBotMissing: 'VITE_TELEGRAM_BOT_USERNAME is not configured.',
@@ -1517,6 +1521,7 @@ export default function Salaries() {
                   </button>
                   {telegramInviteUrl && (
                     <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-[10px] bg-[#efece9] p-2 sm:col-span-2">
+                      <TelegramLinkQr url={telegramInviteUrl} alt={l.telegramQrAlt} />
                       <input readOnly value={telegramInviteUrl} aria-label={l.telegramCreateLink} onFocus={event => event.target.select()} className="ws-input !h-11 min-w-[10rem] flex-1 font-mono !text-xs" />
                       <button
                         type="button"

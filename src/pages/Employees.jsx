@@ -1,7 +1,7 @@
 import CalendarPicker from '../components/CalendarPicker'
 import { EMPLOYEE_JOB_FUNCTIONS, employeeJobFunctionLabel } from '../lib/employeeJobFunctions'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarCheck2, CalendarDays, CalendarX2, Check, CheckCircle2, ChevronDown, ChevronUp, Copy, ExternalLink, HandCoins, History, Loader2, MonitorSmartphone, Pencil, Percent, Plus, Power, Save, ScanLine, Send, UserRound, Users, WalletCards, X } from 'lucide-react'
+import { CalendarCheck2, CalendarDays, CalendarX2, Check, CheckCircle2, ChevronDown, ChevronUp, Copy, ExternalLink, HandCoins, History, Loader2, MonitorSmartphone, Pencil, Percent, Plus, Power, Save, ScanLine, Send, Unlink, UserRound, Users, WalletCards, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import { accountingTitle, buildAccountingTabs } from '../lib/accountingTabs'
@@ -10,6 +10,8 @@ import WorkspaceDialog from '../components/WorkspaceDialog'
 import { OperationalError } from '../components/OperationalState'
 import TimePicker24 from '../components/TimePicker24'
 import PageShimmer, { Shimmer } from '../components/PageShimmer'
+import TelegramLinkQr from '../components/TelegramLinkQr'
+import { TELEGRAM_LINK_COLUMNS, connectedTelegramLinks, isEmployeeTelegramConnected, isMissingTelegramDisconnectRpc } from '../lib/employeeTelegramRegistration'
 import { useApp } from '../store/AppContext'
 import { supabase } from '../lib/supabase'
 import { formatCurrency } from '../lib/formatCurrency'
@@ -191,6 +193,12 @@ export default function Employees() {
       telegramWaiting: 'Xodim botda «Start» ni bosishi kutilmoqda',
       telegramQrAlt: 'Xodimning Telegram havolasi QR kodi',
       telegramBotMissing: 'VITE_TELEGRAM_BOT_USERNAME sozlanmagan.',
+      telegramAccountLinked: 'Telegram akkaunti ulangan',
+      telegramDisconnect: 'Telegramni uzish',
+      telegramDisconnectConfirm: 'Telegram uzilsinmi? Xodimga maosh xabarlari kelmaydi va u QR orqali kelganini belgilay olmaydi. Keyin yangi QR bilan qayta ulash mumkin.',
+      telegramDisconnectYes: 'Ha, uzish',
+      telegramDisconnectFailed: 'Telegramni uzib bo‘lmadi. Qayta urinib ko‘ring.',
+      telegramDisconnectMigration: 'Telegramni uzish uchun 297-migratsiyani ishga tushiring.',
       profileSection: 'Xodim',
       salarySection: 'Maosh',
       salaryAmount: 'Maosh summasi',
@@ -324,6 +332,12 @@ export default function Employees() {
       telegramWaiting: 'Ждём, когда сотрудник нажмёт «Start» в боте',
       telegramQrAlt: 'QR-код ссылки Telegram сотрудника',
       telegramBotMissing: 'Не настроен VITE_TELEGRAM_BOT_USERNAME.',
+      telegramAccountLinked: 'Аккаунт Telegram подключён',
+      telegramDisconnect: 'Отключить Telegram',
+      telegramDisconnectConfirm: 'Отключить Telegram? Сотрудник перестанет получать сообщения о зарплате и не сможет отмечаться по QR. Подключить снова можно новым QR-кодом.',
+      telegramDisconnectYes: 'Да, отключить',
+      telegramDisconnectFailed: 'Не удалось отключить Telegram. Попробуйте ещё раз.',
+      telegramDisconnectMigration: 'Чтобы отключать Telegram, примените миграцию 297.',
       profileSection: 'Сотрудник',
       salarySection: 'Зарплата',
       salaryAmount: 'Сумма зарплаты',
@@ -457,6 +471,12 @@ export default function Employees() {
       telegramWaiting: 'Waiting for the employee to press Start in the bot',
       telegramQrAlt: 'QR code of the employee Telegram link',
       telegramBotMissing: 'VITE_TELEGRAM_BOT_USERNAME is not configured.',
+      telegramAccountLinked: 'Telegram account connected',
+      telegramDisconnect: 'Disconnect Telegram',
+      telegramDisconnectConfirm: 'Disconnect Telegram? The employee will stop getting salary messages and cannot check in with the QR. You can connect again with a new QR code.',
+      telegramDisconnectYes: 'Yes, disconnect',
+      telegramDisconnectFailed: 'Could not disconnect Telegram. Try again.',
+      telegramDisconnectMigration: 'Apply migration 297 to disconnect Telegram.',
       profileSection: 'Employee',
       salarySection: 'Salary',
       salaryAmount: 'Salary amount',
@@ -519,6 +539,7 @@ export default function Employees() {
     return () => clearTimeout(timer)
   }, [savedNotice])
   const [telegramInvite, setTelegramInvite] = useState(null)
+  const [telegramDisconnect, setTelegramDisconnect] = useState(null)
   const [newEmployeeOpen, setNewEmployeeOpen] = useState(false)
   const [checkins, setCheckins] = useState(() => new Map())
   // Until today's first check-in read lands, nobody is shown as present or missing.
@@ -555,13 +576,13 @@ export default function Employees() {
         .lte('effective_from', today)
         .order('effective_from', { ascending: false })
         .order('updated_at', { ascending: false }),
-      supabase.from('employee_salary_telegram_links').select('salary_profile_id, notifications_enabled'),
+      supabase.from('employee_salary_telegram_links').select(TELEGRAM_LINK_COLUMNS),
     ])
 
     setKpiRules(kpiRuleRes.error ? [] : kpiRuleRes.data || [])
     setKpiRulesAvailable(!kpiRuleRes.error)
     setKpiAccounts(teamRes.error ? [] : getActiveKpiAccounts(teamRes.data || []))
-    setTelegramLinks(telegramLinkRes.error ? null : new Map((telegramLinkRes.data || []).map(link => [link.salary_profile_id, link])))
+    setTelegramLinks(telegramLinkRes.error ? null : connectedTelegramLinks(telegramLinkRes.data))
 
     const salaryError = getSalaryLedgerLoadError([profileRes, rateRes, paymentRes, bonusRes, absenceRes], fineRes)
     if (salaryError) {
@@ -863,6 +884,7 @@ export default function Employees() {
     setSalaryForm(null)
     setKpiForm(null)
     setTelegramInvite(null)
+    setTelegramDisconnect(null)
     setEditError('')
   }
 
@@ -1040,7 +1062,8 @@ export default function Employees() {
       return
     }
     setEditError('')
-    setTelegramInvite({ employeeId: employee.id, url: '', qr: '', loading: true, copied: false })
+    setTelegramDisconnect(null)
+    setTelegramInvite({ employeeId: employee.id, url: '', loading: true, copied: false })
     const { data: token, error: linkError } = await supabase.rpc('create_employee_salary_telegram_link', {
       target_salary_profile_id: employee.id,
     })
@@ -1051,12 +1074,37 @@ export default function Employees() {
       return
     }
     const url = `https://t.me/${botUsername}?start=employee_${token}`
-    setTelegramInvite({ employeeId: employee.id, url, qr: '', loading: false, copied: false })
-    // Rendered in the browser so the one-time token never reaches a hosted QR service.
-    import('qrcode')
-      .then(QRCode => QRCode.default.toDataURL(url, { width: 280, margin: 1, errorCorrectionLevel: 'M' }))
-      .then(qr => setTelegramInvite(current => (current?.url === url ? { ...current, qr } : current)))
-      .catch(() => {})
+    setTelegramInvite({ employeeId: employee.id, url, loading: false, copied: false })
+  }
+
+  // Disconnect asks inline first, never a browser dialog. The RPC is idempotent, so
+  // after an unknown outcome the reload shows the real state before a retry.
+  async function disconnectEmployeeTelegram(employee) {
+    if (!canManage || !employee?.id) return
+    if (telegramDisconnect?.employeeId !== employee.id) {
+      setTelegramDisconnect({ employeeId: employee.id, busy: false })
+      return
+    }
+    setEditError('')
+    setTelegramDisconnect({ employeeId: employee.id, busy: true })
+    const { error: disconnectError } = await supabase.rpc('disconnect_employee_salary_telegram_link', {
+      target_salary_profile_id: employee.id,
+    })
+    if (disconnectError) {
+      console.error('[employees] Telegram disconnect failed:', disconnectError)
+      setTelegramDisconnect({ employeeId: employee.id, busy: false })
+      setEditError(isMissingTelegramDisconnectRpc(disconnectError) ? 'telegramDisconnectMigration' : 'telegramDisconnectFailed')
+      const { data } = await supabase.from('employee_salary_telegram_links').select(TELEGRAM_LINK_COLUMNS)
+      if (data) setTelegramLinks(connectedTelegramLinks(data))
+      return
+    }
+    setTelegramDisconnect(null)
+    setTelegramInvite(null)
+    setTelegramLinks(current => {
+      const next = new Map(current || [])
+      next.delete(employee.id)
+      return next
+    })
   }
 
   async function copyEmployeeTelegramLink() {
@@ -1079,10 +1127,11 @@ export default function Employees() {
     const timer = setInterval(async () => {
       const { data } = await supabase
         .from('employee_salary_telegram_links')
-        .select('salary_profile_id, notifications_enabled')
+        .select(TELEGRAM_LINK_COLUMNS)
         .eq('salary_profile_id', pendingTelegramEmployeeId)
         .maybeSingle()
-      if (cancelled || !data) return
+      // The row exists from the moment the token is issued; wait for Start.
+      if (cancelled || !isEmployeeTelegramConnected(data)) return
       setTelegramLinks(current => new Map(current || []).set(data.salary_profile_id, data))
       setTelegramInvite(null)
     }, 3000)
@@ -1400,6 +1449,10 @@ export default function Employees() {
           telegramInvite={telegramInvite?.employeeId === editingEmployee.id ? telegramInvite : null}
           onCreateTelegramLink={() => createEmployeeTelegramLink(editingEmployee)}
           onCopyTelegramLink={copyEmployeeTelegramLink}
+          canManageTelegram={canManage}
+          telegramDisconnect={telegramDisconnect?.employeeId === editingEmployee.id ? telegramDisconnect : null}
+          onDisconnectTelegram={() => disconnectEmployeeTelegram(editingEmployee)}
+          onCancelTelegramDisconnect={() => setTelegramDisconnect(null)}
           name={editingName}
           onNameChange={setEditingName}
           jobFunction={editingJobFunction}
@@ -1612,6 +1665,10 @@ function EmployeeEditDialog({
   telegramInvite,
   onCreateTelegramLink,
   onCopyTelegramLink,
+  canManageTelegram,
+  telegramDisconnect,
+  onDisconnectTelegram,
+  onCancelTelegramDisconnect,
   name,
   onNameChange,
   jobFunction,
@@ -1720,14 +1777,34 @@ function EmployeeEditDialog({
               {!telegramLink ? l.telegramNotLinked : telegramLink.notifications_enabled === false ? l.telegramMuted : l.telegramLinked}
             </span>
           </div>
-          {!telegramLink && active && (
+          {telegramLink && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="ws-caption min-w-0">
+                {telegramLink.username ? `@${telegramLink.username}` : l.telegramAccountLinked}
+                {telegramLink.linked_at ? ` · ${formatLongDate(String(telegramLink.linked_at).slice(0, 10), lang, '')}` : ''}
+              </p>
+              {canManageTelegram && !telegramDisconnect && (
+                <button type="button" onClick={onDisconnectTelegram} disabled={saving} className="ws-btn ws-btn-ghost ws-btn-sm">
+                  <Unlink aria-hidden="true" />{l.telegramDisconnect}
+                </button>
+              )}
+            </div>
+          )}
+          {telegramLink && canManageTelegram && telegramDisconnect && (
+            <div className="space-y-2 rounded-[10px] bg-[#efece9] p-3" role="group" aria-label={l.telegramDisconnect}>
+              <p className="text-[13px] text-[#22201d]">{l.telegramDisconnectConfirm}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={onDisconnectTelegram} disabled={saving || telegramDisconnect.busy} className="ws-btn ws-btn-danger ws-btn-sm">
+                  {telegramDisconnect.busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Unlink aria-hidden="true" />}{l.telegramDisconnectYes}
+                </button>
+                <button type="button" onClick={onCancelTelegramDisconnect} disabled={telegramDisconnect.busy} className="ws-btn ws-btn-outline ws-btn-sm">{l.cancel}</button>
+              </div>
+            </div>
+          )}
+          {!telegramLink && active && canManageTelegram && (
             telegramInvite?.url ? (
               <div className="flex flex-wrap items-start gap-3">
-                <div className="mx-auto shrink-0 rounded-2xl bg-white p-2 ring-1 ring-black/5">
-                  {telegramInvite.qr
-                    ? <img src={telegramInvite.qr} alt={l.telegramQrAlt} className="block size-[140px]" />
-                    : <Shimmer className="size-[140px] rounded-xl" />}
-                </div>
+                <TelegramLinkQr url={telegramInvite.url} alt={l.telegramQrAlt} />
                 <div className="min-w-[12rem] flex-1 space-y-2">
                   <p className="ws-caption">{l.telegramHelp}</p>
                   <input readOnly value={telegramInvite.url} aria-label={l.telegram} onFocus={event => event.target.select()} className="ws-input w-full font-mono !text-xs" />

@@ -13,6 +13,7 @@ import {
   employeeRegistrationAlreadyLinkedMessage,
   employeeRegistrationLinkedMessage,
   linkEmployeeRegistration,
+  linkExistingEmployeeTelegram,
 } from './_lib/employeeRegistration.js'
 import {
   buildAttendanceCheckinMessage,
@@ -57,51 +58,29 @@ function invalidLinkMessage() {
 
 async function linkEmployee(supabase, message, token) {
   const user = message.from
-  const language = 'ru'
-  const { data: link, error: findError } = await supabase
-    .from('employee_salary_telegram_links')
-    .select('salary_profile_id')
-    .eq('link_token', token)
-    .gt('link_token_expires_at', new Date().toISOString())
-    .maybeSingle()
-  if (findError) throw findError
+  const outcome = await linkExistingEmployeeTelegram(supabase, { token, user, chat: message.chat })
 
-  if (!link) {
+  if (outcome.status === 'not_found') {
     // Not an existing employee's link: it may be a new-employee registration.
-    const outcome = await linkEmployeeRegistration(supabase, { token, user, chat: message.chat })
-    await sendTelegramMessage(message.chat.id, outcome === 'linked'
+    const registrationOutcome = await linkEmployeeRegistration(supabase, { token, user, chat: message.chat })
+    await sendTelegramMessage(message.chat.id, registrationOutcome === 'linked'
       ? employeeRegistrationLinkedMessage()
-      : outcome === 'already_linked'
+      : registrationOutcome === 'already_linked'
         ? employeeRegistrationAlreadyLinkedMessage()
         : invalidLinkMessage())
     return
   }
+  if (outcome.status !== 'linked') {
+    await sendTelegramMessage(message.chat.id, outcome.status === 'already_linked'
+      ? employeeRegistrationAlreadyLinkedMessage()
+      : invalidLinkMessage())
+    return
+  }
 
-  const salaryProfiles = await loadSalaryProfiles(supabase, [link.salary_profile_id])
-  const salaryProfile = salaryProfiles.get(link.salary_profile_id)
-  if (!salaryProfile) throw new Error('Employee salary profile not found')
-
-  const { data: updated, error: updateError } = await supabase
-    .from('employee_salary_telegram_links')
-    .update({
-      telegram_user_id: String(user.id),
-      chat_id: String(message.chat.id),
-      username: user.username || '',
-      preferred_language: language,
-      notifications_enabled: true,
-      link_token: null,
-      link_token_expires_at: null,
-      linked_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('salary_profile_id', link.salary_profile_id)
-    .eq('link_token', token)
-    .select('salary_profile_id')
-    .maybeSingle()
-
-  if (updateError) throw updateError
-  if (!updated) {
-    await sendTelegramMessage(message.chat.id, invalidLinkMessage())
+  const salaryProfiles = await loadSalaryProfiles(supabase, [outcome.salaryProfileId])
+  const salaryProfile = salaryProfiles.get(outcome.salaryProfileId)
+  if (!salaryProfile) {
+    await sendTelegramMessage(message.chat.id, linkedMessage())
     return
   }
 

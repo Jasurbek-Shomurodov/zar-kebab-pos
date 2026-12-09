@@ -1,6 +1,6 @@
 # Employees, Payroll, KPI, Absence, Employee Meals
 
-- `194`/`206`/`237`: display-only job_function (required on create, owner-editable, EN/RU/UZ); no permission/payroll effect. Test: `tests/employeeJobFunctions.test.js`.
+- `194`/`206`/`237`: display-only job_function (required, owner-editable, EN/RU/UZ); no permission/pay effect. Test: `tests/employeeJobFunctions.test.js`.
 
 ## Entry points
 
@@ -32,14 +32,14 @@
 
 - A fine needs employee, date, positive amount and reason; it reduces liability, never an Accounting cash expense.
 - `294`: ex-staff: final pay only; DB rejects new fines/manual bonuses. Test: `tests/payrollInactiveEntryGuard.test.js`.
-- Bonuses created after `169` accrue into salary liability and become cash expense only through a later salary payment. Legacy bonuses stay immediately-paid expenses.
+- Bonuses after `169` accrue into salary liability; cash expense only via a later salary payment. Legacy bonuses stay immediately-paid expenses.
 - Salary writes: Accounting access + audits.
 - Undo today's absence only for an active employee's exact current-Tashkent-date row.
-- Undo absence: confirm, then exact delete by absence id + profile id + date; zero rows is an error.
+- Undo absence: confirm, exact delete by absence/profile id + date; zero rows errors.
 - History deletion first marks employee/Salary/Team Telegram messages removed (failure keeps the source); deleted bonus/fine/absence/rate events drop delivery records so nothing retries.
 - Deactivation/reactivation boundaries are inclusive; only dates between become absences. Archived `deleted_at` is exclusive after the last working date.
 - Employee create/activate/deactivate queue immutable Russian Investor events (`216`: created shows salary). Screens retry safely.
-- `248`: hiring needs linked Telegram first (gated RPC, deferred trigger). Test: `tests/employeeTelegramRegistration.test.js`.
+- `248`: hire needs Telegram (gated RPC, deferred trigger). `297`: QR connect, RPC disconnect; token-only row = unlinked. Tests: `tests/employeeTelegramRegistration.test.js`, `tests/employeeTelegramDisconnect.test.js`.
 
 ## KPI
 
@@ -51,11 +51,11 @@
 - `254`: from 2026-10-16 KPI starts at QR check-in (`employee_kpi_start_time`); none = `skipped_absent`; remote = whole shift. `269`: from 10-15 none = absence. Test: `tests/kpiCheckinStart.test.js`.
 - Runs/results are immutable; only service-role finalization creates `daily_kpi` bonuses (`200`: creator repair). `202` forbids deleting previous-day orders (`232`: owners may delete unpaid ones); today's deletions reduce bases before finalization.
 - Bonuses accrue into salary; formula/settlement immutable; payments record cash expense.
-- Deleting a generated bonus marks its result voided; retries never recreate it.
+- Deleted generated bonuses void their result; never recreated.
 - KPI changes only via the Employees dialog (upsert by date; stop = disabled rule); `removeKpiRulePreservingHistory` has no UI.
-- Cards show today’s rule. KPI dropdown: active POS profiles, saves the opener, retryable load errors.
+- Cards show today’s rule. KPI dropdown: active POS profiles, saves opener, retryable errors.
 - KPI rate/status/basis/account changes snapshot before/after and queue Salary delivery; no-op saves silent; no backfill.
-- Salary History splits manual and KPI bonuses; Salary + bonuses counts each once.
+- Salary History splits manual/KPI bonuses; each counted once.
 - History calendar (`getSalaryHistoryWorkStatus`, display only): absence = absent; QR check-in = worked + time; past on-site day with neither from `ATTENDANCE_START_DATE` = no check-in; earlier/remote = worked; not employed/future = none.
 - Effective dates cannot enter finalized periods. Recovery scans missing older dates in bounded batches.
 

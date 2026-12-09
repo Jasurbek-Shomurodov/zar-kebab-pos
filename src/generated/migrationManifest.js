@@ -1192,6 +1192,10 @@ export default {
   {
    "filename": "296_staff_meals_information_only.sql",
    "sha256": "c467dc311eb950e5ccc3390c444240ce5de5068553318b57ca0b6cf896ce56cc"
+  },
+  {
+   "filename": "297_disconnect_employee_telegram.sql",
+   "sha256": "5660aa26c2091140e55902e2725218ee69fd4ebb87199a74e6ce9d2b8d16a6b5"
   }
  ],
  "functions": [
@@ -1964,6 +1968,11 @@ export default {
    "name": "accounting_meal_correction",
    "filename": "296_staff_meals_information_only.sql",
    "md5": "d19113150c41b411e3e222ec489be5cf"
+  },
+  {
+   "name": "disconnect_employee_salary_telegram_link",
+   "filename": "297_disconnect_employee_telegram.sql",
+   "md5": "8366d693d518ca237df5721f88aab245"
   }
  ]
 }

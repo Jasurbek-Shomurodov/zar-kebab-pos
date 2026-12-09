@@ -12,30 +12,30 @@
 
 - Saved salary events (not initial setup) get `not_attempted` tracking. States: pending/sent/failed/skipped/confirmed; sent needs a message id.
 - Destinations send independently, duplicate-safe. Salaries: 5 rows/page; unsent retry.
-- `248`: unknown `employee_` tokens link new-hire registrations.
-- Salary operations use `api/telegram/employee-notification.js`. Cleanup needs `ok:true` within 30s; a timeout keeps the record and errors.
+- `employee_` tokens: single use; `linkExistingEmployeeTelegram` refuses accounts of other active staff; else new hires (`248`). `297` unlinks.
+- Salary ops: `api/telegram/employee-notification.js`; cleanup needs `ok:true` in 30s, a timeout keeps the record and errors.
 - Deletes never remove Telegram messages: `replyTelegramRemovedNotice` replies `❌ … удалён` to the original (salary, order status, order KPI). Salary deletes mark private/Salary/Team first; failures block.
 
 ## Salary targets
 
-- Salary payments: employee privately (receipt confirmation), Salary group (no confirmation).
+- Salary payments: employee privately (with confirm button), Salary group (none).
 - Salary group target is `salary_events`; env fallback never uses Team or completed-orders groups.
 - Payment, accrued bonus, fine, absence, rate change notify employee + Salary group; automatic KPI uses combined summaries.
-- Rate changes: old/new salary, effective date, KPI status.
+- Rate changes: old/new salary, date, KPI status.
 - KPI changes notify Salary group from immutable rate/basis/account snapshots (`196`); no-op saves stay silent.
 
 ## Team events
 
-- No backfill. Manual bonus, fine, and absence notify Team; salary payments and rate changes have terminal skipped Team status.
-- Team messages: amount, full fine/absence detail, author, never salary balance; automatic events name the system.
-- Bonuses omit payment method; private manual bonuses/fines: RU long dates.
+- No backfill. Manual bonus/fine/absence notify Team; salary payments/rate changes: terminal skipped Team status.
+- Team messages: amount, full fine/absence detail, author, never balance; automatic events name the system.
+- Bonuses omit payment method; private manual bonuses/fines use RU long dates.
 
 ## Payroll privacy
 
 - Private RU PNG calendars: MTD salary, KPI, bonuses, fines, absences from joining to the completed day, before payments. Dated `getSalaryBalance()` gives remaining pay and all-time payments (negative = advance). Ranges ≤62 days.
 - Calendar `IMAGE_PROCESS_FAILED` → one JPEG retry; 08:00 watchdog resends failed, not pending, once KPI is final.
-- Salary group: aggregate daily salary/KPI report only, no per-employee KPI.
-- Game Club paid revenue: own text/PNG bucket, excluded elsewhere.
+- Salary group: aggregate daily salary/KPI report, no per-employee KPI.
+- Game Club paid revenue: own text/PNG bucket only.
 - `180`: Game Club rounds send Team RU date, actor, menu, items, total, + paid daily income snapshot at send (Tashkent paid_at, created_at fallback; saved totals). Read errors queue; cron retries; unknown sends held. No costs/tenders.
 - Daily/MTD cafe income uses immutable `orders.total`. Cash/terminal uses payment rows; QR maps to terminal; card/loyalty stay distinct.
 - `daily-salary.js` pages MTD cafe income orders via `loadSalaryRows` (by `id`); unpaged reads cap at 1000 rows.

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Check, CheckCircle2, Copy, Loader2, Plus, Send } from 'lucide-react'
 import CalendarPicker from './CalendarPicker'
 import WorkspaceDialog from './WorkspaceDialog'
+import TelegramLinkQr from './TelegramLinkQr'
 import { supabase } from '../lib/supabase'
 import { EMPLOYEE_JOB_FUNCTIONS, employeeJobFunctionLabel } from '../lib/employeeJobFunctions'
 import {
@@ -41,6 +42,7 @@ const LABELS = {
     lifecycleTelegramFailed: 'Xodim o‘zgarishi saqlandi, lekin ZarKebab Investor guruhiga xabar yuborilmadi.',
     telegramBotMissing: 'VITE_TELEGRAM_BOT_USERNAME sozlanmagan.',
     telegramCopy: 'Nusxalash',
+    telegramQrAlt: 'Xodimning Telegram havolasi QR kodi',
     linkFailed: 'Telegram havolasini yaratib bo‘lmadi. Qayta urinib ko‘ring.',
     createFailed: 'Xodimni saqlab bo‘lmadi. Qayta urinib ko‘ring.',
     copyFailed: 'Nusxalab bo‘lmadi. Havolani maydondan qo‘lda nusxalang.',
@@ -72,6 +74,7 @@ const LABELS = {
     lifecycleTelegramFailed: 'Изменение сотрудника сохранено, но сообщение в группу ZarKebab Investor не отправлено.',
     telegramBotMissing: 'Не настроен VITE_TELEGRAM_BOT_USERNAME.',
     telegramCopy: 'Копировать',
+    telegramQrAlt: 'QR-код ссылки Telegram сотрудника',
     linkFailed: 'Не удалось создать ссылку Telegram. Попробуйте ещё раз.',
     createFailed: 'Не удалось сохранить сотрудника. Попробуйте ещё раз.',
     copyFailed: 'Не удалось скопировать. Скопируйте ссылку из поля вручную.',
@@ -103,6 +106,7 @@ const LABELS = {
     lifecycleTelegramFailed: 'The employee change was saved, but the ZarKebab Investor group notification was not sent.',
     telegramBotMissing: 'VITE_TELEGRAM_BOT_USERNAME is not configured.',
     telegramCopy: 'Copy',
+    telegramQrAlt: 'QR code of the employee Telegram link',
     linkFailed: 'Could not create the Telegram link. Try again.',
     createFailed: 'Could not save the employee. Try again.',
     copyFailed: 'Could not copy. Copy the link from the field by hand.',
@@ -341,6 +345,7 @@ export default function NewEmployeeDialog({ lang, canManage, onClose, onCreated 
         </div>
         {status === 'pending' && registration.url && (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <TelegramLinkQr url={registration.url} alt={l.telegramQrAlt} />
             <input readOnly value={registration.url} aria-label={l.newTelegramTitle} onFocus={event => event.target.select()}
               className="ws-input min-w-[10rem] flex-1 font-mono !text-xs" />
             <button type="button" onClick={copyTelegramLink} className="ws-btn ws-btn-outline ws-btn-sm whitespace-nowrap">

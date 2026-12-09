@@ -987,7 +987,7 @@ test('employee start links accept only the expected token shape', () => {
 
 test('employee linking sends the current Tashkent salary status after confirmation', () => {
   const webhook = fs.readFileSync(new URL('../api/telegram/webhook.js', import.meta.url), 'utf8')
-  assert.match(webhook, /loadSalaryProfiles\(supabase, \[link\.salary_profile_id\]\)/)
+  assert.match(webhook, /loadSalaryProfiles\(supabase, \[outcome\.salaryProfileId\]\)/)
   assert.match(webhook, /buildDailySalaryMessage\(salaryProfile, getTashkentDate\(\), 'ru'\)/)
   assert.match(webhook, /Текущий статус/)
   assert.match(webhook, /linkedMessage\(\)/)
