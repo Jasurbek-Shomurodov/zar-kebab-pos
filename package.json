@@ -7,6 +7,7 @@
     "dev": "vite",
     "bot:telegram": "node bots/telegram-bot.js",
     "db:health": "node scripts/check-db-health.js",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "maps:menu": "node scripts/maps-menu-sync.mjs",
     "maps:content": "node scripts/maps-content.mjs",
     "yandex:menu": "node scripts/maps-menu-sync.mjs",
@@ -39,7 +40,7 @@
     "qrcode": "^1.5.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.22.0",
+    "react-router-dom": "^7.18.7",
     "sharp": "^0.35.5",
     "zod": "^4.6.7"
   },
@@ -51,5 +52,8 @@
     "postcss": "^8.4.35",
     "tailwindcss": "^3.4.1",
     "vite": "^5.1.0"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5"
   }
 }

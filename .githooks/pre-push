@@ -1,0 +1,55 @@
+#!/bin/sh
+# Run before the push what CI ("Project checks") runs after it, so main does not turn
+# red: the dependency audit, then every test with the coverage floor (which also names
+# a new source file that has no test and is not on the `untested` list, and holds the
+# agent-doc size limits). From 8 November to 10 December 2026 half the pushes failed CI
+# on checks that only ran there. Enabled by `npm install` (the `prepare` script).
+# A push that only changes data under deliverables/ or .claude/ skips the tests.
+# See docs/ci.md (Before the push).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+pushed=$(cat)
+zero=0000000000000000000000000000000000000000
+
+# The live-database migration check, when this checkout has it.
+if [ -f scripts/check-pending-migrations.js ]; then
+  echo "pre-push: checking the live database has every migration"
+  if ! node scripts/check-pending-migrations.js; then
+    echo "pre-push: push aborted. Apply the migrations above first (docs/agent/database-testing.md)." >&2
+    exit 1
+  fi
+fi
+
+# Files the pushed commits add, change or remove.
+changed=$(echo "$pushed" | while read -r _ local_sha _ remote_sha; do
+  # An if, not a case: the bash 3.2 that is /bin/sh on macOS misreads a case pattern's ) inside $( ).
+  if [ -z "$local_sha" ] || [ "$local_sha" = "$zero" ]; then continue; fi
+  if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    git diff --name-only "$remote_sha" "$local_sha"
+  else
+    git log --format= --name-only "$local_sha" --not --remotes=origin
+  fi
+done | sort -u)
+if [ -z "$changed" ]; then exit 0; fi
+
+echo "pre-push: dependency audit"
+if ! node scripts/pre-push-audit.mjs; then
+  echo "pre-push: push aborted. Update the dependency named above (docs/ci.md), then push again." >&2
+  exit 1
+fi
+
+if [ -z "$(printf '%s\n' "$changed" | grep -v -e '^deliverables/' -e '^\.claude/')" ]; then
+  echo "pre-push: only data files changed, tests skipped"
+  exit 0
+fi
+
+echo "pre-push: every test and the coverage floor (about a minute)"
+log=$(mktemp "${TMPDIR:-/tmp}/pre-push-tests.XXXXXX")
+if ! TZ=Asia/Tashkent npm run --silent test:coverage >"$log" 2>&1; then
+  # The failing tests and the coverage script's own words, not two thousand passing lines.
+  grep -E '^(✖|not ok)|^ℹ (tests|pass|fail) |^Coverage|^No test runs|^  [a-z]+/.*\.(js|jsx|mjs|cjs)$|below the floor' "$log" | sort -u >&2
+  echo "pre-push: tests or the coverage floor failed, push aborted. Full output: $log" >&2
+  exit 1
+fi
+grep -E '^Coverage' "$log"
+rm -f "$log"
+exit 0

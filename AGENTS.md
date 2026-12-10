@@ -63,7 +63,7 @@ UI rules: `DESIGN.md`.
 
 ## Validation
 
-Run the smallest relevant tests while developing, then `npm test` and `npm run build`. CI (`.github/workflows/checks.yml`) adds the audit, docs check and coverage floor; see `docs/ci.md`.
+Run the smallest relevant tests while developing, then `npm test` and `npm run build`. CI adds the audit, docs check and coverage floor (`docs/ci.md`). Red CI on `main` is yours to fix first.
 
 The Vite large-chunk warning is not a failure. Protected pages need a signed-in browser.
 

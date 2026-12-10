@@ -34,6 +34,7 @@
     "scripts/optimize-menu-images.js",
     "scripts/recreate-current-menu-board.mjs",
     "scripts/seed_pos.mjs",
+    "scripts/send-expense-investor-notifications.mjs",
     "scripts/update-hoggish-assistant.cjs",
     "src/App.jsx",
     "src/components/AccountingKpi.jsx",
