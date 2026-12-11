@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import {
   buildCompletedOrderGroupMessage,
   buildCustomerStatusMessage,
+  formatOpenDuration,
+  formatOrderOpenCloseLine,
   getCompletedOrdersChatIds,
   getRussianOrderItemDisplayName,
   mergeCompletedOrders,
@@ -376,4 +378,40 @@ test('the browser sends its session token with order status notifications', asyn
   const { readFileSync } = await import('node:fs')
   const source = readFileSync(new URL('../src/lib/telegramNotifications.js', import.meta.url), 'utf8')
   assert.match(source, /fetch\('\/api\/telegram\/order-status'[\s\S]*?Authorization: `Bearer \$\{session\.access_token\}`/)
+})
+
+test('completed order group message shows when the table opened, closed and how long it was open', () => {
+  const message = buildCompletedOrderGroupMessage({
+    table_name: 'Stol 8',
+    waiter_name: 'Asil',
+    subtotal: 220000,
+    payment_method: 'terminal',
+    created_at: '2026-12-11T06:28:00.000Z',
+    paid_at: '2026-12-11T08:40:00.000Z',
+    items: [{ name: 'Set', quantity: 4, price: 55000, status: 'served' }],
+  })
+  assert.match(message, /Дата: 11 декабря \| 11:28 → 13:40 \(2 ч 12 мин\)/)
+})
+
+test('open duration reads in hours and minutes', () => {
+  assert.equal(formatOpenDuration(45), '45 мин')
+  assert.equal(formatOpenDuration(120), '2 ч')
+  assert.equal(formatOpenDuration(132), '2 ч 12 мин')
+})
+
+test('open and close line falls back to the close time without a usable open time', () => {
+  assert.equal(formatOrderOpenCloseLine({ paid_at: '2026-12-11T08:40:00.000Z' }), '11 декабря | 13:40')
+  assert.equal(
+    formatOrderOpenCloseLine({ created_at: '2026-12-11T09:00:00.000Z', paid_at: '2026-12-11T08:40:00.000Z' }),
+    '11 декабря | 13:40'
+  )
+})
+
+test('merged completed orders keep the earliest open time', () => {
+  const merged = mergeCompletedOrders([
+    { id: 'a', created_at: '2026-12-11T07:10:00.000Z', paid_at: '2026-12-11T08:40:00.000Z' },
+    { id: 'b', created_at: '2026-12-11T06:28:00.000Z', paid_at: '2026-12-11T08:39:00.000Z' },
+  ])
+  assert.equal(merged.created_at, '2026-12-11T06:28:00.000Z')
+  assert.equal(formatOrderOpenCloseLine(merged), '11 декабря | 11:28 → 13:40 (2 ч 12 мин)')
 })

@@ -1,5 +1,5 @@
 import { inferOrderType, isOffPremiseOrderType, orderTypeLabel } from '../../../src/lib/orderTypes.js'
-import { formatLongDateTime } from '../../../src/lib/dateFormat.js'
+import { formatLongDateTime, formatTime, parseDisplayDate } from '../../../src/lib/dateFormat.js'
 import { getGroupedOrderItems, getOrderPaymentSummary } from '../../../src/lib/analytics.js'
 import { escapeTelegramHtml, TELEGRAM_STATUS_MESSAGES } from './telegram.js'
 import { formatMenuQuantity, isMenuItemSoldByWeight } from '../../../src/lib/menuSaleUnits.js'
@@ -120,6 +120,7 @@ export function mergeCompletedOrders(orders = []) {
       ? [...paymentsByMethod].map(([method, amount]) => ({ method, amount }))
       : [],
     payment_method: unique(rows.map(order => order.payment_method)).join(', '),
+    created_at: earliestTimestamp(rows.map(order => order.created_at)) || first.created_at,
     paid_at: rows.map(order => order.paid_at).filter(Boolean).sort().at(-1) || first.paid_at,
     updated_at: rows.map(order => order.updated_at).filter(Boolean).sort().at(-1) || first.updated_at,
   }
@@ -252,6 +253,41 @@ function formatTelegramDateTime(value) {
   return formatLongDateTime(value, 'ru', '-', { includeYear: false }).replace(/ (\d{2}:\d{2})$/, ' | $1')
 }
 
+function toTimeMs(value) {
+  if (!value) return NaN
+  const date = parseDisplayDate(value)
+  return date ? date.getTime() : NaN
+}
+
+function earliestTimestamp(values) {
+  const valid = values.filter(value => Number.isFinite(toTimeMs(value)))
+  if (valid.length === 0) return null
+  return valid.reduce((earliest, value) => (toTimeMs(value) < toTimeMs(earliest) ? value : earliest))
+}
+
+export function formatOpenDuration(minutes) {
+  const total = Math.max(0, Math.round(Number(minutes) || 0))
+  const hours = Math.floor(total / 60)
+  const rest = total % 60
+  if (hours === 0) return `${rest} мин`
+  return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`
+}
+
+// "11 декабря | 11:28 → 13:40 (2 ч 12 мин)": when the table opened (the order was
+// created), when it was paid, and how long it was open. Falls back to the close time alone.
+export function formatOrderOpenCloseLine(order) {
+  const closedValue = order?.paid_at || order?.updated_at || order?.created_at
+  const closedAt = formatTelegramDateTime(closedValue)
+  const openedMs = toTimeMs(order?.created_at)
+  const closedMs = toTimeMs(closedValue)
+  if (!Number.isFinite(openedMs) || !Number.isFinite(closedMs) || closedMs < openedMs || closedValue === order?.created_at) {
+    return closedAt
+  }
+  const openedTime = formatTime(order.created_at)
+  const duration = formatOpenDuration((closedMs - openedMs) / 60000)
+  return closedAt.replace(/ \| (\d{2}:\d{2})$/, ` | ${openedTime} → $1 (${duration})`)
+}
+
 export function getCompletedOrdersChatIds(env = process.env) {
   const seen = new Set()
   return COMPLETED_ORDER_GROUP_CHAT_ID_ENV_KEYS
@@ -289,7 +325,7 @@ export function buildCompletedOrderGroupMessage(order) {
   const loyaltyOwnerNames = getLoyaltyOwnerNames(order)
   const turboIconCount = Math.min(TURBO_ORDER_MAX_ICONS, Math.floor(grossOrderTotal / TURBO_ORDER_STEP_UZS))
   const turboBadge = turboIconCount > 0 ? ` ${'⚡'.repeat(turboIconCount)}` : ''
-  const closedAt = formatTelegramDateTime(order?.paid_at || order?.updated_at || order?.created_at)
+  const closedAt = formatOrderOpenCloseLine(order)
   const typeIcon = orderTypeIcon(order)
   const header = isOffPremiseOrder(order)
     ? `${typeIcon} Тип: ${escapeTelegramHtml(orderTypeLabel(inferOrderType(order), 'ru'))}`
