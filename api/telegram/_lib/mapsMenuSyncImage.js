@@ -19,9 +19,9 @@ export function formatSum(value) {
   return `${Math.round(Number(value) || 0).toLocaleString('ru-RU').replace(/\s/g, ' ')} сум`
 }
 
-// Characters that fit on a status line inside a tile, for one to three tiles.
+// Characters that fit on a status line inside a tile, for one to four tiles (Google, Yandex, 2GIS, TripAdvisor).
 function tiles3Chars(count) {
-  return count >= 3 ? 26 : count === 2 ? 40 : 70
+  return count >= 4 ? 18 : count === 3 ? 26 : count === 2 ? 40 : 70
 }
 
 export function wrapLine(text, max = MAX_LINE_CHARS) {
@@ -55,6 +55,8 @@ export function buildMapsSyncImageSvg({ diff, maps = [], date, notes = [] } = {}
   const sections = mapsSyncSections(diff, notes)
   const changed = ['added', 'removed', 'repriced', 'renamed'].some(key => (diff?.[key] || []).length)
   const dateLabel = formatLongDate(date, 'ru', date || '—')
+  // The kicker names every map; four maps need the smaller size to stay on one line.
+  const kicker = ['ZAR KEBAB', ...maps.map(map => map.label)].join(' · ').toLocaleUpperCase('ru')
   const leftX = CARD_X + PADDING_X
   const cardWidth = WIDTH - CARD_X * 2
   const parts = []
@@ -74,7 +76,7 @@ export function buildMapsSyncImageSvg({ diff, maps = [], date, notes = [] } = {}
     const x = leftX + index * (tileWidth + 24)
     parts.push(`<rect x="${x}" y="${y}" width="${tileWidth}" height="${tileHeight}" rx="18" fill="#f6efe4"/>`)
     parts.push(`<text x="${x + 28}" y="${y + 42}" font-size="24" fill="#7a6552">${escape(tile.label)}</text>`)
-    parts.push(`<text x="${x + 28}" y="${y + 96}" font-size="44" font-weight="700" fill="#2a1d14">${escape(tile.value)}</text>`)
+    parts.push(`<text x="${x + 28}" y="${y + 96}" font-size="${tiles.length >= 4 ? 36 : 44}" font-weight="700" fill="#2a1d14">${escape(tile.value)}</text>`)
     tile.status.forEach((line, row) => {
       parts.push(`<text x="${x + 28}" y="${y + 130 + row * 28}" font-size="21" fill="#5c7a3a">${escape(line)}</text>`)
     })
@@ -108,7 +110,7 @@ export function buildMapsSyncImageSvg({ diff, maps = [], date, notes = [] } = {}
   <g font-family="Noto Sans">
   <rect x="${CARD_X}" y="${CARD_X}" width="${cardWidth}" height="${cardHeight}" rx="28" fill="white"/>
   <path d="M${CARD_X} ${CARD_X + HEADER_HEIGHT}V${CARD_X + 28}a28 28 0 0 1 28 -28H${CARD_X + cardWidth - 28}a28 28 0 0 1 28 28V${CARD_X + HEADER_HEIGHT}Z" fill="#8b1e1e"/>
-  <text x="${leftX}" y="${CARD_X + 58}" font-size="22" font-weight="700" letter-spacing="3" fill="#f3d9a4">${escape(['ZAR KEBAB', ...maps.map(map => map.label)].join(' · ').toLocaleUpperCase('ru'))}</text>
+  <text x="${leftX}" y="${CARD_X + 58}" font-size="${kicker.length > 44 ? 17 : 22}" font-weight="700" letter-spacing="${kicker.length > 44 ? 2 : 3}" fill="#f3d9a4">${escape(kicker)}</text>
   <text x="${leftX}" y="${CARD_X + 118}" font-size="50" font-weight="700" fill="white">${changed ? 'Меню обновлено' : 'Меню проверено'}</text>
   <text x="${leftX}" y="${CARD_X + 160}" font-size="27" fill="white" fill-opacity="0.88">${escape(dateLabel)}</text>
   ${parts.join('\n  ')}

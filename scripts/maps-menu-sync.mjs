@@ -3,11 +3,13 @@
 //   Google Maps  API: the 04:20 cron publishes it; this run triggers it only if today's run is missing.
 //   Yandex Maps  file: builds deliverables/yandex-menu-regular.yml for the cabinet upload (no write API).
 //   2GIS         link: 2GIS refetches /2gis-menu.csv daily; this run builds deliverables/2gis-menu.csv to check it.
+//   TripAdvisor  file: builds deliverables/tripadvisor-menu.pdf (English, tourist prices; from Supabase, since the
+//                live feed is Russian) and its JSON baseline for the cabinet's Upload menu (no write API).
 // deliverables/maps-sync-state.json remembers when each map was last updated and with which menu, so a
-// map already up to date is skipped (--force redoes it). Add a map (e.g. TripAdvisor) to PROVIDERS.
+// map already up to date is skipped (--force redoes it). Add a map to PROVIDER_INFO and FILE_MAPS.
 //
 //   npm run maps:menu                   all maps (npm run yandex:menu is the same command)
-//   --provider=google|yandex|2gis|all   which maps (default all); comma lists work: --provider=yandex,2gis
+//   --provider=google|yandex|2gis|tripadvisor|all   which maps (default all); comma lists work: --provider=yandex,2gis
 //   --force                             update even maps the state file says are up to date
 //   --from-db                           build from Supabase with this checkout's feed code (.env.local service key)
 //   --dry-run                           report the diff only, write nothing
@@ -27,6 +29,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
+import {
+  TRIPADVISOR_MENU_NAME, TRIPADVISOR_MENU_URL, buildTripAdvisorMenu, buildTripAdvisorMenuPdf, tripAdvisorMenuJson, tripAdvisorOfferCount,
+  tripAdvisorOffers,
+} from '../api/_lib/tripAdvisorMenu.js'
 import { buildTwoGisMenuCsv, parseTwoGisCsv } from '../api/_lib/twoGisMenu.js'
 import { checkEntrances, formatEntranceReport } from './maps-location.mjs'
 
@@ -36,6 +42,8 @@ export const DEFAULT_OUT = 'deliverables/yandex-menu-regular.yml'
 export const TWO_GIS_OUT = 'deliverables/2gis-menu.csv'
 export const TWO_GIS_FEED_URL = 'https://www.zarkebab.uz/2gis-menu.csv'
 export const TWO_GIS_CABINET_URL = 'https://account.2gis.com/'
+export const TRIPADVISOR_OUT = 'deliverables/tripadvisor-menu.json'
+export const TRIPADVISOR_PDF = 'deliverables/tripadvisor-menu.pdf'
 export const STATE_FILE = 'deliverables/maps-sync-state.json'
 export const GOOGLE_RUN_URL = 'https://www.zarkebab.uz/api/google-reviews/run?task=menu'
 // Every map this command keeps in sync. mode: api (we publish), upload (cabinet file), link (map fetches our URL).
@@ -43,6 +51,7 @@ export const PROVIDER_INFO = {
   google: { label: 'Google Maps', mode: 'api' },
   yandex: { label: 'Яндекс Карты', mode: 'upload' },
   '2gis': { label: '2ГИС', mode: 'link' },
+  tripadvisor: { label: 'TripAdvisor', mode: 'upload' },
 }
 export const PROVIDERS = Object.keys(PROVIDER_INFO)
 export const PROVIDER_LABELS = Object.fromEntries(PROVIDERS.map(key => [key, PROVIDER_INFO[key].label]))
@@ -377,11 +386,17 @@ function saveState(state) {
   writeFileSync(resolve(process.cwd(), STATE_FILE), `${JSON.stringify(state, null, 2)}\n`)
 }
 
+// Maps fed a file: its committed baseline (what the map got last time) and how to read offers from it.
+export const FILE_MAPS = {
+  yandex: { path: DEFAULT_OUT, parse: parseOffers },
+  '2gis': { path: TWO_GIS_OUT, parse: twoGisOffers },
+  tripadvisor: { path: TRIPADVISOR_OUT, parse: tripAdvisorOffers },
+}
+
 // One file-based map's offers now and at the last committed upload.
 function providerState(provider, current, outPath) {
-  const parse = provider === 'yandex' ? parseOffers : twoGisOffers
-  const path = provider === 'yandex' ? DEFAULT_OUT : TWO_GIS_OUT
-  const previous = parse(committedUpload(path) || (provider === 'yandex' ? readIfExists(outPath) : readIfExists(resolve(process.cwd(), path))))
+  const { path, parse } = FILE_MAPS[provider]
+  const previous = parse(committedUpload(path) || readIfExists(provider === 'yandex' ? outPath : resolve(process.cwd(), path)))
   const offers = parse(current)
   return {
     provider, label: PROVIDER_LABELS[provider], offers: offers.length, previous: previous.length,
@@ -398,6 +413,27 @@ export function buildReport(states, notes = []) {
     maps: states.map(({ label, offers, previous, status }) => ({ label, offers, previous: previous ?? offers, status: status || '' })),
     notes,
   }
+}
+
+// TripAdvisor gets English names, which only the POS holds (the live feed is Russian), so it always reads Supabase.
+async function buildTripAdvisorFromDb() {
+  const { loadPosMenu } = await import('../api/_lib/posMenu.js')
+  const { categories, items } = await loadPosMenu(await adminSupabase())
+  const menu = buildTripAdvisorMenu(categories, items)
+  // An upload replaces the published menu once approved, so an empty one is never written.
+  if (!tripAdvisorOfferCount(menu)) throw new Error('the TripAdvisor menu has no dishes; refusing to write it')
+  return tripAdvisorMenuJson(menu)
+}
+
+export function tripAdvisorUploadSteps(pdfPath = resolve(process.cwd(), TRIPADVISOR_PDF)) {
+  return [
+    `Upload it in Chrome: ${TRIPADVISOR_MENU_URL}`,
+    '  1. Upload menu (AI-powered).',
+    `  2. Menu name: ${TRIPADVISOR_MENU_NAME}`,
+    `  3. Choose the PDF: ${pdfPath}`,
+    '  4. Review the draft TripAdvisor builds (names, prices, sections).',
+    '  5. Publish (an unreviewed draft publishes itself after 14 days).',
+  ].join('\n')
 }
 
 async function adminSupabase() {
@@ -489,7 +525,7 @@ async function main() {
       if (google.synced) state = recordSync(state, 'google', { hash: 'api', offers: google.offers, at: google.syncedAt })
       states.push({ provider: 'google', label: PROVIDER_LABELS.google, offers: google.offers, status: google.synced ? `обновлено ${formatSyncedAt(google.syncedAt)}` : 'не обновлено сегодня', reviewsNote: google.reviewsNote })
     }
-    for (const [provider, path, file] of [['yandex', outPath, args.out], ['2gis', twoGisPath, TWO_GIS_OUT]]) {
+    for (const [provider, path, file] of [['yandex', outPath, args.out], ['2gis', twoGisPath, TWO_GIS_OUT], ['tripadvisor', resolve(process.cwd(), TRIPADVISOR_OUT), TRIPADVISOR_OUT]]) {
       if (!wants(provider)) continue
       if (!existsSync(path)) throw new Error(`${file} does not exist; run npm run maps:menu first.`)
       const current = providerState(provider, readFileSync(path, 'utf8'), outPath)
@@ -515,15 +551,29 @@ async function main() {
 
   const fileMaps = ['yandex', '2gis'].filter(wants)
   const pending = []
+  const contents = {}
+  let trimmed = 0
   if (fileMaps.length) {
     console.log(args.fromDb ? '\nBuilding the price lists from Supabase…' : `\nDownloading ${FEED_URL}…`)
     const source = args.fromDb ? await buildFromDb() : await fetchLiveFeed()
-    const { yml, trimmed } = trimDescriptions(source)
+    const { yml, trimmed: cut } = trimDescriptions(source)
+    trimmed = cut
     // Each upload replaces the whole list on the map, so an empty file would wipe the menu.
     if (!parseOffers(yml).length) throw new Error('The price list has no offers; refusing to write it.')
     const { csv, offers: twoGisCount } = buildTwoGisMenuCsv(source)
     if (wants('2gis') && !twoGisCount) throw new Error('The 2GIS price list has no offers; refusing to write it.')
-    const contents = { yandex: yml, '2gis': csv }
+    Object.assign(contents, { yandex: yml, '2gis': csv })
+  }
+  if (wants('tripadvisor')) {
+    try {
+      contents.tripadvisor = await buildTripAdvisorFromDb()
+      fileMaps.push('tripadvisor')
+    } catch (error) {
+      console.log(`\n${PROVIDER_LABELS.tripadvisor}: could not build the menu (${error.message}); skipped.`)
+      states.push({ provider: 'tripadvisor', label: PROVIDER_LABELS.tripadvisor, offers: state.tripadvisor?.offers || 0, status: 'ошибка сборки' })
+    }
+  }
+  if (fileMaps.length) {
     for (const provider of fileMaps) {
       const current = providerState(provider, contents[provider], outPath)
       const upToDate = !args.force && isUpToDate(state[provider], current.hash)
@@ -550,9 +600,15 @@ async function main() {
       console.log(`\nWrote ${args.out} — XML ${validateXml(outPath)}.`)
       console.log(`Upload it in Chrome: ${CABINET_URL}`)
       console.log('  Загрузить XLS/YML → choose the file → wait for "Прайс-лист успешно загружен, список товаров обновлен".')
-    } else {
+    } else if (provider === '2gis') {
       writeFileSync(twoGisPath, contents)
       console.log(`\nWrote ${TWO_GIS_OUT}. 2GIS refetches ${TWO_GIS_FEED_URL} by itself (up to a day); no upload needed.`)
+    } else {
+      const menu = JSON.parse(contents)
+      writeFileSync(resolve(process.cwd(), TRIPADVISOR_OUT), contents)
+      writeFileSync(resolve(process.cwd(), TRIPADVISOR_PDF), await buildTripAdvisorMenuPdf(menu))
+      console.log(`\nWrote ${TRIPADVISOR_PDF} (${tripAdvisorOfferCount(menu)} dishes) and its baseline ${TRIPADVISOR_OUT}.`)
+      console.log(tripAdvisorUploadSteps())
     }
   }
   if (!pending.length) {
@@ -563,7 +619,10 @@ async function main() {
     for (const { provider, contents } of pending) state = recordSync(state, provider, { hash: contentHash(contents), offers: states.find(item => item.provider === provider).offers })
     saveState(state)
     await sendTeamReport(buildReport(states.map(item => (pending.some(p => p.provider === item.provider) ? { ...item, status: `обновлено ${formatSyncedAt(new Date().toISOString())}` } : item)), notes), { text: args.text })
-  } else console.log('\nAfter the uploads, run: npm run maps:menu -- --uploaded')
+  } else {
+    const only = args.providers.length < PROVIDERS.length ? ` --provider=${args.providers.join(',')}` : ''
+    console.log(`\nAfter the uploads, run: npm run maps:menu -- --uploaded${only}`)
+  }
   console.log(`Then commit ${STATE_FILE} and the deliverables files so the next run compares against them.`)
 }
 

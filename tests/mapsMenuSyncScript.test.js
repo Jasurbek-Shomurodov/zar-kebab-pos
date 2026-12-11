@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import {
   MAX_DESCRIPTION, buildReport, buildTeamCaption, buildTeamMessage, diffOffers, hasChanges, formatReport, parseArgs, parseOffers,
   tashkentDate, trimDescriptions, trimText, twoGisOffers, PROVIDERS, PROVIDER_INFO, contentHash, formatSyncedAt, isUpToDate, recordSync,
-  googleStatusFromDigest, googleReviewsNote,
+  googleStatusFromDigest, googleReviewsNote, FILE_MAPS, TRIPADVISOR_OUT, TRIPADVISOR_PDF, tripAdvisorUploadSteps,
 } from '../scripts/maps-menu-sync.mjs'
 import { buildMapsSyncImageSvg, wrapLine } from '../api/telegram/_lib/mapsMenuSyncImage.js'
 
@@ -74,17 +74,19 @@ test('the last uploaded file already fits the description limit', () => {
 })
 
 test('parseArgs accepts the documented options only', () => {
-  const defaults = { notes: [], image: '', text: false, skipLocation: false, force: false, providers: ['google', 'yandex', '2gis'] }
+  const defaults = { notes: [], image: '', text: false, skipLocation: false, force: false, providers: ['google', 'yandex', '2gis', 'tripadvisor'] }
   assert.deepEqual(parseArgs([]), { fromDb: false, dryRun: false, uploaded: false, out: 'deliverables/yandex-menu-regular.yml', ...defaults })
   assert.deepEqual(parseArgs(['--from-db', '--dry-run', '--uploaded', '--out=/tmp/x.yml']), { fromDb: true, dryRun: true, uploaded: true, out: '/tmp/x.yml', ...defaults })
   assert.throws(() => parseArgs(['--forse']), /Unknown option/)
   assert.deepEqual(parseArgs(['--provider=2gis']).providers, ['2gis'])
   assert.deepEqual(parseArgs(['--provider=Yandex']).providers, ['yandex'])
-  assert.deepEqual(parseArgs(['--provider=all']).providers, ['google', 'yandex', '2gis'])
+  assert.deepEqual(parseArgs(['--provider=all']).providers, ['google', 'yandex', '2gis', 'tripadvisor'])
   assert.deepEqual(parseArgs(['--provider=2gis,yandex']).providers, ['yandex', '2gis'])
   assert.deepEqual(parseArgs(['--provider=google']).providers, ['google'])
   assert.equal(parseArgs(['--force']).force, true)
-  assert.throws(() => parseArgs(['--provider=tripadvisor']), /Unknown provider/)
+  assert.deepEqual(parseArgs(['--provider=TripAdvisor']).providers, ['tripadvisor'])
+  assert.deepEqual(parseArgs(['--provider=tripadvisor,yandex']).providers, ['yandex', 'tripadvisor'])
+  assert.throws(() => parseArgs(['--provider=foursquare']), /Unknown provider/)
 })
 
 test('npm run maps:menu runs the sync script and yandex:menu stays an alias for the scheduled task', () => {
@@ -185,12 +187,42 @@ test('wrapLine keeps long dish names on several lines without cutting words', ()
   assert.ok(lines.every(line => [...line].length <= 30))
 })
 
-test('every map has a label and a mode, so adding TripAdvisor is one PROVIDER_INFO entry', () => {
-  assert.deepEqual(PROVIDERS, ['google', 'yandex', '2gis'])
+test('every map has a label and a mode, and every file-fed map has a committed baseline', () => {
+  assert.deepEqual(PROVIDERS, ['google', 'yandex', '2gis', 'tripadvisor'])
+  assert.deepEqual(PROVIDER_INFO.tripadvisor, { label: 'TripAdvisor', mode: 'upload' })
   for (const key of PROVIDERS) {
     assert.ok(PROVIDER_INFO[key].label)
     assert.ok(['api', 'upload', 'link'].includes(PROVIDER_INFO[key].mode))
+    if (PROVIDER_INFO[key].mode !== 'api') assert.ok(FILE_MAPS[key]?.path && FILE_MAPS[key]?.parse, key)
   }
+})
+
+test('TripAdvisor: the JSON baseline feeds the shared diff and the run prints the upload steps', () => {
+  assert.equal(TRIPADVISOR_OUT, 'deliverables/tripadvisor-menu.json')
+  assert.equal(TRIPADVISOR_PDF, 'deliverables/tripadvisor-menu.pdf')
+  const menu = items => JSON.stringify({ sections: [{ name: 'Kebab', items }] })
+  const before = FILE_MAPS.tripadvisor.parse(menu([{ id: 'a', name: 'Beef kebab', price: 42000 }, { id: 'b', name: 'Tea', price: 10000 }]))
+  const after = FILE_MAPS.tripadvisor.parse(menu([{ id: 'a', name: 'Beef kebab', price: 48000 }]))
+  const diff = diffOffers(before, after)
+  assert.deepEqual(diff.repriced, [{ id: 'a', name: 'Beef kebab', from: 42000, to: 48000 }])
+  assert.deepEqual(diff.removed.map(row => row.id), ['b'])
+  assert.deepEqual(FILE_MAPS.tripadvisor.parse('not json'), [])
+  assert.equal(contentHash(menu([])), contentHash(menu([])), 'the baseline has no build date')
+  const steps = tripAdvisorUploadSteps('/x/tripadvisor-menu.pdf')
+  assert.match(steps, /tripadvisor\.com\/menu\?locationId=34843209/)
+  assert.match(steps, /Upload menu[\s\S]*Zar Kebab – Main Menu[\s\S]*\/x\/tripadvisor-menu\.pdf[\s\S]*Review the draft[\s\S]*Publish/)
+})
+
+test('the report image fits four map tiles, TripAdvisor included', () => {
+  const empty = { added: [], removed: [], repriced: [], renamed: [] }
+  const maps = [
+    { label: 'Google Maps', offers: 139, previous: 139 }, { label: 'Яндекс Карты', offers: 181, previous: 179 },
+    { label: '2ГИС', offers: 166, previous: 166 }, { label: 'TripAdvisor', offers: 175, previous: 0, status: 'ждёт обновления' },
+  ]
+  const svg = buildMapsSyncImageSvg({ diff: empty, maps, date: '2026-12-11' })
+  assert.match(svg, /font-size="17"[^>]*>ZAR KEBAB · GOOGLE MAPS · ЯНДЕКС КАРТЫ · 2ГИС · TRIPADVISOR</)
+  assert.match(svg, />TripAdvisor</)
+  assert.match(svg, /font-size="36" font-weight="700" fill="#2a1d14">181 \(\+2\)</)
 })
 
 test('the state file skips a map only when it already holds this exact menu', () => {

@@ -1,0 +1,1110 @@
+{
+  "name": "Zar Kebab – Main Menu",
+  "currency": "UZS",
+  "priceMode": "tourist",
+  "sections": [
+    {
+      "name": "Breakfast",
+      "items": [
+        {
+          "id": "zk_english_breakfast",
+          "name": "English Breakfast",
+          "description": "A hearty breakfast with fried eggs, sausages, beans, mushrooms, and herbs.",
+          "price": 78000
+        },
+        {
+          "id": "zk_shakshuka",
+          "name": "Shakshuka",
+          "description": "Eggs in a rich tomato sauce, served with herbs and spices.",
+          "price": 42000
+        },
+        {
+          "id": "i1791828377891",
+          "name": "Bolognese minced meat pancakes",
+          "price": 54000
+        },
+        {
+          "id": "zk_cottage_cheese_crepes",
+          "name": "Cottage Cheese Crepes",
+          "description": "Thin crepes filled with creamy cottage cheese, served with sour cream or jam.",
+          "price": 66000
+        },
+        {
+          "id": "zk_syrniki",
+          "name": "Syrniki",
+          "description": "Tender golden ricotta pancakes, lightly served with fresh mint.",
+          "price": 42000
+        },
+        {
+          "id": "i1785756609839",
+          "name": "Oatmeal Porridge",
+          "description": "350 g — Creamy oatmeal cooked with milk, served with honey, fresh fruit, and nuts. A wholesome and satisfying breakfast to start your day.",
+          "price": 36000
+        },
+        {
+          "id": "i1785756837117",
+          "name": "Classic Semolina Porridge",
+          "description": "Creamy semolina porridge cooked with milk and served with butter. A light, delicious, and nourishing breakfast.",
+          "price": 36000
+        },
+        {
+          "id": "i1785756897075",
+          "name": "Classic Omelet",
+          "description": "A light and fluffy omelet made with fresh eggs, served hot with fresh herbs.",
+          "price": 36000
+        },
+        {
+          "id": "i1787034578692",
+          "name": "Fried egg",
+          "description": "Classic fried eggs made with 2 eggs, with tender whites and golden yolks.",
+          "price": 12000
+        }
+      ]
+    },
+    {
+      "name": "Business lunch",
+      "items": [
+        {
+          "id": "i1782373232835",
+          "name": "Chechevitsa set",
+          "description": "A hearty combo set featuring lentil soup, minced meat shashlik, fresh salad, bread, and refreshing compote. A delicious and satisfying meal all in one!",
+          "price": 54000
+        },
+        {
+          "id": "i1782372544198",
+          "name": "Zarkebab set",
+          "description": "A hearty combo set featuring juicy chicken wing shashlik, fluffy rice, rustic-style potatoes, fresh salad, and refreshing compote. A delicious and satisfying meal for any time of…",
+          "price": 54000
+        },
+        {
+          "id": "i1785832155579",
+          "name": "Olot Samsa Set",
+          "description": "6 traditional Olot-style samsas served with signature sauce and homemade compote. A perfect choice to share with friends or family.",
+          "price": 60000
+        },
+        {
+          "id": "i1785831821783",
+          "name": "Shashlik Lover’s Set",
+          "description": "2 skewers of minced beef shashlik, manti, Olot-style samsa, homemade compote, sauce, and fresh bread. A hearty combo meal for one.",
+          "price": 92000
+        },
+        {
+          "id": "i1785832213229",
+          "name": "Uzbek Pilaf Set",
+          "description": "Traditional Uzbek pilaf served with homemade compote, fresh salad, and warm bread. A hearty and satisfying lunch.",
+          "price": 66000
+        },
+        {
+          "id": "i1785832252990",
+          "name": "Kyiv Set",
+          "description": "Chicken soup, crispy Chicken Kyiv, homemade compote, fresh salad, and warm bread. A complete and satisfying meal.",
+          "price": 54000
+        },
+        {
+          "id": "i1785832288791",
+          "name": "National Lunch Set",
+          "description": "Mastava soup, manti, Olot-style samsa, homemade compote, sauce, and fresh bread. A delicious selection of traditional Uzbek favorites.",
+          "price": 54000
+        },
+        {
+          "id": "i1782380337074",
+          "name": "Pelmen Set",
+          "description": "A hearty combo set featuring traditional dumpling soup, minced meat shashlik, bread and fresh salad, and refreshing compote. A delicious and satisfying meal for any occasion!",
+          "price": 66000
+        }
+      ]
+    },
+    {
+      "name": "Shashleek",
+      "items": [
+        {
+          "id": "i1781174552443",
+          "name": "Vegetable Shashleek",
+          "description": "250 g · 270 kcal — Bell pepper, zucchini, eggplant, corn, tomatoes, onion, lemon, vegetable oil, salt, spices.",
+          "price": 30000
+        },
+        {
+          "id": "m3",
+          "name": "Chicken Fillet Shashlik",
+          "description": "180 g · 410 kcal — Tender and juicy chicken thigh kebab marinated with aromatic spices and grilled over charcoal.",
+          "price": 32000
+        },
+        {
+          "id": "i1780395842182",
+          "name": "Chicken wings",
+          "description": "190 g · 450 kcal — Juicy chicken wings marinated with aromatic spices and grilled over charcoal. Served with onion, offering a rich smoky and appetizing flavor.",
+          "price": 34000
+        },
+        {
+          "id": "zk_lamb_ribs",
+          "name": "Beef Shashleek",
+          "description": "150 g · 420 kcal — Charcoal-grilled tender beef pieces served with lavash, onion, and cabbage salad.",
+          "price": 42000
+        },
+        {
+          "id": "i1780399163257",
+          "name": "Minced Meat Shashlik",
+          "description": "100 g · 210 kcal — Juicy charcoal-grilled shashlik made from minced meat",
+          "price": 36000
+        },
+        {
+          "id": "i1794677213907",
+          "name": "Lamb Shashlik",
+          "price": 48000
+        },
+        {
+          "id": "i1785853567550",
+          "name": "Lamb Loin Kebab",
+          "description": "250 g — Premium lamb loin on the bone, marinated with signature spices and charcoal-grilled to perfection. Tender, juicy, and full of rich smoky flavor.",
+          "price": 114000
+        },
+        {
+          "id": "i1785853723033",
+          "name": "BBQ",
+          "description": "350 g — Three charcoal-grilled lamb chops, marinated in signature spices. Tender, juicy, and served with authentic BBQ flavor.",
+          "price": 198000
+        }
+      ]
+    },
+    {
+      "name": "First Meal",
+      "items": [
+        {
+          "id": "zk_mastava",
+          "name": "Mastava",
+          "description": "250 g · 390 kcal — A traditional Uzbek rice soup made with beef, potatoes, carrots, tomatoes, and fresh herbs. Hearty, warming, and comforting with a homemade taste.",
+          "price": 42000
+        },
+        {
+          "id": "i1779040812644",
+          "name": "Meatball Soup",
+          "description": "Ground beef, onion, rice, spices, carrots, tomatoes, potatoes, salt.",
+          "price": 48000
+        },
+        {
+          "id": "i1779039662758",
+          "name": "Lentil soup",
+          "description": "A smooth and hearty lentil soup made with potatoes, carrots, tomatoes, garlic, and aromatic spices. Served with crispy croutons for an even richer flavor.",
+          "price": 36000
+        },
+        {
+          "id": "i1780677222496",
+          "name": "Pelmeni Soup",
+          "description": "250 g · 420 kcal — A hearty hot soup made with beef, dumplings, potatoes, carrots, chickpeas, and fresh herbs. Rich, aromatic, and comforting with a homemade taste.",
+          "price": 50000
+        },
+        {
+          "id": "i1780646280551",
+          "name": "Okroshka",
+          "description": "400 g · 360 kcal — A light cold dish made with meat, eggs, cucumber, potatoes, fresh herbs, and suzma.",
+          "price": 30000
+        },
+        {
+          "id": "zk_shorva",
+          "name": "Boiled Beef Soup",
+          "description": "250 ml · 430 kcal — A traditional hearty soup slowly cooked with beef, potatoes, carrots, chickpeas, and fresh herbs. It has a mild flavor, rich aroma, and comforting taste.",
+          "price": 54000
+        }
+      ]
+    },
+    {
+      "name": "Combo Sets",
+      "items": [
+        {
+          "id": "i1781345818133",
+          "name": "Set lite",
+          "description": "950 g — Chicken thigh shashleek — 1 piece Chicken wings shashleek — 1 portion Minced meat kebab (shashleek) — 2 pieces G`ijduvon shashleek — 2 pieces Bread — 2 pieces",
+          "price": 210000
+        },
+        {
+          "id": "i1781345889644",
+          "name": "Lula Kebab Set",
+          "description": "1.6 kg · 5290 kcal — Juicy lula kebab — 10 pieces Fresh flatbread — 2 pieces Serves 3–4 people",
+          "price": 288000
+        },
+        {
+          "id": "i1781345939712",
+          "name": "Set Qurutob",
+          "description": "350 g — Qurutob — 1 x Coca-Cola 0.5 L — 1 x (For 1 person)",
+          "price": 102000
+        },
+        {
+          "id": "i1781939800333",
+          "name": "Great Set",
+          "description": "Chicken-thigh shashlik - 1 Minced-meat kebabs - 2 Uzbek flatbread - 1",
+          "price": 83000
+        },
+        {
+          "id": "i1784037395251",
+          "name": "Zarkebab assort",
+          "description": "1.72 kg · 4700 kcal — 2 beef kebabs — 360 g, 2 minced meat kebabs — 240 g, 2 portions of chicken wings — 360 g, 2 chicken fillet kebabs — 360 g, 1 portion of French fries — 150…",
+          "price": 420000
+        },
+        {
+          "id": "i1793029163842",
+          "name": "Chef’s Large Fruit Platter",
+          "description": "4 kg — A generous assortment of grilled specialties, perfect for sharing. Featuring 2 minced meat shashliks, 2 chicken wing portions, 2 pork-free koreyka portions, 4 kofta…",
+          "price": 804000
+        },
+        {
+          "id": "i1793123309569",
+          "name": "Zar Assorti",
+          "description": "1.5 kg — - Beef shashlik — 2 skewers - Minced meat kebab — 2 skewers - Chicken fillet — 2 skewers - Minced meat kebab in lavash — 2 skewers - Karеyka — 1 portion - Kufte — 3…",
+          "price": 648000
+        },
+        {
+          "id": "i1793123881722",
+          "name": "Shashlik Assortment",
+          "description": "Beef kebab — 3 pcs Chicken fillet kebab — 4 pcs Minced meat kebab — 2 pcs Lamb kebab — 3 pcs Chicken wings — 2 pcs Dolma — 1 portion French fries — 2 portions Grilled vegetables…",
+          "price": 912000
+        },
+        {
+          "id": "i1794202983183",
+          "name": "Zarkebab Oriental Set",
+          "description": "- 10 minced-meat lyulya kebabs - 1 pot of orange tea - Iranian baklava",
+          "price": 347000
+        }
+      ]
+    },
+    {
+      "name": "Salads",
+      "items": [
+        {
+          "id": "zk_suzma_salad",
+          "name": "Suzma salad",
+          "description": "150 g · 180 kcal — A smooth and thick suzma salad served with fresh herbs and light spices. Perfectly pairs with kebabs, grilled meat, and hot dishes.",
+          "price": 23000
+        },
+        {
+          "id": "i1791825226422",
+          "name": "Olivier Salad",
+          "description": "Classic Olivier salad made with diced vegetables, tender beef, green peas, and eggs, tossed in a creamy mayonnaise dressing. A delicious and satisfying salad with a delicate…",
+          "price": 55000
+        },
+        {
+          "id": "i1779036764969",
+          "name": "Caesar salad",
+          "description": "250 g · 390 kcal — Iceberg carrots, vegetable broth, roasted chicken, peach, cherry tomatoes, mayonnaise and sugar",
+          "price": 70000
+        },
+        {
+          "id": "zk_garden_salad",
+          "name": "Fresh salad",
+          "description": "350 g · 80 kcal — A fresh salad made with tomatoes, red onion, herbs, and light spices. Perfectly pairs with kebabs and hot dishes.",
+          "price": 42000
+        },
+        {
+          "id": "m9",
+          "name": "Achichuk salad",
+          "description": "180 g · 120 kcal — Fresh tomato salad with red onion, herbs, and light spices",
+          "price": 30000
+        },
+        {
+          "id": "i1782389149074",
+          "name": "Vegetable Ayran",
+          "description": "A light and refreshing dish made with ayran, fresh cucumbers, radishes, and herbs. Especially enjoyable in hot weather.",
+          "price": 24000
+        },
+        {
+          "id": "i1780639689683",
+          "name": "Mujskoy Kapriz Salad",
+          "description": "250 g · 480 kcal — A hearty salad made with beef tongue, chicken, kazy, sausage, beef, cheese, and pickled cucumbers. Mixed with a creamy dressing and topped with grated cheese.",
+          "price": 60000
+        },
+        {
+          "id": "i1780641158794",
+          "name": "Greek Salad",
+          "description": "350 g · 230 kcal — Lettuce, cucumber, cherry tomatoes, red and green bell peppers, lightly dressed with olive oil.",
+          "price": 60000
+        },
+        {
+          "id": "i1780642964998",
+          "name": "Steak Salad",
+          "description": "300 g · 520 kcal — Juicy steak, red onion, sweet bell pepper (red or green), fresh salad leaves, cheese",
+          "price": 114000
+        },
+        {
+          "id": "i1780643843731",
+          "name": "Crispy Eggplant Salad",
+          "description": "250 g · 320 kcal — Tasty salad with crispy eggplant, cherry tomatoes, and arugula",
+          "price": 66000
+        },
+        {
+          "id": "i1780734778866",
+          "name": "Salad with beef tongue",
+          "description": "250 g · 420 kcal — Tender slices of slow-cooked beef tongue with cherry tomatoes, red and green bell peppers, fresh lettuce leaves, pickled cucumbers, and sweet corn.",
+          "price": 114000
+        },
+        {
+          "id": "i1786777446706",
+          "name": "Fermented Milk",
+          "description": "Traditional kefir, a refreshing fermented dairy product with a thick, creamy texture and a pleasantly tangy taste. A perfect addition to your meal.",
+          "price": 18000
+        },
+        {
+          "id": "i1789891102596",
+          "name": "“Zarkebab” Salad",
+          "description": "A flavorful salad made with tender beef, Bulgarian pepper, and a special blend of aromatic spices. Served with sesame seeds on top for an extra nutty flavor and a delicate crunch.",
+          "price": 65000
+        },
+        {
+          "id": "i1792163092442",
+          "name": "Beetroot salad",
+          "price": 66000
+        },
+        {
+          "id": "i1796960227095",
+          "name": "New Year's salad",
+          "description": "Cherry tomatoes greens onions",
+          "price": 42000
+        }
+      ]
+    },
+    {
+      "name": "Main dishes",
+      "items": [
+        {
+          "id": "i1779094589474-option_1782757635126",
+          "name": "Qurutob (1 person)",
+          "description": "A traditional dish made with creamy suzma, fresh vegetables, herbs, and aromatic spices, topped with tender beef. Rich, satisfying, and full of fresh, tangy flavor.",
+          "price": 96000
+        },
+        {
+          "id": "i1779094589474-option_1782757673683",
+          "name": "Qurutob (2-3 person)",
+          "description": "A traditional dish made with creamy suzma, fresh vegetables, herbs, and aromatic spices, topped with tender beef. Rich, satisfying, and full of fresh, tangy flavor.",
+          "price": 174000
+        },
+        {
+          "id": "i1779094589474-option_1782757735368",
+          "name": "Qurutob (4-5 person)",
+          "description": "A traditional dish made with creamy suzma, fresh vegetables, herbs, and aromatic spices, topped with tender beef. Rich, satisfying, and full of fresh, tangy flavor.",
+          "price": 312000
+        },
+        {
+          "id": "i1783580486819-option_1787127000971",
+          "name": "Plov",
+          "description": "Traditional Uzbek plov cooked with flaxseed oil, rice, meat, carrots, and aromatic spices.",
+          "price": 66000
+        },
+        {
+          "id": "i1783580486819-option_1787127042979",
+          "name": "Plov (Horse- Meat)",
+          "description": "Traditional Uzbek plov cooked with flaxseed oil, rice, meat, carrots, and aromatic spices.",
+          "price": 12000
+        },
+        {
+          "id": "i1780904254807",
+          "name": "Dumplings",
+          "description": "Delicate dumplings made from thin dough and filled with juicy seasoned minced meat. Served with warm broth or suzma sauce for a tender and satisfying taste.",
+          "price": 54000
+        },
+        {
+          "id": "i1783606193671",
+          "name": "Kazan Kebab",
+          "description": "Tender meat and golden potatoes slowly cooked in a traditional kazan. A hearty national dish with rich flavor and aromatic spices.",
+          "price": 108000
+        },
+        {
+          "id": "i1784781493917",
+          "name": "French-Style Beef",
+          "description": "320 g — Tender beef baked with mushrooms, tomatoes, and melted cheese until golden and flavorful.",
+          "price": 108000
+        },
+        {
+          "id": "i1783858095607",
+          "name": "Uyghur Lagman",
+          "description": "250 g · 420 kcal — A traditional Uyghur dish made with hand-pulled noodles, beef, and fresh vegetables. Served with a rich and aromatic sauce.",
+          "price": 66000
+        },
+        {
+          "id": "i1784779843163",
+          "name": "Beef Say",
+          "description": "450 g — Tender beef stir-fried over high heat with bell peppers, onions, and aromatic spices.",
+          "price": 84000
+        },
+        {
+          "id": "i1784780564944",
+          "name": "Chicken Say",
+          "description": "400 g — Tender chicken stir-fried over high heat with bell peppers, onions, and aromatic spices.",
+          "price": 66000
+        },
+        {
+          "id": "i1784780809325",
+          "name": "Thai Beef",
+          "description": "350 g — Tender beef stir-fried over high heat with bell peppers, onions, fresh vegetables, and a signature Thai sweet chili sauce.",
+          "price": 114000
+        },
+        {
+          "id": "i1784781996312",
+          "name": "Beef Medallions in Cream Sauce",
+          "description": "250 g — Tender beef medallions cooked in a rich cream sauce with mushrooms and aromatic herbs for a delicate, refined flavor.",
+          "price": 115000
+        },
+        {
+          "id": "i1784782369295",
+          "name": "Beef Stroganoff",
+          "description": "Tender beef strips cooked with mushrooms and onions in a rich creamy sauce, served with mashed potatoes or French fries.",
+          "price": 66000
+        },
+        {
+          "id": "i1784782809475",
+          "name": "Beefsteak",
+          "description": "Juicy beefsteak made from premium beef, served with mashed potatoes, rice or buckwheat and fresh vegetables.",
+          "price": 60000
+        },
+        {
+          "id": "i1784875439403",
+          "name": "Dolma",
+          "description": "300 g — A traditional dish of grape leaves stuffed with seasoned minced meat and rice, gently cooked with aromatic herbs and spices.",
+          "price": 54000
+        },
+        {
+          "id": "i1785509024176",
+          "name": "Dumplings",
+          "description": "450 g — Five traditional Uyghur manti served with fresh Uzbek bread, signature sauce, and homemade fruit compote. A hearty and satisfying lunch set, perfect for lunch.",
+          "price": 60000
+        },
+        {
+          "id": "i1785828291998",
+          "name": "Olot samsa",
+          "description": "A traditional Uzbek pastry prepared in the Olot style. Filled with tender beef, onions, and aromatic spices, then baked until golden and crispy. Crispy on the outside, juicy and…",
+          "price": 14000
+        },
+        {
+          "id": "i1789890930069",
+          "name": "Homestyle Potatoes",
+          "description": "350 g — English Golden, crispy potatoes fried with tender beef, onions, and aromatic herbs. A simple, hearty, and delicious dish with the comforting taste of homemade cooking!",
+          "price": 54000
+        },
+        {
+          "id": "i1787060632414",
+          "name": "Meat with mushrooms",
+          "description": "Tender meat with savory mushrooms and melted cheese, served over fluffy rice. A rich and flavorful combination crafted for a truly satisfying dining experience.",
+          "price": 108000
+        },
+        {
+          "id": "i1787153682046",
+          "name": "Osh 1kg",
+          "description": "Traditional Uzbek plov made with fragrant rice, tender meat, sweet carrots, and aromatic spices. A rich and hearty dish that brings together the authentic flavors of Uzbek cuisine.",
+          "price": 216000
+        },
+        {
+          "id": "i1787201461035",
+          "name": "Fried Lagman",
+          "description": "450 g — Hand-pulled noodles stir-fried to perfection with tender meat and fresh vegetables, creating a rich harmony of flavors and an authentic taste of Central Asian cuisine.",
+          "price": 54000
+        },
+        {
+          "id": "i1792128726626",
+          "name": "Chicken steak",
+          "description": "450 g — Tender chicken fillet served with a creamy signature sauce, accompanied by grilled seasonal vegetables and cherry tomatoes. An elegant dish with a delicate flavor and a…",
+          "price": 107000
+        },
+        {
+          "id": "i1792167135674",
+          "name": "Homemade cutlet",
+          "description": "Juicy homemade cutlet served with fluffy rice drizzled with a rich sauce, fresh green salad with pine nuts, and ripe cherry tomatoes. A delightful combination of comforting…",
+          "price": 80000
+        },
+        {
+          "id": "i1792926042468",
+          "name": "Chef’s Special Dish",
+          "description": "Tender, perfectly grilled meat topped with melted cheese, served with creamy mashed potatoes, fluffy rice, and fresh cherry tomatoes. A delicious harmony of rich flavors and…",
+          "price": 66000
+        }
+      ]
+    },
+    {
+      "name": "Sides",
+      "items": [
+        {
+          "id": "zk_fries",
+          "name": "French fries",
+          "description": "120 g · 350 kcal — Golden French fries with a crispy outside and soft inside. Served with ketchup, perfect as a side dish or a tasty snack.",
+          "price": 24000
+        },
+        {
+          "id": "i1781921430073",
+          "name": "Rice",
+          "description": "200 g — Fluffy steamed rice — a classic side dish.",
+          "price": 18000
+        },
+        {
+          "id": "i1785399174862",
+          "name": "Vegetable Side Dish",
+          "description": "A colorful mix of fresh broccoli, bell peppers, onions, mushrooms, and sweet corn, lightly sautéed with delicate seasonings. A healthy and flavorful side that pairs perfectly…",
+          "price": 42000
+        },
+        {
+          "id": "i1792142864629",
+          "name": "Dumplings",
+          "description": "400 g · 500 kcal — Semi-finished products. Fleshy. 400g.",
+          "price": 48000
+        },
+        {
+          "id": "i1792143860117",
+          "name": "Manti",
+          "description": "430 g · 600 kcal — Semi-finished meat manti. 430g.",
+          "price": 54000
+        },
+        {
+          "id": "i1795780730392",
+          "name": "Sandwich",
+          "price": 18000
+        }
+      ]
+    },
+    {
+      "name": "Bread",
+      "items": [
+        {
+          "id": "i1781183420696",
+          "name": "Patir",
+          "description": "Traditional Bukhara-style patir bread, freshly baked with a golden crust and a soft, fluffy interior. Rich in flavor and perfect to accompany any meal.",
+          "price": 22000
+        },
+        {
+          "id": "i1786695051870-option_1786779215793",
+          "name": "Bread 1/2",
+          "description": "Baked in the oven",
+          "price": 5000
+        },
+        {
+          "id": "i1786695051870-option_1786779327921",
+          "name": "Bread",
+          "description": "Baked in the oven",
+          "price": 10000
+        },
+        {
+          "id": "i1791825018351",
+          "name": "Assorted Bread",
+          "description": "A delicious assortment of freshly baked bread, featuring a variety of textures and flavors. Perfect for sharing and complementing any meal.",
+          "price": 30000
+        }
+      ]
+    },
+    {
+      "name": "Drinks",
+      "items": [
+        {
+          "id": "i1781251954906",
+          "name": "Childhood compote",
+          "description": "1.25 L — A refreshing homemade drink made from fresh fruits and berries, with a naturally sweet and nostalgic taste.",
+          "price": 28000
+        },
+        {
+          "id": "i1779434003604-option_1783523445693",
+          "name": "MOJITO (KIWI MOJITO)",
+          "description": "A refreshing mojito made with lime, fresh mint, ice, and fruity syrup. A perfect drink for a hot day.",
+          "price": 72000
+        },
+        {
+          "id": "i1779434003604-option_1783523476443",
+          "name": "MOJITO (MANGO MARACUYA)",
+          "description": "A refreshing mojito made with lime, fresh mint, ice, and fruity syrup. A perfect drink for a hot day.",
+          "price": 72000
+        },
+        {
+          "id": "i1779434003604-option_1783523499259",
+          "name": "MOJITO (STRAWBERRY MOJITO)",
+          "description": "A refreshing mojito made with lime, fresh mint, ice, and fruity syrup. A perfect drink for a hot day.",
+          "price": 72000
+        },
+        {
+          "id": "i1779434003604-option_1783523517396",
+          "name": "MOJITO (TARRAGON MOJITO)",
+          "description": "A refreshing mojito made with lime, fresh mint, ice, and fruity syrup. A perfect drink for a hot day.",
+          "price": 72000
+        },
+        {
+          "id": "i1779434003604-option_1783523538075",
+          "name": "MOJITO (MALINALI MOJITO)",
+          "description": "A refreshing mojito made with lime, fresh mint, ice, and fruity syrup. A perfect drink for a hot day.",
+          "price": 72000
+        },
+        {
+          "id": "i1779434003604-option_1783523580605",
+          "name": "MOJITO (POMEGRANATE MOJITO)",
+          "description": "A refreshing mojito made with lime, fresh mint, ice, and fruity syrup. A perfect drink for a hot day.",
+          "price": 72000
+        },
+        {
+          "id": "i1787230854048-option_1787893717852",
+          "name": "Raspberry Mojito (Ocean Mojito)",
+          "description": "Refreshing mojitos crafted with fresh mint, zesty lime, sparkling soda, and a delightful variety of fruity flavors. Light, vibrant, and perfectly refreshing with every sip.",
+          "price": 36000
+        },
+        {
+          "id": "i1787230854048-option_1787894075296",
+          "name": "Raspberry Mojito (Tarragon Mojito)",
+          "description": "Refreshing mojitos crafted with fresh mint, zesty lime, sparkling soda, and a delightful variety of fruity flavors. Light, vibrant, and perfectly refreshing with every sip.",
+          "price": 36000
+        },
+        {
+          "id": "i1787230854048-option_1787894244067",
+          "name": "Raspberry Mojito (Mango and Passion Mojito)",
+          "description": "Refreshing mojitos crafted with fresh mint, zesty lime, sparkling soda, and a delightful variety of fruity flavors. Light, vibrant, and perfectly refreshing with every sip.",
+          "price": 36000
+        },
+        {
+          "id": "i1781112203589-option_1782536540722",
+          "name": "Viko Cherry Flavour",
+          "price": 36000
+        },
+        {
+          "id": "i1781112203589-option_1782536594643",
+          "name": "Viko Apple Flavor",
+          "price": 36000
+        },
+        {
+          "id": "i1781112203589-option_1782758517313",
+          "name": "Viko Pomegranate Flavor",
+          "price": 36000
+        },
+        {
+          "id": "i1781112950018-option_1782536239135",
+          "name": "Bliss Cherry Flavor",
+          "price": 28000
+        },
+        {
+          "id": "i1781112950018-option_1782536312676",
+          "name": "Blis Pineapple Flavor",
+          "price": 28000
+        },
+        {
+          "id": "i1781112950018-option_1782536353202",
+          "name": "Bliss Multifruit",
+          "price": 28000
+        },
+        {
+          "id": "i1781112950018-option_1782536497147",
+          "name": "Bliss Green Apple Flavor",
+          "price": 28000
+        },
+        {
+          "id": "i1781112950018-option_1782827938440",
+          "name": "Bliss Wild Berries",
+          "price": 28000
+        },
+        {
+          "id": "i1781112950018-option_1782828248795",
+          "name": "Bliss Orange Flavor",
+          "price": 28000
+        },
+        {
+          "id": "i1781112950018-option_1782828278556",
+          "name": "Bliss Lemon & Mint",
+          "price": 28000
+        },
+        {
+          "id": "i1781112950018-option_1782828605157",
+          "name": "Bliss Delicate Peach",
+          "price": 28000
+        },
+        {
+          "id": "i1781508355657",
+          "name": "Childhood compote- 500",
+          "description": "A homemade childhood-style compote made with apples, sour cherries, and sweet cherries. A naturally fruity, refreshing drink that brings back the warmth and nostalgia of childhood",
+          "price": 14000
+        },
+        {
+          "id": "zk_ayran-option_1787041012814",
+          "name": "Ayran-500",
+          "description": "90 kcal — A traditional ayran drink made from yogurt and water, with a light, creamy texture and a refreshing, tangy taste. The perfect cooling accompaniment to any meal.",
+          "price": 24000
+        }
+      ]
+    },
+    {
+      "name": "Carbonated Drinks",
+      "items": [
+        {
+          "id": "i1781094719995-option_1782730064888",
+          "name": "Coca-Cola (Coke-Cola 1,5L)",
+          "price": 26000
+        },
+        {
+          "id": "i1781094719995-option_1782759269983",
+          "name": "Coca-Cola (Coke-Cola 1L)",
+          "price": 20000
+        },
+        {
+          "id": "i1781094719995-option_1783620595147",
+          "name": "Coca-Cola (Coke-Cola 0.5L)",
+          "price": 12000
+        },
+        {
+          "id": "i1781094719995-option_1785327712377",
+          "name": "Coca-Cola Zero 0.5L",
+          "price": 12000
+        },
+        {
+          "id": "i1781094719995-option_1787757970506",
+          "name": "Coca-Cola Zero 1L",
+          "price": 20000
+        },
+        {
+          "id": "i1781093443757-option_1782730326868",
+          "name": "Pepsi 1,5L",
+          "price": 30000
+        },
+        {
+          "id": "i1781093443757-option_1782759315827",
+          "name": "Pepsi 1L",
+          "price": 24000
+        },
+        {
+          "id": "i1781093443757-option_1782831018517",
+          "name": "Pepsi 0,5l",
+          "price": 12000
+        },
+        {
+          "id": "i1781093532144",
+          "name": "Fuse Tea",
+          "description": "1 L",
+          "price": 22000
+        },
+        {
+          "id": "i1781022362552-option_1783620466962",
+          "name": "Blank Bleu non-carbonated",
+          "price": 30000
+        },
+        {
+          "id": "i1781022362552-option_1783620487882",
+          "name": "Blanc Bleu carbonated water",
+          "price": 30000
+        },
+        {
+          "id": "i1781021545650",
+          "name": "Borjomi",
+          "description": "500 ml",
+          "price": 28000
+        },
+        {
+          "id": "i1781093871849",
+          "name": "Fanta",
+          "description": "250 ml",
+          "price": 19000
+        },
+        {
+          "id": "i1781094551763",
+          "name": "Zero Cola",
+          "description": "250 ml",
+          "price": 14000
+        },
+        {
+          "id": "i1781109036776",
+          "name": "Adrenaline",
+          "description": "500 ml",
+          "price": 32000
+        },
+        {
+          "id": "i1781109832390-option_1782759144722",
+          "name": "Red Bull 355ml",
+          "price": 48000
+        },
+        {
+          "id": "i1781109832390-option_1784741060325",
+          "name": "Red Bull 250ml",
+          "price": 36000
+        },
+        {
+          "id": "i1781549936703-option_1782717468019",
+          "name": "Hydrolife 1.5 L",
+          "price": 12000
+        },
+        {
+          "id": "i1781549936703-option_1782733293844",
+          "name": "Hydrolife 1 L",
+          "price": 12000
+        },
+        {
+          "id": "i1781549936703-option_1782733307505",
+          "name": "Hydrolife 0,5 L",
+          "price": 6000
+        },
+        {
+          "id": "i1781549936703-option_1783620884396",
+          "name": "Hydrolife (Carbonated water 1.5L)",
+          "price": 14000
+        },
+        {
+          "id": "i1781549936703-option_1784880640416",
+          "name": "Hydrolife (Carbonated water 0.5L)",
+          "price": 6000
+        },
+        {
+          "id": "i1781549936703-option_1786624751247",
+          "name": "Hydrolife (Gazlik suv 1l)",
+          "price": 12000
+        },
+        {
+          "id": "i1782829439467-option_1785677048077",
+          "name": "Sprite 1.5L",
+          "price": 26000
+        },
+        {
+          "id": "i1782829439467-option_1785677108999",
+          "name": "Sprite 1L",
+          "price": 20000
+        },
+        {
+          "id": "i1786549344044",
+          "name": "Chortoq",
+          "description": "Naturally sparkling therapeutic table mineral water. Served chilled.",
+          "price": 24000
+        },
+        {
+          "id": "i1781094876388-option_1782759223963",
+          "name": "Fanta 1.5L",
+          "price": 30000
+        },
+        {
+          "id": "i1781094876388-option_1782759238239",
+          "name": "Fanta 1L",
+          "price": 24000
+        },
+        {
+          "id": "i1781094876388-option_1783620416900",
+          "name": "Fanta Pear 1.5L",
+          "price": 30000
+        },
+        {
+          "id": "i1790087359898",
+          "name": "cappy",
+          "price": 16000
+        },
+        {
+          "id": "i1794909236140",
+          "name": "Limonade",
+          "price": 22000
+        }
+      ]
+    },
+    {
+      "name": "Coffee",
+      "items": [
+        {
+          "id": "i1780411766263",
+          "name": "Cappuccino",
+          "description": "250 ml — A classic Italian coffee made with espresso, steamed milk, and rich milk foam. It offers a smooth, balanced flavor and a pleasant aroma.",
+          "price": 30000
+        },
+        {
+          "id": "i1780412111537",
+          "name": "Latte",
+          "description": "300 ml — A smooth coffee drink made with one shot of espresso and a generous amount of steamed milk. It has a mild flavor, a light layer of milk foam, and a pleasant coffee aroma.",
+          "price": 30000
+        },
+        {
+          "id": "i1780684324506",
+          "name": "Americano",
+          "description": "A classic black coffee made with espresso and hot water. It has a rich coffee flavor, a pleasant aroma, and a light bitterness.",
+          "price": 30000
+        },
+        {
+          "id": "i1781091355249",
+          "name": "Espresso",
+          "description": "A strong and rich coffee brewed under high pressure from finely ground coffee beans. It has a bold aroma, deep flavor, and a light bitterness.",
+          "price": 25000
+        }
+      ]
+    },
+    {
+      "name": "Desserts",
+      "items": [
+        {
+          "id": "i1786516531928",
+          "name": "Pakhlava iranski",
+          "description": "A soft and fluffy nutty dessert.",
+          "price": 42000
+        },
+        {
+          "id": "i1793023303135",
+          "name": "Fruit Platter",
+          "price": 360000
+        },
+        {
+          "id": "i1793090227955",
+          "name": "Chocolate is not a fandan",
+          "description": "250 g — A rich and delicate chocolate fondant dusted with powdered sugar, served with creamy vanilla ice cream, fresh strawberries, toasted almonds, and a touch of pistachio. A…",
+          "price": 54000
+        },
+        {
+          "id": "i1796959700459-option_1796959902720",
+          "name": "Fruit cake (20 cm)",
+          "price": 240000
+        },
+        {
+          "id": "i1796959700459-option_1796959968951",
+          "name": "Fruit cake (25 cm)",
+          "price": 300000
+        },
+        {
+          "id": "i1796959700459-option_1796959970848",
+          "name": "Fruit cake (30 cm)",
+          "price": 360000
+        }
+      ]
+    },
+    {
+      "name": "Tea",
+      "items": [
+        {
+          "id": "m11",
+          "name": "Black Tea",
+          "description": "350 ml — Aromatic, hot, and refreshing traditional black tea.",
+          "price": 10000
+        },
+        {
+          "id": "i1781512170906",
+          "name": "Green tea",
+          "description": "A light, aromatic, and refreshing traditional green tea.",
+          "price": 10000
+        },
+        {
+          "id": "i1780393353550",
+          "name": "Lemon tea",
+          "description": "Aromatic hot tea brewed with fresh lemon slices and mint.",
+          "price": 18000
+        },
+        {
+          "id": "i1780385335358",
+          "name": "Raspberry tea",
+          "description": "A hot and aromatic tea with a rich raspberry flavour, perfect for warming up and relaxing.",
+          "price": 54000
+        },
+        {
+          "id": "i1781511572331",
+          "name": "Ginger tea",
+          "description": "A warm and aromatic tea with ginger and lemon, offering a bright and refreshing flavour.",
+          "price": 54000
+        },
+        {
+          "id": "i1781511774584",
+          "name": "Fruit tea",
+          "description": "A warm and aromatic tea with the rich flavour of fruits and berries.",
+          "price": 54000
+        },
+        {
+          "id": "i1792130271587",
+          "name": "Ginger tea",
+          "description": "A fragrant hot tea brewed with fresh lemon slices and ginger.",
+          "price": 36000
+        },
+        {
+          "id": "i1792158775697",
+          "name": "Passion Fruit Tea",
+          "description": "Exotic tea infused with the distinctive sweet-and-tangy flavor of passion fruit. A vibrant tropical aroma makes every sip refreshing and memorable.",
+          "price": 54000
+        },
+        {
+          "id": "i1792158887348",
+          "name": "Strawberry Tea",
+          "description": "Delicate tea with the sweet, fruity flavor of strawberries and a pleasant berry aroma. A lovely choice for a light and enjoyable tea experience.",
+          "price": 54000
+        },
+        {
+          "id": "i1792159707526",
+          "name": "Mango – Strawberry Tea",
+          "description": "A delightful combination of sweet, tropical mango and juicy strawberries blended into an aromatic tea. A fruity harmony of tropical sweetness and refreshing berry notes.",
+          "price": 54000
+        },
+        {
+          "id": "i1792159887490",
+          "name": "Mango – Orange Tea",
+          "description": "A vibrant tea combining the tropical sweetness of mango with the bright citrus notes of orange. A fragrant and refreshing blend full of fruity character.",
+          "price": 54000
+        },
+        {
+          "id": "i1792162591680",
+          "name": "Strawberry – Orange Tea",
+          "description": "A refreshing blend of sweet strawberries and zesty orange, creating a delightful balance of berry sweetness and citrus freshness. Fruity, aromatic, and full of flavor.",
+          "price": 54000
+        }
+      ]
+    },
+    {
+      "name": "Alcohol",
+      "items": [
+        {
+          "id": "i1787496889191",
+          "name": "Qurt",
+          "price": 24000
+        },
+        {
+          "id": "i1784057744244",
+          "name": "Almond",
+          "price": 18000
+        },
+        {
+          "id": "i1781547264124",
+          "name": "Assorted snack boxes",
+          "price": 78000
+        },
+        {
+          "id": "i1781547437010",
+          "name": "Sarbast",
+          "price": 42000
+        },
+        {
+          "id": "i1781547583722",
+          "name": "Tuborg",
+          "price": 36000
+        },
+        {
+          "id": "i1787757681085",
+          "name": "Sarbast lite",
+          "price": 42000
+        },
+        {
+          "id": "i1787471758083-option_1794331871854",
+          "name": "Xortisa (500 ml)",
+          "price": 114000
+        },
+        {
+          "id": "i1787471758083-option_1794368508317",
+          "name": "Xortisa (750 ml)",
+          "price": 138000
+        },
+        {
+          "id": "i1791448774702",
+          "name": "Exclusive",
+          "price": 150000
+        },
+        {
+          "id": "i1788960170414",
+          "name": "Gudauri Vino",
+          "price": 204000
+        },
+        {
+          "id": "i1791654445779",
+          "name": "Grigoryan",
+          "price": 197000
+        },
+        {
+          "id": "i1791707593463",
+          "name": "Царская",
+          "price": 276000
+        },
+        {
+          "id": "i1792846925008-option_1793453685681",
+          "name": "Ambarnaya 750ml",
+          "price": 168000
+        },
+        {
+          "id": "i1792846925008-option_1793453708681",
+          "name": "Ambarnaya 500ml",
+          "price": 138000
+        },
+        {
+          "id": "i1795101144665",
+          "name": "Naleyka",
+          "description": "750 ml",
+          "price": 155000
+        }
+      ]
+    }
+  ]
+}
