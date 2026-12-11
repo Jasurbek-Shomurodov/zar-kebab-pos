@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<yml_catalog date="2026-12-08T10:34:59+00:00">
+<yml_catalog date="2026-12-11T04:14:45+00:00">
   <shop>
     <name>Zar Kebab</name>
     <company>Zar Kebab</company>
@@ -507,6 +507,15 @@
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1792163092442-1792163131386-ayor4uv9.png</picture>
+      </offer>
+      <offer id="i1796960227095">
+        <name>Новогодний салат</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>6</categoryId>
+        <price>35000</price>
+        <currencyId>UZS</currencyId>
+        <description>Помидоры черри зелень лук</description>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1796960227095-1796961327942-99iy8jn3.png</picture>
       </offer>
       <offer id="i1779094589474-option-1782757635126">
         <name>Курутоб (1 человек)</name>
@@ -1335,6 +1344,33 @@
         <currencyId>UZS</currencyId>
         <description>250 г — Нежный шоколадный фондан под сахарной пудрой, подаётся с кремовым ванильным мороженым, свежей клубникой, обжаренным миндалём и нотками фисташки. Изысканное сочетание вкусов для истинного наслаждения.</description>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1793090227955-1793090399363-p7yycs2z.png</picture>
+      </offer>
+      <offer id="i1796959700459-option-1796959902720">
+        <name>Фруктовый торт (20 см)</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>13</categoryId>
+        <price>200000</price>
+        <currencyId>UZS</currencyId>
+        <description>Banan va</description>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1796959700459-1796959732253-1prx4dla.png</picture>
+      </offer>
+      <offer id="i1796959700459-option-1796959968951">
+        <name>Фруктовый торт (25 см)</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>13</categoryId>
+        <price>250000</price>
+        <currencyId>UZS</currencyId>
+        <description>Banan va</description>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1796959700459-1796959732253-1prx4dla.png</picture>
+      </offer>
+      <offer id="i1796959700459-option-1796959970848">
+        <name>Фруктовый торт (30 см)</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>13</categoryId>
+        <price>300000</price>
+        <currencyId>UZS</currencyId>
+        <description>Banan va</description>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1796959700459-1796959732253-1prx4dla.png</picture>
       </offer>
       <offer id="m11">
         <name>Чёрный чай</name>
