@@ -7,21 +7,21 @@ import { Shimmer } from './PageShimmer'
 
 const labels = {
   uz: {
-    title: 'Kechagi hisob', income: 'Kafe daromadi', costOfGoods: 'Tannarx', salary: 'Hisoblangan ish haqi', kpi: 'Avtomatik KPI-bonuslar',
+    title: 'Kechagi hisob', income: 'Kafe daromadi', costOfGoods: 'Tannarx', salary: 'Hisoblangan ish haqi', kpi: 'Avtomatik KPI-bonuslar', manualAdjustments: 'Qo‘lda bonuslar − jarimalar',
     rent: 'Ijara', utilities: 'Kommunal', meals: 'Xodimlar ovqati ({count} × {amount})', tax: 'Taxminiy soliq ({rate}%)', netProfit: 'Sof foyda',
     fixed: 'Doimiy xarajatlar', formula: '{fixed} ÷ (1 − {cogs} tannarx − {rate}% soliq)', result: 'Zararsizlik daromadi',
     noCost: 'Har bir sotilgan mahsulot tannarxi ma’lum emas — maqsad avvalgicha qoldi.', empty: 'Hali hisob yo‘q. Kunlik hisobot yuborilgach har kuni ertalab hisoblanadi.',
     failed: 'Kechagi hisobni yuklab bo‘lmadi', retry: 'Qayta urinish',
   },
   ru: {
-    title: 'Расчёт за вчера', income: 'Выручка кафе', costOfGoods: 'Себестоимость', salary: 'Начисленная зарплата', kpi: 'Автоматические KPI-бонусы',
+    title: 'Расчёт за вчера', income: 'Выручка кафе', costOfGoods: 'Себестоимость', salary: 'Начисленная зарплата', kpi: 'Автоматические KPI-бонусы', manualAdjustments: 'Ручные бонусы − штрафы',
     rent: 'Аренда', utilities: 'Коммуналка', meals: 'Питание сотрудников ({count} × {amount})', tax: 'Оценочный налог ({rate}%)', netProfit: 'Чистая прибыль',
     fixed: 'Постоянные расходы', formula: '{fixed} ÷ (1 − {cogs} себестоимость − {rate}% налог)', result: 'Доход безубыточности',
     noCost: 'Себестоимость известна не для всех проданных позиций — цель осталась прежней.', empty: 'Расчёта пока нет. Он появляется каждое утро после дневного отчёта.',
     failed: 'Не удалось загрузить расчёт за вчера', retry: 'Повторить',
   },
   en: {
-    title: 'Yesterday’s calculation', income: 'Cafe income', costOfGoods: 'Cost of goods', salary: 'Accrued salary', kpi: 'Automatic KPI bonuses',
+    title: 'Yesterday’s calculation', income: 'Cafe income', costOfGoods: 'Cost of goods', salary: 'Accrued salary', kpi: 'Automatic KPI bonuses', manualAdjustments: 'Manual bonuses − fines',
     rent: 'Rent', utilities: 'Utilities', meals: 'Employee meals ({count} × {amount})', tax: 'Estimated tax ({rate}%)', netProfit: 'Net profit',
     fixed: 'Fixed costs', formula: '{fixed} ÷ (1 − {cogs} cost of goods − {rate}% tax)', result: 'Break-even income',
     noCost: 'Cost is not known for every item sold, so the target stayed as it was.', empty: 'No calculation yet. It runs every morning after the daily report.',
@@ -86,6 +86,7 @@ export default function DailyBreakEvenBreakdown({ lang }) {
         <Row label={day.costOfGoodsRate == null ? l.costOfGoods : `${l.costOfGoods} (${percent(day.costOfGoodsRate)})`} value={day.costOfGoods == null ? '—' : money(day.costOfGoods)} />
         <Row label={l.salary} value={money(day.salary)} />
         <Row label={l.kpi} value={money(day.kpiBonus)} />
+        {day.manualBonusesLessFines !== 0 && <Row label={l.manualAdjustments} value={`${day.manualBonusesLessFines < 0 ? '−' : ''}${money(Math.abs(day.manualBonusesLessFines))}`} />}
         <Row label={l.rent} value={money(day.rent)} />
         <Row label={l.utilities} value={money(day.utilities)} />
         <Row label={fill(l.meals, { count: day.employeeMealCount, amount: formatCurrency(day.employeeMealPerEmployee) })} value={money(day.employeeMeal)} />

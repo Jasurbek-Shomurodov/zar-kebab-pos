@@ -3,6 +3,8 @@ import {
   getSalaryAccruedAmount,
   getSalaryAbsenceForDate,
   getSalaryBalance,
+  getSalaryDaySummary,
+  getSalaryManualBonusAccruedAmount,
   normalizeExpenseAmount,
 } from '../../../src/lib/expenses.js'
 import { formatLongDate } from '../../../src/lib/dateFormat.js'
@@ -35,6 +37,8 @@ const COPY = {
     groupCafeNetProfit: 'Kafening sof foydasi',
     groupSalary: 'Hisoblangan umumiy maosh',
     groupKpi: 'Avtomatik KPI bonuslari',
+    groupManualBonus: 'Qo‘lda kiritilgan bonuslar',
+    groupFines: 'Jarimalar (ish haqidan ushlanadi)',
     groupRent: 'Ijara',
     groupUtilities: 'Kommunal xarajatlar',
     groupEmployeeMeals: 'Xodimlar ovqatining o‘rtacha qiymati',
@@ -68,6 +72,8 @@ const COPY = {
     groupCafeNetProfit: 'Чистая прибыль кафе',
     groupSalary: 'Начисленная зарплата',
     groupKpi: 'Автоматические KPI-бонусы',
+    groupManualBonus: 'Ручные бонусы',
+    groupFines: 'Штрафы (вычет из зарплаты)',
     groupRent: 'Аренда',
     groupUtilities: 'Коммуналка',
     groupEmployeeMeals: 'Среднее питание сотрудников',
@@ -101,6 +107,8 @@ const COPY = {
     groupCafeNetProfit: 'Cafe net profit',
     groupSalary: 'Salary earned',
     groupKpi: 'Automatic KPI bonuses',
+    groupManualBonus: 'Manual bonuses',
+    groupFines: 'Fines (deducted from salary)',
     groupRent: 'Rent',
     groupUtilities: 'Utilities',
     groupEmployeeMeals: 'Avg employees meal',
@@ -282,6 +290,16 @@ export function getDailyPayrollGroupSummary(salaryProfiles, kpiResults, date, {
   const kpiBonusTotal = results
     .filter(result => result?.status === 'generated')
     .reduce((total, result) => total + normalizeExpenseAmount(result?.bonus_amount), 0)
+  // Automatic KPI bonuses come from kpiResults above, so only hand-entered bonuses are added here.
+  const manualBonusTotal = profiles.reduce(
+    (total, salaryProfile) => total + getSalaryManualBonusAccruedAmount(salaryProfile, date, date),
+    0
+  )
+  // Fines reduce what the cafe owes staff, so they lower the day's payroll cost.
+  const fineTotal = profiles.reduce(
+    (total, salaryProfile) => total + getSalaryDaySummary(salaryProfile, date).fines,
+    0
+  )
   const rentTotal = normalizeExpenseAmount(rent)
   const utilitiesTotal = normalizeExpenseAmount(utilities)
   const calculatedPresentEmployeeCount = profiles.filter(profile => !getSalaryAbsenceForDate(profile, date)).length
@@ -336,6 +354,8 @@ export function getDailyPayrollGroupSummary(salaryProfiles, kpiResults, date, {
     cafeNetProfit: normalizedGrossProfit,
     salaryTotal,
     kpiBonusTotal,
+    manualBonusTotal,
+    fineTotal,
     combinedTotal: salaryTotal + kpiBonusTotal,
     rentTotal,
     utilitiesTotal,
@@ -346,7 +366,8 @@ export function getDailyPayrollGroupSummary(salaryProfiles, kpiResults, date, {
     estimatedTaxTotal,
     netProfit: normalizedGrossProfit == null
       ? null
-      : normalizedGrossProfit - salaryTotal - kpiBonusTotal - rentTotal - utilitiesTotal - employeeMealTotal - estimatedTaxTotal,
+      : normalizedGrossProfit - salaryTotal - kpiBonusTotal - rentTotal - utilitiesTotal - employeeMealTotal - estimatedTaxTotal
+        - manualBonusTotal + fineTotal,
   }
 }
 
@@ -355,6 +376,8 @@ export function buildDailyPayrollGroupMessage(summary, date, language = 'ru') {
   const copy = COPY[lang]
   const salaryTotal = normalizeExpenseAmount(summary?.salaryTotal)
   const kpiBonusTotal = normalizeExpenseAmount(summary?.kpiBonusTotal)
+  const manualBonusTotal = normalizeExpenseAmount(summary?.manualBonusTotal)
+  const fineTotal = normalizeExpenseAmount(summary?.fineTotal)
   const rentTotal = normalizeExpenseAmount(summary?.rentTotal)
   const utilitiesTotal = normalizeExpenseAmount(summary?.utilitiesTotal)
   const employeeMealTotal = normalizeExpenseAmount(summary?.employeeMealTotal)
@@ -397,6 +420,8 @@ export function buildDailyPayrollGroupMessage(summary, date, language = 'ru') {
     '',
     `<b>${copy.groupSalary}:</b> ${formatSalaryNotificationAmount(salaryTotal)} ${copy.currency}`,
     `<b>${copy.groupKpi}:</b> ${formatSalaryNotificationAmount(kpiBonusTotal)} ${copy.currency}`,
+    `<b>${copy.groupManualBonus}:</b> ${formatSalaryNotificationAmount(manualBonusTotal)} ${copy.currency}`,
+    `<b>${copy.groupFines}:</b> ${fineTotal > 0 ? '−' : ''}${formatSalaryNotificationAmount(fineTotal)} ${copy.currency}`,
     `<b>${copy.groupRent}:</b> ${formatSalaryNotificationAmount(rentTotal)} ${copy.currency}`,
     `<b>${copy.groupUtilities}:</b> ${formatSalaryNotificationAmount(utilitiesTotal)} ${copy.currency}`,
     `<b>${copy.groupEmployeeMeals} (${presentEmployeeCount} × ${formatSalaryNotificationAmount(employeeMealPerEmployeeTotal)}):</b> ${formatSalaryNotificationAmount(employeeMealTotal)} ${copy.currency}`,

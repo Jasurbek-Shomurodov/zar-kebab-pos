@@ -621,6 +621,12 @@ export function getSalaryBonusAccruedAmount(
   }, 0)
 }
 
+// Bonuses entered by hand (not automatic daily KPI) that accrue into salary.
+export function getSalaryManualBonusAccruedAmount(salaryProfile, dateFrom = '', dateTo = todayExpenseDate()) {
+  const bonuses = (salaryProfile?.bonuses || []).filter(bonus => bonus?.source_type !== 'daily_kpi')
+  return getSalaryBonusAccruedAmount({ bonuses }, dateFrom, dateTo)
+}
+
 export function getSalaryBalance(salaryProfile, dateTo = todayExpenseDate()) {
   const joinedAt = String(salaryProfile?.joined_at || dateTo).slice(0, 10)
   const activeUntil = getSalaryActiveUntil(salaryProfile, dateTo)

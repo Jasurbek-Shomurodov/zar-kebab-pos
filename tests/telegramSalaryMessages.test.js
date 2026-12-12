@@ -128,6 +128,9 @@ test('daily payroll group message reports aggregate earned salary and automatic 
     cafeNetProfit: 2_000_000,
     salaryTotal: 150_000,
     kpiBonusTotal: 75_000,
+    // The legacy fixture bonus does not accrue to salary; each profile carries a 20 000 fine that day.
+    manualBonusTotal: 0,
+    fineTotal: 40_000,
     combinedTotal: 225_000,
     rentTotal: 800_000,
     utilitiesTotal: 700_000,
@@ -136,7 +139,7 @@ test('daily payroll group message reports aggregate earned salary and automatic 
     employeeMealTotal: 50_000,
     estimatedTaxRatePercent: 4,
     estimatedTaxTotal: 140_000,
-    netProfit: 85_000,
+    netProfit: 125_000,
   })
 
   const message = buildDailyPayrollGroupMessage(summary, '2026-07-29', 'ru')
@@ -158,12 +161,45 @@ test('daily payroll group message reports aggregate earned salary and automatic 
   assert.match(message, /Коммуналка:<\/b> 700 000 UZS/)
   assert.match(message, /Среднее питание сотрудников \(1 × 50 000\):<\/b> 50 000 UZS/)
   assert.match(message, /Оценочный soliq \(4%\):<\/b> 140 000 UZS/)
-  assert.match(message, /Чистая прибыль за день:<\/b> 85 000 UZS/)
+  assert.match(message, /Ручные бонусы:<\/b> 0 UZS/)
+  assert.match(message, /Штрафы \(вычет из зарплаты\):<\/b> −40 000 UZS/)
+  assert.match(message, /Чистая прибыль за день:<\/b> 125 000 UZS/)
   assert.match(message, /────────────/)
   assert.ok(
     message.indexOf('Чистая прибыль за день') < message.indexOf('Средняя дневная выручка кафе за месяц')
   )
   assert.doesNotMatch(message, /Иван Петров/)
+})
+
+test('daily payroll summary adds manual bonuses and subtracts fines without counting KPI bonuses twice', () => {
+  const employee = {
+    ...salaryProfile,
+    bonuses: [
+      { bonus_date: '2026-07-29', amount: 30_000, accrues_to_salary: true, source_type: 'manual' },
+      // Automatic KPI bonus rows are already counted through the KPI results.
+      { bonus_date: '2026-07-29', amount: 75_000, accrues_to_salary: true, source_type: 'daily_kpi' },
+      { bonus_date: '2026-07-28', amount: 99_000, accrues_to_salary: true, source_type: 'manual' },
+    ],
+    fines: [{ fine_date: '2026-07-29', amount: 20_000 }, { fine_date: '2026-07-30', amount: 5_000 }],
+  }
+  const summary = getDailyPayrollGroupSummary([employee], [{ status: 'generated', bonus_amount: 75_000 }], '2026-07-29', {
+    cafeIncome: 1_000_000,
+    regularDineInIncome: 1_000_000,
+    grossProfit: 600_000,
+  })
+  assert.equal(summary.salaryTotal, 150_000)
+  assert.equal(summary.kpiBonusTotal, 75_000)
+  assert.equal(summary.manualBonusTotal, 30_000)
+  assert.equal(summary.fineTotal, 20_000)
+  // 600 000 − 150 000 salary − 75 000 KPI − 30 000 bonus + 20 000 fine − 40 000 soliq
+  assert.equal(summary.netProfit, 325_000)
+  const svg = buildDailyPayrollGroupReportSvg(summary, '2026-07-29')
+  assert.match(svg, /Ручные бонусы/)
+  assert.match(svg, /Штрафы \(вычет из зарплаты\)/)
+  assert.match(svg, /−20 000 UZS/)
+  assert.match(svg, /Зарплата − штрафы/)
+  // 150 000 + 75 000 + 30 000 − 20 000 + 40 000 soliq
+  assert.match(svg, /ОБЩИЙ РАСХОД · 275 000 UZS/)
 })
 
 test('daily payroll group image contains the full Russian report and renders as PNG', async () => {

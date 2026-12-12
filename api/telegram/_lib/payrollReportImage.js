@@ -9,7 +9,9 @@ import { formatSalaryNotificationAmount } from './salaryMessages.js'
 const WIDTH = 1200
 const SANKEY_CARD_HEIGHT = 720
 const SANKEY_SECTION_SHIFT = SANKEY_CARD_HEIGHT + 28
-const HEIGHT = 1460 + SANKEY_SECTION_SHIFT
+// Two extra expense rows: manual bonuses and fines.
+const EXPENSE_EXTRA_ROWS_HEIGHT = 116
+const HEIGHT = 1460 + SANKEY_SECTION_SHIFT + EXPENSE_EXTRA_ROWS_HEIGHT
 const CIRCLE_RADIUS = 205
 const CIRCLE_LENGTH = 2 * Math.PI * CIRCLE_RADIUS
 let payrollFontsConfigured = false
@@ -292,8 +294,14 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
     ? `${isLoss ? '–' : ''}${formatMoney(Math.abs(Number(summary.netProfit)))}`
     : 'Недоступно'
   const employeeMealLabel = `Среднее питание сотрудников (${normalizeAmount(summary?.presentEmployeeCount)} × ${formatSalaryNotificationAmount(summary?.employeeMealPerEmployeeTotal)})`
-  const overallExpense = normalizeAmount(summary?.salaryTotal)
+  const salaryTotal = normalizeAmount(summary?.salaryTotal)
+  const manualBonusTotal = normalizeAmount(summary?.manualBonusTotal)
+  const fineTotal = normalizeAmount(summary?.fineTotal)
+  // Fines are deducted from salary, so they lower the day's total spending.
+  const overallExpense = salaryTotal
     + normalizeAmount(summary?.kpiBonusTotal)
+    + manualBonusTotal
+    - fineTotal
     + normalizeAmount(summary?.rentTotal)
     + normalizeAmount(summary?.utilitiesTotal)
     + normalizeAmount(summary?.employeeMealTotal)
@@ -313,7 +321,7 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
     </linearGradient>
   </defs>
   <rect width="${WIDTH}" height="${HEIGHT}" rx="52" fill="#EAF0EE"/>
-  <rect x="34" y="34" width="1132" height="${1392 + SANKEY_SECTION_SHIFT}" rx="44" fill="#F8FAF9"/>
+  <rect x="34" y="34" width="1132" height="${1392 + SANKEY_SECTION_SHIFT + EXPENSE_EXTRA_ROWS_HEIGHT}" rx="44" fill="#F8FAF9"/>
   <g font-family="Noto Sans">
     <g transform="translate(0 -210)">
     <rect x="68" y="270" width="1064" height="642" rx="34" fill="#FFFFFF" stroke="#DDE8E5" stroke-width="2"/>
@@ -371,8 +379,10 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
     ${buildDailyCashFlowSankeySvg(summary, {
       colors: { regular: regularColor, offPremise: offPremiseColor, tourist: touristColor, gameClub: '#2563EB', profit: '#137A58', cost: '#94A3B8', loss: '#EF4444' },
       expenses: [
-        { label: 'Зарплата', value: normalizeAmount(summary?.salaryTotal), color: regularColor },
+        // A flow cannot be negative, so the day's fines are shown netted out of salary.
+        { label: fineTotal > 0 ? 'Зарплата − штрафы' : 'Зарплата', value: Math.max(0, salaryTotal - fineTotal), color: regularColor },
         { label: 'KPI-бонусы', value: normalizeAmount(summary?.kpiBonusTotal), color: touristColor },
+        { label: 'Ручные бонусы', value: manualBonusTotal, color: '#7C3AED' },
         { label: 'Аренда', value: normalizeAmount(summary?.rentTotal), color: '#3B82F6' },
         { label: 'Коммуналка', value: normalizeAmount(summary?.utilitiesTotal), color: '#EAB308' },
         { label: 'Питание сотрудников', value: normalizeAmount(summary?.employeeMealTotal), color: offPremiseColor },
@@ -382,7 +392,7 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
     </g>
 
     <g transform="translate(0 ${SANKEY_SECTION_SHIFT})">
-    <rect x="68" y="940" width="1064" height="448" rx="34" fill="#FFFFFF" stroke="#DDE8E5" stroke-width="2"/>
+    <rect x="68" y="940" width="1064" height="${448 + EXPENSE_EXTRA_ROWS_HEIGHT}" rx="34" fill="#FFFFFF" stroke="#DDE8E5" stroke-width="2"/>
     <circle cx="112" cy="992" r="22" fill="#FFF0E7"/>
     <path d="M102 992h20 M106 982v20 M118 982v20" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
     <text x="150" y="1003" font-size="24" font-weight="800" letter-spacing="2" fill="#173B3F">РАСХОДЫ И НАЧИСЛЕНИЯ</text>
@@ -390,11 +400,14 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
     <line x1="106" y1="1032" x2="1094" y2="1032" stroke="#E7EEEC" stroke-width="2"/>
     ${expenseRow('Начисленная зарплата', formatMoney(summary?.salaryTotal), 1076, { accent: regularColor })}
     ${expenseRow('Автоматические KPI-бонусы', formatMoney(summary?.kpiBonusTotal), 1134, { accent: touristColor })}
-    ${expenseRow('Аренда', formatMoney(summary?.rentTotal), 1192, { accent: '#3B82F6' })}
-    ${expenseRow('Коммуналка', formatMoney(summary?.utilitiesTotal), 1250, { accent: '#EAB308' })}
-    ${expenseRow(employeeMealLabel, formatMoney(summary?.employeeMealTotal), 1308, { labelSize: 26, accent: offPremiseColor })}
-    ${expenseRow('Оценочный soliq (4%)', formatMoney(summary?.estimatedTaxTotal), 1366, { labelSize: 26, accent: '#EF4444' })}
+    ${expenseRow('Ручные бонусы', formatMoney(manualBonusTotal), 1192, { accent: '#7C3AED' })}
+    ${expenseRow('Штрафы (вычет из зарплаты)', `${fineTotal > 0 ? '−' : ''}${formatMoney(fineTotal)}`, 1250, { accent: '#64748B' })}
+    ${expenseRow('Аренда', formatMoney(summary?.rentTotal), 1308, { accent: '#3B82F6' })}
+    ${expenseRow('Коммуналка', formatMoney(summary?.utilitiesTotal), 1366, { accent: '#EAB308' })}
+    ${expenseRow(employeeMealLabel, formatMoney(summary?.employeeMealTotal), 1424, { labelSize: 26, accent: offPremiseColor })}
+    ${expenseRow('Оценочный soliq (4%)', formatMoney(summary?.estimatedTaxTotal), 1482, { labelSize: 26, accent: '#EF4444' })}
 
+    <g transform="translate(0 ${EXPENSE_EXTRA_ROWS_HEIGHT})">
     <rect x="68" y="1418" width="1064" height="190" rx="32" fill="url(#average)"/>
     <line x1="600" y1="1448" x2="600" y2="1578" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
 
@@ -408,6 +421,7 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
     <text x="714" y="1485" font-size="17" font-weight="800" letter-spacing="1.1" fill="#A8E6DC">СРЕДНЯЯ ДНЕВНАЯ</text>
     <text x="714" y="1513" font-size="17" font-weight="800" letter-spacing="1.1" fill="#A8E6DC">ВЫРУЧКА КАФЕ ЗА МЕСЯЦ</text>
     <text x="714" y="1560" font-size="36" font-weight="800" fill="#FFFFFF">${escapeSvg(formatMoney(summary?.monthlyAverageCafeIncome))}</text>
+    </g>
     </g>
     </g>
   </g>

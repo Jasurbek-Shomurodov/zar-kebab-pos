@@ -31,6 +31,19 @@ test('break-even is fixed costs over what is left of each sum after cost of good
   assert.equal(day.businessDate, '2026-10-24')
   assert.equal(day.breakEven, row.break_even_income_uzs)
   assert.equal(day.employeeMealCount, 15)
+  // A snapshot without manual bonuses or fines explains its whole net profit.
+  assert.equal(day.manualBonusesLessFines, 0)
+})
+
+test('manual bonuses and fines change net profit but not fixed costs or break-even', () => {
+  const base = buildDailyBreakEvenSnapshotRow(summary, '2026-10-24')
+  // 100 000 of manual bonuses and 40 000 of fines that day.
+  const row = buildDailyBreakEvenSnapshotRow({ ...summary, manualBonusTotal: 100_000, fineTotal: 40_000, netProfit: 224_967 - 60_000 }, '2026-10-24')
+  assert.equal(row.fixed_costs_uzs, base.fixed_costs_uzs)
+  assert.equal(row.break_even_income_uzs, base.break_even_income_uzs)
+  assert.equal(normalizeDailyBreakEvenSnapshot(row).manualBonusesLessFines, 60_000)
+  // Fines larger than bonuses show as a negative adjustment.
+  assert.equal(normalizeDailyBreakEvenSnapshot({ ...row, net_profit_uzs: 224_967 + 15_000 }).manualBonusesLessFines, -15_000)
 })
 
 test('break-even is unknown without cost of goods or income', () => {

@@ -39,7 +39,7 @@
 - `180`: Game Club rounds send Team RU date, actor, menu, items, total, + paid daily income snapshot at send (Tashkent paid_at, created_at fallback; saved totals). Read errors queue; cron retries; unknown sends held. No costs/tenders.
 - Daily/MTD cafe income uses immutable `orders.total`. Cash/terminal uses payment rows; QR maps to terminal; card/loyalty stay distinct.
 - `daily-salary.js` pages MTD cafe income orders via `loadSalaryRows` (by `id`); unpaged reads cap at 1000 rows.
-- Daily soliq: 4% of paid cafe revenue, an expense cut from net profit.
+- Daily net profit: −4% paid-revenue soliq, −manual bonuses, +fines.
 - Break-even `263`: album/watchdog (`task=break-even`) save once.
 - Team KPI: one RU PNG per finalized date (all awards, total, date, system author); `181` claims dates; unknown sends held. No text/sales/rate/balance. Deletes edit it.
 

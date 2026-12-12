@@ -88,6 +88,15 @@ export function normalizeDailyBreakEvenSnapshot(row) {
     employeeMeal: row.employee_meal_uzs,
     taxRatePercent,
   })
+  const netProfit = toNullableAmount(row.net_profit_uzs)
+  // Manual bonuses and fines are one-off, so they stay out of fixed costs and
+  // break-even but are part of the stored net profit (rows from 2026-12-12 on).
+  // Whatever the listed costs do not explain is the day's bonuses − fines.
+  const listedProfit = costOfGoods == null
+    ? null
+    : cafeIncome - costOfGoods - toAmount(row.salary_uzs) - toAmount(row.kpi_bonus_uzs) - toAmount(row.rent_uzs)
+      - toAmount(row.utilities_uzs) - toAmount(row.employee_meal_uzs) - toAmount(row.tax_uzs)
+  const manualBonusesLessFines = netProfit == null || listedProfit == null ? 0 : listedProfit - netProfit
   return {
     businessDate: String(row.business_date).slice(0, 10),
     cafeIncome,
@@ -102,7 +111,8 @@ export function normalizeDailyBreakEvenSnapshot(row) {
     employeeMeal: toAmount(row.employee_meal_uzs),
     taxRatePercent,
     tax: toAmount(row.tax_uzs),
-    netProfit: toNullableAmount(row.net_profit_uzs),
+    manualBonusesLessFines,
+    netProfit,
     fixedCosts: toAmount(row.fixed_costs_uzs),
     breakEven: toNullableAmount(row.break_even_income_uzs),
     calculatedAt: row.calculated_at || '',

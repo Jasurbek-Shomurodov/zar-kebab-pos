@@ -641,7 +641,7 @@ export async function loadDailyPayrollGroupSummary(supabase, businessDate, kpiRe
   ))
   const profileIds = eligibleProfiles.map(profile => profile.id)
   const emptyRelatedResult = { data: [], error: null }
-  const [ratesResult, absencesResult, salesResult, monthlySalesResult, settingsResult, employeeMealResult, openOrdersResult] = await Promise.all([
+  const [ratesResult, absencesResult, bonusesResult, finesResult, salesResult, monthlySalesResult, settingsResult, employeeMealResult, openOrdersResult] = await Promise.all([
     profileIds.length > 0
       ? loadSalaryRows(() => supabase
           .from('employee_salary_rates')
@@ -655,6 +655,21 @@ export async function loadDailyPayrollGroupSummary(supabase, businessDate, kpiRe
           .select('id, salary_profile_id, absence_date')
           .in('salary_profile_id', profileIds)
           .eq('absence_date', businessDate))
+      : Promise.resolve(emptyRelatedResult),
+    // The day's bonuses and fines change payroll cost: manual bonuses add to it, fines reduce it.
+    profileIds.length > 0
+      ? loadSalaryRows(() => supabase
+          .from('employee_salary_bonuses')
+          .select('id, salary_profile_id, bonus_date, amount, accrues_to_salary, source_type')
+          .in('salary_profile_id', profileIds)
+          .eq('bonus_date', businessDate))
+      : Promise.resolve(emptyRelatedResult),
+    profileIds.length > 0
+      ? loadSalaryRows(() => supabase
+          .from('employee_salary_fines')
+          .select('id, salary_profile_id, fine_date, amount')
+          .in('salary_profile_id', profileIds)
+          .eq('fine_date', businessDate))
       : Promise.resolve(emptyRelatedResult),
     supabase
       .from('orders')
@@ -688,6 +703,8 @@ export async function loadDailyPayrollGroupSummary(supabase, businessDate, kpiRe
   ])
   if (ratesResult.error) throw ratesResult.error
   if (absencesResult.error) throw absencesResult.error
+  if (bonusesResult.error) throw bonusesResult.error
+  if (finesResult.error) throw finesResult.error
   if (salesResult.error) throw salesResult.error
   if (monthlySalesResult.error) throw monthlySalesResult.error
   if (settingsResult.error) throw settingsResult.error
@@ -726,6 +743,8 @@ export async function loadDailyPayrollGroupSummary(supabase, businessDate, kpiRe
     ...profile,
     rates: (ratesResult.data || []).filter(rate => rate.salary_profile_id === profile.id),
     absences: (absencesResult.data || []).filter(absence => absence.salary_profile_id === profile.id),
+    bonuses: (bonusesResult.data || []).filter(bonus => bonus.salary_profile_id === profile.id),
+    fines: (finesResult.data || []).filter(fine => fine.salary_profile_id === profile.id),
   }))
   const paidOrders = (salesResult.data || []).filter(order => order?.status !== 'cancelled')
   const monthToDateCafeIncome = (monthlySalesResult.data || [])
