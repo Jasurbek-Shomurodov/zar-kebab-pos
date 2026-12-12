@@ -782,6 +782,26 @@
           "price": 28000
         },
         {
+          "id": "i1781094876388-option_1782759223963",
+          "name": "Fanta 1.5L",
+          "price": 30000
+        },
+        {
+          "id": "i1781094876388-option_1782759238239",
+          "name": "Fanta 1L",
+          "price": 24000
+        },
+        {
+          "id": "i1781094876388-option_1783620416900",
+          "name": "Fanta Pear 1.5L",
+          "price": 30000
+        },
+        {
+          "id": "i1781094876388-option_1797064581656",
+          "name": "Fanta 0.5 L",
+          "price": 24000
+        },
+        {
           "id": "i1781093871849",
           "name": "Fanta",
           "description": "250 ml",
@@ -854,21 +874,6 @@
           "name": "Chortoq",
           "description": "Naturally sparkling therapeutic table mineral water. Served chilled.",
           "price": 24000
-        },
-        {
-          "id": "i1781094876388-option_1782759223963",
-          "name": "Fanta 1.5L",
-          "price": 30000
-        },
-        {
-          "id": "i1781094876388-option_1782759238239",
-          "name": "Fanta 1L",
-          "price": 24000
-        },
-        {
-          "id": "i1781094876388-option_1783620416900",
-          "name": "Fanta Pear 1.5L",
-          "price": 30000
         },
         {
           "id": "i1790087359898",
