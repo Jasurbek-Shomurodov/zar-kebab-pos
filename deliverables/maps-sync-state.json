@@ -1,22 +1,22 @@
 {
   "yandex": {
-    "syncedAt": "2026-12-11T04:16:00.559Z",
-    "hash": "7c1701e7664c7d89",
+    "syncedAt": "2026-12-12T04:16:08.827Z",
+    "hash": "82ebc15bf2e88a25",
     "offers": 181
   },
   "2gis": {
-    "syncedAt": "2026-12-11T04:16:00.580Z",
-    "hash": "8b0bcdf76765b240",
+    "syncedAt": "2026-12-12T04:16:08.845Z",
+    "hash": "4b35dd2175725046",
     "offers": 166
   },
   "google": {
-    "syncedAt": "2026-12-10T22:52:04.653Z",
+    "syncedAt": "2026-12-11T22:52:10.482Z",
     "hash": "api",
-    "offers": 139
+    "offers": 141
   },
   "tripadvisor": {
-    "syncedAt": "2026-12-11T11:42:28.777Z",
-    "hash": "4aeb7fee7203fa3f",
+    "syncedAt": "2026-12-12T04:16:08.858Z",
+    "hash": "470f7e3078bb1b7e",
     "offers": 181
   }
 }
