@@ -34,10 +34,14 @@ function hasTeamAccess(profile) {
   return Array.isArray(profile.feature_access) && profile.feature_access.includes('team')
 }
 
-export function authorizeTeamMemberDeletion(requester, target, targetId, expectedStatus = '') {
+export function authorizeTeamDeletionRequester(requester) {
   if (!requester || requester.status !== 'active' || requester.role !== 'owner' || !hasTeamAccess(requester)) {
     throw Object.assign(new Error('Only an active owner with Team access can delete users.'), { status: 403 })
   }
+}
+
+export function authorizeTeamMemberDeletion(requester, target, targetId, expectedStatus = '') {
+  authorizeTeamDeletionRequester(requester)
   if (!target || target.id !== targetId) {
     throw Object.assign(new Error('User not found.'), { status: 404 })
   }
@@ -52,6 +56,58 @@ export function authorizeTeamMemberDeletion(requester, target, targetId, expecte
   }
 }
 
+// One request removes a whole batch ("Remove all" pending requests). Auth and the
+// profile read happen once; the per-account auth deletes run a few at a time.
+export const MAX_BATCH_SIZE = 50
+const DELETE_CONCURRENCY = 5
+
+export function parseDeleteTargets(body) {
+  const expectedStatus = String(body?.expectedStatus || '').trim()
+  if (expectedStatus && expectedStatus !== 'pending') {
+    throw Object.assign(new Error('Invalid expected status.'), { status: 400 })
+  }
+  const isBatch = Array.isArray(body?.userIds)
+  const rawIds = isBatch ? body.userIds : [body?.userId]
+  const targetIds = [...new Set(rawIds.map(id => String(id || '').trim()))]
+  if (targetIds.length === 0 || targetIds.length > MAX_BATCH_SIZE || !targetIds.every(id => UUID_PATTERN.test(id))) {
+    throw Object.assign(new Error('A valid user ID is required.'), { status: 400 })
+  }
+  // Bulk removal is only for requests that are still pending.
+  if (isBatch && expectedStatus !== 'pending') {
+    throw Object.assign(new Error('Batch deletion is limited to pending requests.'), { status: 400 })
+  }
+  return { isBatch, targetIds, expectedStatus }
+}
+
+async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length)
+  let next = 0
+  async function run() {
+    while (next < items.length) {
+      const index = next++
+      results[index] = await worker(items[index])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run))
+  return results
+}
+
+export async function deleteTeamMembers(supabase, requester, profiles, targetIds, expectedStatus) {
+  return mapWithConcurrency(targetIds, DELETE_CONCURRENCY, async targetId => {
+    const target = profiles.find(profile => profile.id === targetId)
+    // A retry after a timed-out batch finds already-removed accounts gone: that is the wanted end state.
+    if (!target && expectedStatus === 'pending') return { userId: targetId, ok: true, alreadyDeleted: true }
+    try {
+      authorizeTeamMemberDeletion(requester, target, targetId, expectedStatus)
+      const { error: deleteError } = await supabase.auth.admin.deleteUser(targetId)
+      if (deleteError) throw Object.assign(new Error(deleteError.message), { status: deleteError.status || 500 })
+      return { userId: targetId, ok: true }
+    } catch (error) {
+      return { userId: targetId, ok: false, status: error.status || 500, error: error.message || 'Could not delete user.' }
+    }
+  })
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'DELETE') return methodNotAllowed(res, ['DELETE'])
 
@@ -60,14 +116,7 @@ export default async function handler(req, res) {
     if (!token) throw Object.assign(new Error('Authentication required.'), { status: 401 })
 
     const body = await readJson(req)
-    const targetId = String(body.userId || '').trim()
-    const expectedStatus = String(body.expectedStatus || '').trim()
-    if (!UUID_PATTERN.test(targetId)) {
-      throw Object.assign(new Error('A valid user ID is required.'), { status: 400 })
-    }
-    if (expectedStatus && expectedStatus !== 'pending') {
-      throw Object.assign(new Error('Invalid expected status.'), { status: 400 })
-    }
+    const { isBatch, targetIds, expectedStatus } = parseDeleteTargets(body)
 
     const supabase = getSupabaseAdmin()
     const { data: { user: requesterUser }, error: authError } = await supabase.auth.getUser(token)
@@ -78,11 +127,20 @@ export default async function handler(req, res) {
     const { data: profiles, error: profileError } = await supabase
       .from('profiles')
       .select('id,email,role,status,feature_access')
-      .in('id', [requesterUser.id, targetId])
+      .in('id', [requesterUser.id, ...targetIds])
 
     if (profileError) throw Object.assign(new Error(profileError.message), { status: 500 })
 
     const requester = profiles?.find(profile => profile.id === requesterUser.id)
+
+    if (isBatch) {
+      // Refuse the whole batch up front when the requester may not delete anyone.
+      authorizeTeamDeletionRequester(requester)
+      const results = await deleteTeamMembers(supabase, requester, profiles || [], targetIds, expectedStatus)
+      return json(res, 200, { ok: results.every(result => result.ok), results })
+    }
+
+    const [targetId] = targetIds
     const target = profiles?.find(profile => profile.id === targetId)
     authorizeTeamMemberDeletion(requester, target, targetId, expectedStatus)
 

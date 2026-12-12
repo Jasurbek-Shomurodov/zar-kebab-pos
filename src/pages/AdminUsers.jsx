@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useApp } from '../store/AppContext'
-import { deleteProfile, getAllProfiles, updateProfile } from '../lib/supabase'
+import { deletePendingProfiles, deleteProfile, getAllProfiles, updateProfile } from '../lib/supabase'
 import AppShell from '../components/AppShell'
 import WorkspaceDialog from '../components/WorkspaceDialog'
 import { OperationalError } from '../components/OperationalState'
@@ -386,27 +386,38 @@ export default function AdminUsers() {
 
     setRemovingAllPending(true)
     setNotice(null)
-    const removedIds = []
-    let failed = 0
+    const targetIds = targets.map(target => target.id)
+    const removed = new Set()
+    let outcomeUnknown = false
 
-    for (const target of targets) {
-      const { error } = await deleteProfile(target.id, { expectedStatus: 'pending' })
-      if (error) { console.error('[team] pending account deletion failed:', error); failed += 1 }
-      else removedIds.push(target.id)
+    // One request per batch of 50 instead of one round trip per account.
+    for (let start = 0; start < targetIds.length; start += 50) {
+      const result = await deletePendingProfiles(targetIds.slice(start, start + 50))
+      if (result.error) console.error('[team] pending account removal failed:', result.error)
+      result.removedIds.forEach(id => removed.add(id))
+      if (result.unknown || result.failedIds.length > 0) outcomeUnknown = true
     }
 
-    if (removedIds.length > 0) {
-      const removed = new Set(removedIds)
+    if (outcomeUnknown) {
+      // A failed or timed-out request may still have removed accounts: count what is really gone.
+      const { data, error } = await getAllProfiles()
+      if (!error && Array.isArray(data)) {
+        const stillThere = new Set(data.map(user => user.id))
+        targetIds.forEach(id => { if (!stillThere.has(id)) removed.add(id) })
+        setUsers(data)
+      }
+    } else if (removed.size > 0) {
       setUsers(list => list.filter(user => !removed.has(user.id)))
     }
-    if (failed > 0) await loadUsers()
+    const removedCount = targetIds.filter(id => removed.has(id)).length
+    const failed = targetIds.length - removedCount
 
     setRemovingAllPending(false)
     setConfirmRemoveAllPending(false)
     setNotice({
       tone: failed > 0 ? 'error' : 'success',
       key: failed > 0 ? 'removePendingPartial' : 'removedPending',
-      args: failed > 0 ? [removedIds.length, failed] : [removedIds.length],
+      args: failed > 0 ? [removedCount, failed] : [removedCount],
     })
   }
 

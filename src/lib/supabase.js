@@ -84,6 +84,45 @@ export async function deleteProfile(userId, { expectedStatus = '' } = {}) {
   }
 }
 
+const BULK_DELETE_TIMEOUT_MS = 30000
+
+// Removes still-pending sign-up requests in one request. Returns the IDs the server
+// confirmed as removed; `unknown` means the request failed or timed out, so the
+// caller must re-read the team before saying what happened.
+export async function deletePendingProfiles(userIds) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), BULK_DELETE_TIMEOUT_MS)
+  try {
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+    if (sessionError) return { removedIds: [], failedIds: [], unknown: true, error: sessionError }
+    if (!session?.access_token) return { removedIds: [], failedIds: [], unknown: true, error: new Error('Authentication required.') }
+
+    const response = await fetch('/api/auth/delete-user', {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ userIds, expectedStatus: 'pending' }),
+      signal: controller.signal,
+    })
+    const body = await response.json().catch(() => ({}))
+    if (!response.ok || !Array.isArray(body.results)) {
+      return { removedIds: [], failedIds: [], unknown: true, error: new Error(body.error || 'Could not delete users.') }
+    }
+    return {
+      removedIds: body.results.filter(result => result.ok).map(result => result.userId),
+      failedIds: body.results.filter(result => !result.ok).map(result => result.userId),
+      unknown: false,
+      error: null,
+    }
+  } catch (error) {
+    return { removedIds: [], failedIds: [], unknown: true, error }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export async function getAllProfiles() {
   const { data, error } = await supabase
     .from('profiles')

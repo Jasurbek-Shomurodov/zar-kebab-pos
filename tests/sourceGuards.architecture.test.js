@@ -374,11 +374,17 @@ test('AdminUsers can safely remove every still-pending request', () => {
   assert.match(adminUsers, /onClick=\{handleRemoveAllPending\}/)
   assert.match(removeAll, /user\.status === 'pending'/)
   assert.match(removeAll, /canDeleteTeamMember\(myProfile, user, user\.id === myProfile\?\.id\)/)
-  assert.match(removeAll, /deleteProfile\(target\.id, \{ expectedStatus: 'pending' \}\)/)
-  assert.match(removeAll, /for \(const target of targets\)/)
+  // One batched request, never one serverless round trip per account (that took ~2.5 s each).
+  assert.match(removeAll, /deletePendingProfiles\(targetIds\.slice\(start, start \+ 50\)\)/)
+  assert.doesNotMatch(removeAll, /deleteProfile\(/)
+  // A failed or timed-out batch is an unknown outcome: re-read the team before reporting.
+  assert.match(removeAll, /if \(outcomeUnknown\) \{[\s\S]*await getAllProfiles\(\)/)
+  assert.match(supabase, /JSON\.stringify\(\{ userIds, expectedStatus: 'pending' \}\)/)
+  assert.match(supabase, /signal: controller\.signal/)
   assert.match(supabase, /JSON\.stringify\(\{ userId, \.\.\.\(expectedStatus \? \{ expectedStatus \} : \{\}\) \}\)/)
   assert.match(deleteUserApi, /expectedStatus && target\.status !== expectedStatus/)
   assert.match(deleteUserApi, /expectedStatus && expectedStatus !== 'pending'/)
+  assert.match(deleteUserApi, /isBatch && expectedStatus !== 'pending'/)
   assert.match(deleteUserApi, /authorizeTeamMemberDeletion\(requester, target, targetId, expectedStatus\)/)
 })
 
