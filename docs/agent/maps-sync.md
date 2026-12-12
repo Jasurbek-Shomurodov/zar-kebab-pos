@@ -10,7 +10,7 @@ Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no writ
 - Script: `scripts/maps-menu-sync.mjs` (`npm run maps:menu`; alias `yandex:menu`); entrance check `scripts/maps-location.mjs`; report image `api/telegram/_lib/mapsMenuSyncImage.js`
 - Tests: `tests/yandexMenuFeed.test.js`, `tests/twoGisMenu.test.js`, `tests/tripAdvisorMenu.test.js`, `tests/mapsMenuSyncScript.test.js`, `tests/mapsLocation.test.js`
 - Last uploads: `deliverables/yandex-menu-regular.yml`, `deliverables/2gis-menu.csv`, `deliverables/tripadvisor-menu.pdf` (+ `.json` baseline)
-- Local scheduled tasks (`~/.claude/scheduled-tasks/`): `yandex-menu-sync` 09:00 Tashkent (sync; Chrome uploads to Yandex and TripAdvisor only on change; Team report; commit); `yandex-5-star-replies` 08:00
+- Local scheduled tasks (`~/.claude/scheduled-tasks/`): `yandex-menu-sync` 09:00 Tashkent (sync; on change uploads to Yandex and edits the published TripAdvisor menu; Team report; commit); `yandex-5-star-replies` 08:00
 
 ## Cabinet pages
 
@@ -30,7 +30,7 @@ Yandex: cabinet source **Вручную**. Descriptions over 250 characters are 
 
 2GIS: same dishes minus Алкоголь (`TWO_GIS_EXCLUDED_CATEGORIES`). Columns `name;price;currencyId;measure;available;category;url;picture;vendor;id;description`, UTF-8; ids ≤20 letters/digits (long ones hashed), all-caps names recased, descriptions ≤500 without promo words or links. Org `70000001117461512` uses **По ссылке** `https://www.zarkebab.uz/2gis-menu.csv` (refetched daily); switching to a file upload deletes the list.
 
-TripAdvisor: **Upload menu** (AI) takes pdf/docx/doc/jpg/png via a hidden `input[type=file]` (`file_upload`); menu name **Zar Kebab – Main Menu**; it makes a **draft** the owner reviews and publishes (unreviewed drafts publish after 14 days). PDF: English (no English name → Russian; fix in the POS), tourist UZS, a line per public variant, alcohol kept, English-only descriptions ≤180. Profile (2026-12-11): description, hours 08:00–23:30, cuisines Barbecue/Central Asian/Grill/Turkish/Uzbek, $5–$12.
+TripAdvisor: never re-upload (AI **Upload menu** garbles it into a self-publishing draft). Edit the one published menu **Zar Kebab – Main Menu** dish by dish from the dry-run diff, tourist prices, then Save & Publish; unmatched changes are skipped and reported (owner, 2026-12-12). The PDF + JSON stay the baseline: English (no English name → Russian; fix in the POS), tourist UZS, a line per public variant, alcohol kept. Profile: cuisines Barbecue/Central Asian/Uzbek (no Turkish), $5–$12; logo is the main photo.
 
 Entrance: each sync (unless `--skip-location`) flags a Yandex/2GIS pin >10 m from `VENUE_ENTRANCE` (north side, Sayilgoh street), also on the report. 2GIS: fix via the firm page's "Нашли ошибку в данных?" → Вход в здание.
 
