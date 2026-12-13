@@ -131,6 +131,6 @@ $$;
 revoke all on function public.set_monthly_expense_plan(date, text, bigint) from public, anon, authenticated;
 grant execute on function public.set_monthly_expense_plan(date, text, bigint) to authenticated;
 
-commit;
-
 notify pgrst, 'reload schema';
+
+commit;

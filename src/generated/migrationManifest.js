@@ -1207,7 +1207,7 @@ export default {
   },
   {
    "filename": "300_monthly_expense_plans.sql",
-   "sha256": "16132d0a577872e0cc63190dfd7f8f83c35c22e0e4039005d58bb526a5a96728"
+   "sha256": "a96a09938ef5e357df02607fd075181738ac245694dc71a9535781071819c5b4"
   }
  ],
  "functions": [
