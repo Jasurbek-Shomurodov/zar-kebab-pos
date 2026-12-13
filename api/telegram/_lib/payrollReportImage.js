@@ -380,7 +380,7 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
       colors: { regular: regularColor, offPremise: offPremiseColor, tourist: touristColor, gameClub: '#2563EB', profit: '#137A58', cost: '#94A3B8', loss: '#EF4444' },
       expenses: [
         // A flow cannot be negative, so the day's fines are shown netted out of salary.
-        { label: fineTotal > 0 ? 'Зарплата − штрафы' : 'Зарплата', value: Math.max(0, salaryTotal - fineTotal), color: regularColor },
+        { label: fineTotal > 0 ? 'Зарплата – штрафы' : 'Зарплата', value: Math.max(0, salaryTotal - fineTotal), color: regularColor },
         { label: 'KPI-бонусы', value: normalizeAmount(summary?.kpiBonusTotal), color: touristColor },
         { label: 'Ручные бонусы', value: manualBonusTotal, color: '#7C3AED' },
         { label: 'Аренда', value: normalizeAmount(summary?.rentTotal), color: '#3B82F6' },
@@ -401,7 +401,7 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
     ${expenseRow('Начисленная зарплата', formatMoney(summary?.salaryTotal), 1076, { accent: regularColor })}
     ${expenseRow('Автоматические KPI-бонусы', formatMoney(summary?.kpiBonusTotal), 1134, { accent: touristColor })}
     ${expenseRow('Ручные бонусы', formatMoney(manualBonusTotal), 1192, { accent: '#7C3AED' })}
-    ${expenseRow('Штрафы (вычет из зарплаты)', `${fineTotal > 0 ? '−' : ''}${formatMoney(fineTotal)}`, 1250, { accent: '#64748B' })}
+    ${expenseRow('Штрафы (вычет из зарплаты)', `${fineTotal > 0 ? '–' : ''}${formatMoney(fineTotal)}`, 1250, { accent: '#64748B' })}
     ${expenseRow('Аренда', formatMoney(summary?.rentTotal), 1308, { accent: '#3B82F6' })}
     ${expenseRow('Коммуналка', formatMoney(summary?.utilitiesTotal), 1366, { accent: '#EAB308' })}
     ${expenseRow(employeeMealLabel, formatMoney(summary?.employeeMealTotal), 1424, { labelSize: 26, accent: offPremiseColor })}

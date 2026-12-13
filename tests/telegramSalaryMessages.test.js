@@ -196,8 +196,10 @@ test('daily payroll summary adds manual bonuses and subtracts fines without coun
   const svg = buildDailyPayrollGroupReportSvg(summary, '2026-07-29')
   assert.match(svg, /Ручные бонусы/)
   assert.match(svg, /Штрафы \(вычет из зарплаты\)/)
-  assert.match(svg, /−20 000 UZS/)
-  assert.match(svg, /Зарплата − штрафы/)
+  assert.match(svg, /–20 000 UZS/)
+  assert.match(svg, /Зарплата – штрафы/)
+  // Noto Sans has no U+2212 minus sign: it would render as a tofu box in the image.
+  assert.doesNotMatch(svg, /\u2212/)
   // 150 000 + 75 000 + 30 000 − 20 000 + 40 000 soliq
   assert.match(svg, /ОБЩИЙ РАСХОД · 275 000 UZS/)
 })

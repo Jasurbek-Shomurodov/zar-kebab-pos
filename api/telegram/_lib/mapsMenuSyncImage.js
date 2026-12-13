@@ -63,7 +63,7 @@ export function buildMapsSyncImageSvg({ diff, maps = [], date, notes = [] } = {}
   let y = CARD_X + HEADER_HEIGHT + 34
 
   // One tile per map: positions now, the change since its last upload, and when it was last updated.
-  const signed = delta => (delta === 0 ? '' : ` (${delta > 0 ? '+' : '−'}${Math.abs(delta)})`)
+  const signed = delta => (delta === 0 ? '' : ` (${delta > 0 ? '+' : '–'}${Math.abs(delta)})`)
   const tiles = (maps.length ? maps : [{ label: 'Позиций', offers: 0, previous: 0 }])
     .map(map => ({
       label: map.label,
