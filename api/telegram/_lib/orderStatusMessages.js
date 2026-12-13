@@ -41,8 +41,11 @@ function formatPercent(value) {
   return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(amount)}%`
 }
 
-function paymentMethodLabel(value) {
-  if (value === 'salary') return 'Из зарплаты'
+function paymentMethodLabel(value, salaryEmployeeName = '') {
+  if (value === 'salary') {
+    const name = String(salaryEmployeeName || '').trim()
+    return name ? `Из зарплаты (${name})` : 'Из зарплаты'
+  }
   const key = String(value || '').toLowerCase()
   if (PAYMENT_METHOD_LABELS_RU[key]) return PAYMENT_METHOD_LABELS_RU[key]
   return String(value || '-')
@@ -95,6 +98,7 @@ export function mergeCompletedOrders(orders = []) {
   const completedByNames = unique(rows.map(order => order.completed_by_name))
   const priceModes = unique(rows.map(order => normalizePriceMode(order.price_mode)))
   const loyaltyOwnerNames = unique(rows.flatMap(order => getLoyaltyOwnerNames(order)))
+  const salaryEmployeeNames = unique(rows.flatMap(order => String(order.salary_employee_name || '').split(', ')))
   const paymentsByMethod = new Map()
 
   for (const order of rows) {
@@ -115,6 +119,7 @@ export function mergeCompletedOrders(orders = []) {
     loyalty_used_amount: rows.reduce((sum, order) => sum + getLoyaltyUsedAmount(order), 0),
     cashback_earned: rows.reduce((sum, order) => sum + getOrderPaymentSummary(order).cashbackEarned, 0),
     loyalty_customer_name: loyaltyOwnerNames.join(', '),
+    salary_employee_name: salaryEmployeeNames.join(', '),
     items: rows.flatMap(order => getOrderItems(order)),
     payments: paymentsByMethod.size > 0
       ? [...paymentsByMethod].map(([method, amount]) => ({ method, amount }))
@@ -130,10 +135,10 @@ function formatPaymentLine(order) {
   const payments = getOrderPayments(order)
   if (payments.length > 0) {
     return payments
-      .map(row => `${paymentMethodLabel(row.method)} ${formatMoney(row.amount)}`)
+      .map(row => `${paymentMethodLabel(row.method, order?.salary_employee_name)} ${formatMoney(row.amount)}`)
       .join(', ')
   }
-  return paymentMethodLabel(order?.payment_method)
+  return paymentMethodLabel(order?.payment_method, order?.salary_employee_name)
 }
 
 function normalizePriceMode(value) {

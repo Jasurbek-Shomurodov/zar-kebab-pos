@@ -19,6 +19,7 @@ import {
 import { inferOrderType, orderTypeLabel } from '../../lib/orderTypes'
 import { formatLongDateTime } from '../../lib/dateFormat'
 import { RollingValue } from '../RollingNumber'
+import { salaryPayerName, useOrderSalaryPayers } from '../../lib/orderSalaryPayers'
 
 // Hours other than the peak: the brand orange, lighter, still a mark colour in both themes.
 export const HOUR_REST_COLOR = 'color-mix(in srgb, var(--ws-primary) 45%, var(--ws-card))'
@@ -86,7 +87,7 @@ export function StatusBadge({ status, lang }) {
   )
 }
 
-export function PayBadge({ method, lang, amount = null }) {
+export function PayBadge({ method, lang, amount = null, payerName = '' }) {
   const key = (method || '').toLowerCase()
   const cfg = PAY_CFG[key] || PAY_CFG.unknown
   const { Icon } = cfg
@@ -100,6 +101,7 @@ export function PayBadge({ method, lang, amount = null }) {
       <span className={`inline-flex items-center whitespace-nowrap ${hasAmount ? 'gap-1.5' : 'gap-1'}`}>
         <Icon size={hasAmount ? 13 : 10} className={hasAmount ? 'text-[#68655f]' : ''} />
         {cfg.label[lang] || cfg.label.en}
+        {key === 'salary' && payerName && <span className="font-semibold">· {payerName}</span>}
       </span>
       {hasAmount && <span className="whitespace-nowrap font-semibold tabular-nums">{formatCurrency(amount)}</span>}
     </span>
@@ -107,6 +109,10 @@ export function PayBadge({ method, lang, amount = null }) {
 }
 
 export function PaymentMethodBadges({ order, lang, showAmounts = false }) {
+  // Whose salary paid the bill: full name with amounts (drawer), first names in lists.
+  const salaryPayers = useOrderSalaryPayers(order ? [order] : [])
+  const fullPayer = salaryPayerName(salaryPayers, order)
+  const salaryPayer = showAmounts ? fullPayer : fullPayer.split(', ').map(name => name.split(' ')[0]).join(', ')
   const payments = getOrderPaymentBreakdown(order)
     .filter(row => row.method !== 'loyalty_card' && row.amount > 0)
   const visiblePayments = payments.length > 0
@@ -120,6 +126,7 @@ export function PaymentMethodBadges({ order, lang, showAmounts = false }) {
           method={row.method}
           lang={lang}
           amount={showAmounts ? row.amount : null}
+          payerName={salaryPayer}
         />
       ))}
     </span>

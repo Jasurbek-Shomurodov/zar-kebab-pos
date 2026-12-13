@@ -5,6 +5,7 @@
 - UI: `src/components/SalaryOrderPayment.jsx`, `src/pages/CashierBill.jsx`.
 - Balances: `api/telegram/_lib/orderSalaryBalances.js`; tests: `tests/orderSalaryBalances.test.js`.
 - Migration: `migrations/210_order_salary_settlement.sql` (apply before UI/API release).
+- Payer names (`298`): `get_order_salary_payers(text[])` returns only order id + employee name, for anyone who can read orders; `src/lib/orderSalaryPayers.js` (missing RPC = plain label). Test: `tests/orderSalaryPayerNames.test.js`.
 - Tests: `tests/orderSalarySettlement.test.js`, `tests/orderStatusDelivery.test.js`.
 - Related guides: payments-accounting, payroll, reporting, telegram.
 
@@ -22,7 +23,7 @@
 - Salary deduction is a non-cash salary payment, not a fine, free meal, new payroll accrual, cash receipt or cash payout.
 - Balance can become negative; the excess carries forward as an advance, matching current payroll rules.
 - Order revenue stays in paid sales. Accounting and monthly estimates include the non-cash salary settlement as payroll payment; its equal sale/payment amounts offset in revenue-minus-payroll remainder calculations. Cash/card/terminal balances never change.
-- Reports, receipts, payment breakdowns and closeout CSV label salary separately. Existing all-time remainder already subtracts salary payments from paid revenue and needs no historical rewrite.
+- Reports, receipts, payment breakdowns and closeout CSV label salary separately. Order history (list + drawer via `PaymentMethodBadges`), cashier Paid today and the receipt name the employee next to "From salary". Existing all-time remainder already subtracts salary payments from paid revenue and needs no historical rewrite.
 - Paid dine-in orders still count toward existing KPI rules; Game Club remains excluded from dine-in KPI.
 - Linked salary payments/tenders cannot be independently corrected or deleted. Order deletion/status/payment-method changes are blocked after settlement; a separate linked reversal workflow is required. Payroll Telegram retraction is blocked before messages are removed.
 
@@ -30,5 +31,5 @@
 
 - Existing employee-notification endpoint accepts `salary_order`; authorizes Delete completed orders access and verifies the actor owns a salary-method payment.
 - The employee receives the order reference, non-cash deduction and remaining balance via existing tracked payroll delivery. The Salary-group destination is skipped for this event; its group notice goes to statuses. No cash-receipt confirmation button is sent. Missing employee links remain visible as unsuccessful delivery; retry from the dialog or payroll delivery UI.
-- Status chat receives the completed order with salary tender, loyalty and cashback, without payroll balances.
+- Status chat receives the completed order with salary tender (`Из зарплаты (Name)`, name read service-side from `order_salary_settlements`), loyalty and cashback, without payroll balances.
 - Salary status messages reserve deterministic per-order-group/chat identities; confirmed sends are reused on retry. Unknown deliveries stay held for reconciliation to prevent duplicate messages.

@@ -14,6 +14,7 @@ import { isCashierQuickItem } from '../lib/menuItems'
 import { inferOrderType, isOffPremiseOrderType, orderTypeLabel } from '../lib/orderTypes'
 import { expensePaymentMethodLabel } from '../lib/expenses'
 import { getOrderPaymentBreakdown } from '../lib/analytics'
+import { orderHasSalaryTender, salaryPayerName, useSalaryPayersForOrderIds } from '../lib/orderSalaryPayers'
 import { formatDateTime } from '../lib/dateFormat'
 import { loadReceiptOrderGroup } from '../lib/db'
 import { OperationalError, OperationalLoading } from '../components/OperationalState'
@@ -731,13 +732,20 @@ export default function Receipt() {
       serviceRate: quote.serviceRatePct,
       loyaltyAmt: quote.loyaltyUsedAmount,
       salaryAmount: allOrders.flatMap(getOrderPaymentBreakdown).filter(row => row.method === 'salary').reduce((sum, row) => sum + row.amount, 0),
+      salaryOrderIds: allOrders.filter(orderHasSalaryTender).map(o => o.id),
       cashbackEarned: quote.cashbackEarned,
       total: quote.total,
     }
   }, [receiptOrders, state.tables, state.menuItems, orderId, settings, menuItemMap])
 
   const [receiptLang, setReceiptLang] = useReceiptLanguage(lang, data?.priceMode)
-  const paper = useMemo(() => localizeReceipt(data, menuItemMap, receiptLang), [data, menuItemMap, receiptLang])
+  const salaryPayers = useSalaryPayersForOrderIds(data?.salaryOrderIds)
+  const salaryPayer = salaryPayerName(salaryPayers, { _mergedIds: data?.salaryOrderIds || [] })
+  const paper = useMemo(() => {
+    const localized = localizeReceipt(data, menuItemMap, receiptLang)
+    // Whose salary paid the bill, next to the "From salary" line.
+    return localized && salaryPayer ? { ...localized, salaryLabel: `${localized.salaryLabel}: ${salaryPayer}` } : localized
+  }, [data, menuItemMap, receiptLang, salaryPayer])
 
   if (!localOrder && lookupState.loading) {
     return <OperationalLoading layout="form" title={t(lang, 'loading')} />

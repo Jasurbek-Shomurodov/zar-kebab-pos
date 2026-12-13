@@ -101,6 +101,37 @@ async function loadPaidTotalsForRestaurantDay(supabase, paidAt) {
   }
 }
 
+// Bills paid from salary (210) name the employee whose salary covered them.
+// Only the name is read; balances and amounts stay in payroll.
+export async function attachSalaryEmployeeNames(supabase, orders = []) {
+  const salaryOrderIds = orders
+    .filter(order => order.payment_method === 'salary' || order.payments?.some(payment => payment.method === 'salary'))
+    .map(order => String(order.id))
+  if (salaryOrderIds.length === 0) return orders
+  const { data, error } = await supabase
+    .from('order_salary_settlements')
+    .select('order_ids, employee:employee_salary_profiles(employee_name)')
+    .overlaps('order_ids', salaryOrderIds)
+  if (error) {
+    console.error('[telegram/order-status] salary employee lookup failed:', error)
+    return orders
+  }
+  const namesByOrder = new Map()
+  for (const settlement of data || []) {
+    const name = String(settlement.employee?.employee_name || '').trim()
+    if (!name) continue
+    for (const id of settlement.order_ids || []) {
+      const names = namesByOrder.get(String(id)) || new Set()
+      names.add(name)
+      namesByOrder.set(String(id), names)
+    }
+  }
+  return orders.map(order => {
+    const names = namesByOrder.get(String(order.id))
+    return names?.size ? { ...order, salary_employee_name: [...names].sort().join(', ') } : order
+  })
+}
+
 async function loadRussianMenuItems(supabase, items = []) {
   const ids = [...new Set(items.map(item => item?.menu_item_id).filter(Boolean))]
   if (ids.length === 0) return new Map()
@@ -198,7 +229,10 @@ export default async function handler(req, res) {
       )
     }
 
-    const completedOrders = orders.filter(order => shouldNotifyCompletedOrderGroup(telegramStatus, order))
+    const completedOrders = await attachSalaryEmployeeNames(
+      supabase,
+      orders.filter(order => shouldNotifyCompletedOrderGroup(telegramStatus, order))
+    )
     if (completedOrders.length > 0) {
       const combinedOrder = mergeCompletedOrders(completedOrders)
       const localizedOrder = await withRussianMenuItemNames(supabase, combinedOrder)

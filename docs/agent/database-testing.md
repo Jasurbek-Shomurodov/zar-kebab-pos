@@ -4,7 +4,7 @@
 
 - DB/health: `src/lib/db.js`, `src/lib/dbHealth.js`
 - `migrations/migrate.js`, `scripts/check-db-health.js`
-- SQL migrations: `migrations/` (`281`–3/`293` Reports, `294` pay, `296` meal, `297` TG, `284`/`295` Google, `285` days, `286` inc., `287`–92 grant/loyalty/Inv/profile/cost)
+- SQL migrations: `migrations/` (`281`–3/`293` Reports, `294` pay, `296` meal, `297` TG, `298` payer `284`/`295` Google, `285` days, `286` inc., `287`–92 grant/loyalty/Inv/profile/cost)
 - Source guards: `tests/sourceGuards.*.test.js`
 - Backups: `scripts/db-backup.sh`, `scripts/db-restore.sh`, `docs/database-backup.md`, `tests/dbBackup.test.js`.
 - `194`/`206`/`237` roles; `238` tour `243`/5/7/9 QR; `244` KPI 4am `248` hire `250` edit `251` AI `252`/3 remote `254`/`269`/`273` QR `256`/`270`/`274` TG `271`/`272` menu `257`–9 owner `276`/7 inventory `278`; `tests/employeeJobFunctions.test.js`.
@@ -18,23 +18,23 @@
   - kitchen idempotency and durable receipts: `096`, `128`
   - Bazaar, costs, fines, media, stock: `097`–`106`
   - salary/Telegram tracking, historical financial freezing: `107`–`119`
-  - menu permissions, estimates, archival, stale items, Team catalog events: `121`–`127`, `167`–`168`, `223`
+  - menu permissions, estimates, archival, stale items, Team catalog: `121`–`127`, `167`–`168`, `223`
   - KPI and Tourist service: `129`–`130`
   - Tech Cards, access, components, stock, variant recipes, fractional included dishes: `139`–`140`, `149`–`151`, `154`–`156`, `159`
   - menu/expense notifications and financial snapshots: `142`–`147`
   - absence cleanup, report/Google crons: `148`, `152`, `225`, `266`–`268`
   - Monthly income snapshots, break-even target/history, completed-day average: `157`–`158`, `174`, `260`, `262`, `263`
   - Daily Bazaar ingredient catalog, reset, owner-only writes, price-variance snapshots: `160`–`163`
-  - immutable sold-item Tech Card ingredient snapshots and duplicate-safe daily ingredient image delivery: `164`–`165`
+  - immutable sold-item Tech Card ingredient snapshots, duplicate-safe daily ingredient image delivery: `164`–`165`
   - Tashkent expense backdate limit: `166`
   - salary/KPI accrual, notifications, Tech Card access, Team queue repair: `169`–`172`
   - paid-order correction access: `173`
   - Investor alerts for order deletes and payment corrections, including trigger repair: `175`–`176`
   - all-time Accounting rest: `177`
   - employee lifecycle Investor notification queue: `178`
-  - Game Club type, permission and service checks: `179`
+  - Game Club type, permission, service checks: `179`
   - Game Club per-round Team queue/cron: `180`
-  - Daily Team KPI image claims and legacy-delivery suppression: `181`
+  - Daily Team KPI image claims, legacy-delivery suppression: `181`
 - Tech Card cost sync `183`/`236`/`280`. Tests: `tests/techCardCostSyncMigration.test.js`; SQL: `scripts/check-tech-card-*-sync.mjs`.
 - Ingredient renames keep catalog keys and purchase snapshots: `182`.
 

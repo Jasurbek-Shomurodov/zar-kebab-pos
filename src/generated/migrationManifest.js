@@ -1196,6 +1196,10 @@ export default {
   {
    "filename": "297_disconnect_employee_telegram.sql",
    "sha256": "5660aa26c2091140e55902e2725218ee69fd4ebb87199a74e6ce9d2b8d16a6b5"
+  },
+  {
+   "filename": "298_order_salary_payer_names.sql",
+   "sha256": "4dfb68cad734a7beb73e57016868f2e1a9c268821e4c2a38a9ca0cb7048a8100"
   }
  ],
  "functions": [
@@ -1973,6 +1977,11 @@ export default {
    "name": "disconnect_employee_salary_telegram_link",
    "filename": "297_disconnect_employee_telegram.sql",
    "md5": "8366d693d518ca237df5721f88aab245"
+  },
+  {
+   "name": "get_order_salary_payers",
+   "filename": "298_order_salary_payer_names.sql",
+   "md5": "27ac3404e464dc26e7f4d989170f467c"
   }
  ]
 }

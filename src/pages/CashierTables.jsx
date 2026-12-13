@@ -21,6 +21,7 @@ import {
   normalizePaymentMethod,
   toLocalDateStr,
 } from '../lib/analytics'
+import { salaryPayerName, useOrderSalaryPayers } from '../lib/orderSalaryPayers'
 import { getPriceModeLabel, normalizePriceMode } from '../lib/priceModes'
 import { cashierBillKey, getCashierBillableItems, getCashierBillTarget, getCashierBillTotal, isCashierVisibleBill, isTakeAwayBill } from '../lib/cashierBills'
 import { formatWriteError } from '../lib/writeErrorMessage'
@@ -542,6 +543,7 @@ function PaidTodaySummary({ orders, lang, methodTotals = {}, onOpenReceipt }) {
   const latest = [...orders]
     .sort((a, b) => parseInstantDate(getOrderDate(b)) - parseInstantDate(getOrderDate(a)))
   const methods = PAY_METHOD_CONFIG.filter(config => methodTotals[config.key]?.amount > 0)
+  const salaryPayers = useOrderSalaryPayers(orders)
 
   return (
     <section aria-label={l.paidToday} className="space-y-4">
@@ -598,6 +600,7 @@ function PaidTodaySummary({ orders, lang, methodTotals = {}, onOpenReceipt }) {
                           <span key={config.key} className={`ws-badge ${config.tone}`}>
                             <PaymentIcon aria-hidden="true" />
                             {getPaymentMethodLabel(config, lang)}
+                            {config.key === 'salary' && salaryPayerName(salaryPayers, order) && ` · ${salaryPayerName(salaryPayers, order)}`}
                           </span>
                         )
                       })}
