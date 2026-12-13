@@ -552,6 +552,11 @@
           "id": "i1795780730392",
           "name": "Sandwich",
           "price": 18000
+        },
+        {
+          "id": "i1797099601547",
+          "name": "Sosiska bulochka",
+          "price": 7000
         }
       ]
     },

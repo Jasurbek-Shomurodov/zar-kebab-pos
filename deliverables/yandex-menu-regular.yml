@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<yml_catalog date="2026-12-12T04:14:30+00:00">
+<yml_catalog date="2026-12-13T04:14:34+00:00">
   <shop>
     <name>Zar Kebab</name>
     <company>Zar Kebab</company>
@@ -795,6 +795,14 @@
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1795780730392-1795781307203-bkggivkb.png</picture>
       </offer>
+      <offer id="i1797099601547">
+        <name>Sosiska bulochka</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>8</categoryId>
+        <price>6000</price>
+        <currencyId>UZS</currencyId>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1797099601547-1797099638853-4ev3j189.jpg</picture>
+      </offer>
       <offer id="i1781183420696">
         <name>Патыр</name>
         <vendor>Zar Kebab</vendor>
@@ -1125,6 +1133,38 @@
         <description>500 ml</description>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781021545650-1786548998344-0u2f5wyd.jpg</picture>
       </offer>
+      <offer id="i1781094876388-option-1782759223963">
+        <name>Фанта 1.5L</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>11</categoryId>
+        <price>25000</price>
+        <currencyId>UZS</currencyId>
+        <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
+      </offer>
+      <offer id="i1781094876388-option-1782759238239">
+        <name>Фанта 1L</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>11</categoryId>
+        <price>20000</price>
+        <currencyId>UZS</currencyId>
+        <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
+      </offer>
+      <offer id="i1781094876388-option-1783620416900">
+        <name>Фанта Дюшес 1.5L</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>11</categoryId>
+        <price>25000</price>
+        <currencyId>UZS</currencyId>
+        <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
+      </offer>
+      <offer id="i1781094876388-option-1797064581656">
+        <name>Фанта 0.5 L</name>
+        <vendor>Zar Kebab</vendor>
+        <categoryId>11</categoryId>
+        <price>20000</price>
+        <currencyId>UZS</currencyId>
+        <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
+      </offer>
       <offer id="i1781093871849">
         <name>Фанта</name>
         <vendor>Zar Kebab</vendor>
@@ -1242,30 +1282,6 @@
         <currencyId>UZS</currencyId>
         <description>Натуральная газированная лечебно-столовая минеральная вода. Подаётся охлаждённой.</description>
         <picture>https://www.zarkebab.uz/yandex-photos/i1786549344044-1786549362277-kov8gd9e.jpg</picture>
-      </offer>
-      <offer id="i1781094876388-option-1782759223963">
-        <name>Фанта 1.5L</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
-        <price>25000</price>
-        <currencyId>UZS</currencyId>
-        <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
-      </offer>
-      <offer id="i1781094876388-option-1782759238239">
-        <name>Фанта 1L</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
-        <price>20000</price>
-        <currencyId>UZS</currencyId>
-        <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
-      </offer>
-      <offer id="i1781094876388-option-1783620416900">
-        <name>Фанта Дюшес 1.5L</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
-        <price>25000</price>
-        <currencyId>UZS</currencyId>
-        <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
       </offer>
       <offer id="i1790087359898">
         <name>cappy</name>
