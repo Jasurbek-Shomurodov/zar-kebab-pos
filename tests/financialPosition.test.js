@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildFinancialPosition, buildPositionSteps } from '../src/lib/financialPosition.js'
+import { buildFinancialPosition, buildPositionSteps, buildSalaryOwedPeople } from '../src/lib/financialPosition.js'
+import { normalizeBusinessDebts } from '../src/lib/businessDebts.js'
 import { buildExpensePlan } from '../src/lib/expensePlan.js'
 import { buildPaybackSummary } from '../src/lib/accountingAnalysis.js'
 import { getTotalSalaryDue } from '../src/lib/expenses.js'
@@ -26,6 +27,8 @@ const waiter = profile('waiter', '2026-12-01', [['2026-12-02', 3000000]])
 const today = '2026-12-13'
 const rentPaid = { entry_type: 'expense', category: 'rent', amount: 7000000, expense_date: '2026-12-05', payment_method: 'cash' }
 
+const noDebts = normalizeBusinessDebts({})
+
 function plan(salaryProfiles) {
   return buildExpensePlan({
     monthStart: '2026-12-01',
@@ -48,6 +51,7 @@ test('the position is money on hand minus what is owed now minus unrecovered inv
     allTimeBalance: 10000000,
     payback,
     monthRow: { income: 90000000, spent: 130000000, investorSupport: 40000000 },
+    otherDebts: noDebts,
   })
 
   // Salary owed is the payroll helpers' own figure: the waiter's advance never offsets the cook.
@@ -76,9 +80,37 @@ test('the position is money on hand minus what is owed now minus unrecovered inv
   assert.equal(position.afterDebts + debtSum(['investor']), position.position)
 })
 
+test('supplier debts and loans come off the position, and salary is listed by person', () => {
+  const salaryProfiles = [{ ...cook, employee_name: 'Aziz' }, { ...waiter, profile: { full_name: 'Dilnoza' } }]
+  const otherDebts = normalizeBusinessDebts({ debts: [
+    { id: 'a', creditor: 'Meat supplier', kind: 'supplier', amount: 12000000 },
+    { id: 'b', creditor: 'Bank', kind: 'loan', amount: 50000000 },
+  ] })
+  const base = { today, salaryProfiles, currentPlan: plan(salaryProfiles), allTimeBalance: 10000000, payback: null }
+  const without = buildFinancialPosition({ ...base, otherDebts: noDebts })
+  const withDebts = buildFinancialPosition({ ...base, otherDebts })
+  assert.equal(withDebts.otherDebtsTotal, 62000000)
+  assert.equal(withDebts.debts, without.debts + 62000000)
+  assert.equal(withDebts.afterDebts, without.afterDebts - 62000000)
+  assert.equal(withDebts.position, without.position - 62000000)
+  const steps = buildPositionSteps(withDebts)
+  assert.deepEqual(steps.map(step => step.key), ['cash', 'salaryOwed', 'rentDue', 'utilitiesDue', 'supplierDebts', 'loanDebts', 'afterDebts', 'position'])
+  assert.equal(steps.slice(0, 6).reduce((sum, step) => sum + step.amount, 0), withDebts.afterDebts)
+
+  // Only people who are owed appear; the waiter was paid ahead. Rows add up to the payroll total.
+  assert.deepEqual(withDebts.salaryPeople.map(person => person.name), ['Aziz'])
+  const people = buildSalaryOwedPeople([...salaryProfiles, profile('third', '2026-12-01')], today)
+  assert.deepEqual(people.map(person => person.id), ['cook', 'third'])
+  assert.equal(people[0].arrears, 2000000)
+  assert.equal(people[1].arrears, 0)
+  assert.ok(people.every(person => person.arrears + person.thisMonth === person.owed))
+  assert.equal(people.reduce((sum, person) => sum + person.owed, 0), getTotalSalaryDue([...salaryProfiles, profile('third', '2026-12-01')], today))
+  assert.deepEqual(buildSalaryOwedPeople(null, today), [])
+})
+
 test('a figure that did not load stays unknown instead of counting as zero', () => {
   const salaryProfiles = [cook]
-  const noCash = buildFinancialPosition({ today, salaryProfiles, currentPlan: plan(salaryProfiles), allTimeBalance: null, payback: null })
+  const noCash = buildFinancialPosition({ today, salaryProfiles, currentPlan: plan(salaryProfiles), allTimeBalance: null, payback: null, otherDebts: noDebts })
   assert.equal(noCash.cash, null)
   assert.ok(noCash.debts > 0)
   assert.equal(noCash.afterDebts, null)
@@ -96,6 +128,13 @@ test('a figure that did not load stays unknown instead of counting as zero', () 
   assert.equal(noSalary.month, null)
   assert.equal(noSalary.monthStillToPay, null)
   assert.equal(buildPositionSteps(noSalary).find(step => step.key === 'salaryOwed').amount, null)
+  // Debts that could not be read are one unknown line, and no total is claimed.
+  assert.equal(buildPositionSteps(noSalary).find(step => step.key === 'otherDebts').amount, null)
+  const debtsUnread = buildFinancialPosition({ today, salaryProfiles, currentPlan: plan(salaryProfiles), allTimeBalance: 5000000, payback: null, otherDebts: null })
+  assert.ok(debtsUnread.salaryOwed > 0)
+  assert.equal(debtsUnread.debts, null)
+  assert.equal(debtsUnread.afterDebts, null)
+  assert.equal(debtsUnread.position, null)
   assert.deepEqual(buildPositionSteps(null), [])
 })
 
@@ -106,6 +145,7 @@ test('with nothing owed the cafe keeps its money and zero lines are dropped', ()
     currentPlan: buildExpensePlan({ monthStart: '2026-12-01', today, salaryProfiles: [], expenses: [], monthlyRentUzs: 0, monthlyUtilitiesUzs: 0, plans: null }),
     allTimeBalance: 4000000,
     payback: null,
+    otherDebts: noDebts,
   })
   assert.equal(position.debts, 0)
   assert.equal(position.afterDebts, 4000000)
@@ -121,7 +161,7 @@ test('the Financial analysis page draws the position from the shared helper', ()
   const card = readFileSync(new URL('../src/components/analysis/AnalysisPosition.jsx', import.meta.url), 'utf8')
   const helper = readFileSync(new URL('../src/lib/financialPosition.js', import.meta.url), 'utf8')
   assert.match(page, /buildFinancialPosition\(/)
-  assert.match(page, /<PositionCard position=\{financialPosition\} loading=\{positionLoading\}/)
+  assert.match(page, /<PositionCard\s+position=\{financialPosition\}\s+loading=\{positionLoading\}/)
   // It appears on both tabs, above Plan and actual.
   assert.ok(page.indexOf('<PositionCard') < page.indexOf('<PlanVsActualCard'))
   assert.doesNotMatch(page.slice(page.indexOf('<PositionCard') - 40, page.indexOf('<PositionCard')), /overall/)

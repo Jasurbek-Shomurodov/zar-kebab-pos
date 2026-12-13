@@ -10,8 +10,8 @@
 ## Payment math
 
 - Use `normalizeServiceRatePct()`, `getOrderPaymentSummary()`, `getOrderPaymentFields()`; never hand-roll totals.
-- Dine-in may include service. Take-away, delivery, and Game Club use zero service.
-- Regular and Tourist service settings are separate; new dine-in orders snapshot the rate chosen by authoritative `price_mode`.
+- Dine-in may include service; take-away, delivery and Game Club use none.
+- Regular and Tourist service settings are separate; new dine-in orders snapshot the rate of authoritative `price_mode`.
 - Reuse an unpaid order's service rate only if its price mode matches; stale Regular shells never leak service into Tourist orders.
 - Active/paid orders and pending kitchen retries keep their rate snapshot after settings change.
 - Use shared loyalty/counter helpers. Reports use paid `orders.total`; unpaid bills use items.
@@ -31,7 +31,7 @@
 ## Receipt printing
 
 - Grouping: Telegram guide; test `orderItemPresentation`.
-- Auto-print: one-time cashier request, in-page receipt, no tabs. Manual print refreshes the bill.
+- Auto-print: one-time cashier request, in-page receipt, no tabs. Manual print refreshes.
 - Translate bill errors at render; language never refetches.
 
 ## Accounting
@@ -41,15 +41,15 @@
 - Order rows: reports, receipts, drilldowns.
 - Accounting: recording, spending/salary KPIs (no method-balance panel). Analysis/Estimate: `financial_analysis` (needs `expenses`; `230`); `229` growth; `231`/`233` bundles.
 - `278`: Gross profit; `buildSalesIndicators`; `salary_*`→`salaries`; dated fees → daily `__bank_fees__` estimates, not Accounting; cost>price alerts. Test: `financialAnalysisChecks`.
-- `300` Plan and actual (`expensePlan.js`): payroll, Settings rent/utilities, else `set_monthly_expense_plan` (carries forward, 0 ends); `financialPosition.js`: cash − dues − unrecovered investment; unloaded = null. Tests: `expensePlan`, `financialPosition`.
+- `300` Plan and actual (`expensePlan.js`): payroll, Settings rent/utilities, else `set_monthly_expense_plan` (carries forward, 0 ends). Where we stand (`financialPosition.js`): cash − dues − `301` debts (`businessDebts.js`; RPC-only, closed not deleted) − unrecovered investment; unloaded = null. Tests: same names.
 - Owner profit `257`–`259` (`ownerProfit.js`): month at zero, salary when earned. Owner closes oldest month from the 4th (KPI/meal days final) or reopens latest with reason; alerts Investor. Locks its expenses, meals, bonuses, fines; remainder − `settled_amount`. `296`: meals not subtracted; older closes frozen, their meals return once (`meal_correction`). Tests: `ownerProfit`, `staffMealsInformationOnly`.
 
 ## Expenses and estimates
 
-- Expenses allow today or three prior Tashkent dates; UI/DB reject older dates. Income and unchanged history are allowed.
+- Expenses allow today or three prior Tashkent dates; UI/DB reject older dates. Income and unchanged history allowed.
 - Bonus display rows are projections: deletion targets `employee_salary_bonuses.source_id`, never a synthetic display id.
-- Salary payments/accruals and Daily Bazaar totals can't be deleted from the overview.
-- Fines cut payroll liability; not cash expenses.
+- Salary payments/accruals and Bazaar totals can't be deleted from the overview.
+- Fines cut liability, not cash.
 - Monthly Estimate: selected-month actuals plus expected salary, rent, utilities and bazaar/sales at completed-day pace; no older arrears. Last-month comparison uses salary cost.
 - Salary operating cost is per employee, so one advance or old debt never distorts another.
 - `business_settings.monthly_utilities_uzs` is the plan; only recorded `utilities` rows are monthly actuals.
@@ -58,7 +58,7 @@
 ## Cash Telegram
 
 - New cash expenses queue one immutable Investor delivery: manual text or a Bazaar PNG receipt and caption.
-- Edits/deletes do not announce again; never project salary, bonus, meal, or calculated rows here.
+- Edits/deletes do not announce again; never project salary, bonus, meal or calculated rows.
 
 ## Daily Bazaar
 

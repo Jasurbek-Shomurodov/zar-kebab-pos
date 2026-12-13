@@ -2,6 +2,7 @@ import { SALARY_GROUP_CATEGORY } from './accountingAnalysis.js'
 import {
   getEstimatedMonthlyExpenseSummary,
   getSalaryBalance,
+  getSalaryDue,
   getTotalSalaryDue,
 } from './expenses.js'
 
@@ -10,6 +11,7 @@ import {
 //   money on hand            the all-time cash remainder (migration 177)
 //   − salary owed            earned up to today and not paid yet (payroll helpers)
 //   − rent, utilities due    this month's Settings plan minus what is recorded
+//   − other debts            suppliers, loans and the rest (businessDebts.js, migration 301)
 //   = left after debts
 //   − investor money         support not yet earned back (buildPaybackSummary)
 //   = position with investment
@@ -24,6 +26,26 @@ function planRemaining(plan, key) {
   return plan?.rows?.find(row => row.key === key)?.remaining || 0
 }
 
+// Who is owed salary today, largest first: per employee, how much comes from
+// earlier months and how much was earned this month. The rows add up to the
+// payroll total (`getTotalSalaryDue`), because both use `getSalaryDue`.
+export function buildSalaryOwedPeople(salaryProfiles = [], today) {
+  return (salaryProfiles || [])
+    .map(profile => {
+      const owed = getSalaryDue(profile, today)
+      const arrears = Math.min(owed, getEstimatedMonthlyExpenseSummary([profile], today).employeeArrearsRemaining)
+      return {
+        id: String(profile?.id || ''),
+        name: profile?.employee_name || profile?.profile?.full_name || profile?.profile?.email || '',
+        owed,
+        arrears,
+        thisMonth: owed - arrears,
+      }
+    })
+    .filter(row => row.owed > 0)
+    .sort((a, b) => b.owed - a.owed || a.name.localeCompare(b.name))
+}
+
 export function buildFinancialPosition({
   today,
   salaryProfiles = null,
@@ -31,20 +53,25 @@ export function buildFinancialPosition({
   allTimeBalance = null,
   payback = undefined,
   monthRow = null,
+  // Normalized debts (businessDebts.js). null = could not be read; pass an
+  // empty list where the debts list does not exist yet (before migration 301).
+  otherDebts = null,
 }) {
   const salaryKnown = Array.isArray(salaryProfiles)
   const salaryOwed = salaryKnown ? getTotalSalaryDue(salaryProfiles, today) : null
   const salaryArrears = salaryKnown
     ? Math.min(salaryOwed, getEstimatedMonthlyExpenseSummary(salaryProfiles, today).employeeArrearsRemaining)
     : null
+  const salaryPeople = salaryKnown ? buildSalaryOwedPeople(salaryProfiles, today) : null
   // Paid ahead of what is earned: money staff owe back in work, per employee.
   const salaryAdvances = salaryKnown
     ? salaryProfiles.reduce((sum, profile) => sum + Math.max(0, -getSalaryBalance(profile, today)), 0)
     : null
   const rentDue = currentPlan ? planRemaining(currentPlan, 'rent') : null
   const utilitiesDue = currentPlan ? planRemaining(currentPlan, 'utilities') : null
-  const debtsKnown = salaryOwed != null && rentDue != null
-  const debts = debtsKnown ? salaryOwed + rentDue + utilitiesDue : null
+  const otherDebtsTotal = otherDebts ? whole(otherDebts.total) : null
+  const debtsKnown = salaryOwed != null && rentDue != null && otherDebtsTotal != null
+  const debts = debtsKnown ? salaryOwed + rentDue + utilitiesDue + otherDebtsTotal : null
 
   const cash = allTimeBalance == null ? null : whole(allTimeBalance)
   const afterDebts = cash != null && debts != null ? cash - debts : null
@@ -61,6 +88,11 @@ export function buildFinancialPosition({
     salaryArrears,
     salaryThisMonthOwed: salaryKnown ? salaryOwed - salaryArrears : null,
     salaryAdvances,
+    salaryPeople,
+    supplierDebts: otherDebts ? whole(otherDebts.byKind?.supplier) : null,
+    loanDebts: otherDebts ? whole(otherDebts.byKind?.loan) : null,
+    miscDebts: otherDebts ? whole(otherDebts.byKind?.other) : null,
+    otherDebtsTotal,
     rentDue,
     utilitiesDue,
     debts,
@@ -93,6 +125,12 @@ export function buildPositionSteps(position) {
     { key: 'salaryOwed', kind: 'debt', amount: minus(position.salaryOwed) },
     { key: 'rentDue', kind: 'debt', amount: minus(position.rentDue) },
     { key: 'utilitiesDue', kind: 'debt', amount: minus(position.utilitiesDue) },
+    // Unreadable debts show as one unknown line, not three.
+    ...(position.otherDebtsTotal == null ? [{ key: 'otherDebts', kind: 'debt', amount: null }] : [
+      { key: 'supplierDebts', kind: 'debt', amount: minus(position.supplierDebts) },
+      { key: 'loanDebts', kind: 'debt', amount: minus(position.loanDebts) },
+      { key: 'miscDebts', kind: 'debt', amount: minus(position.miscDebts) },
+    ]),
     { key: 'afterDebts', kind: 'total', amount: position.afterDebts },
     { key: 'investor', kind: 'debt', amount: minus(position.investor?.remaining ?? null) },
     { key: 'position', kind: 'total', amount: position.position },

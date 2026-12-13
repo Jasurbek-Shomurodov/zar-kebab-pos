@@ -5,12 +5,17 @@ import { Shimmer } from '../PageShimmer'
 import { buildPositionSteps } from '../../lib/financialPosition'
 import { formatCurrency } from '../../lib/formatCurrency'
 import { HelpButton, fillText } from './analysisPrimitives'
+import { DebtsSection } from './AnalysisDebts'
 
 const STEP_LABEL = {
   cash: 'posCash',
   salaryOwed: 'posSalaryOwed',
   rentDue: 'posRentDue',
   utilitiesDue: 'posUtilitiesDue',
+  supplierDebts: 'posSupplierDebts',
+  loanDebts: 'posLoanDebts',
+  miscDebts: 'posMiscDebts',
+  otherDebts: 'posOtherDebts',
   afterDebts: 'posAfterDebts',
   investor: 'posInvestor',
   position: 'posPosition',
@@ -62,7 +67,41 @@ function PositionShimmer({ label }) {
   )
 }
 
-export function PositionCard({ position, loading, l }) {
+// Who the salary debt is owed to, folded away until asked for.
+function SalaryPeople({ people, l }) {
+  if (!people?.length) return null
+  return (
+    <details className="mt-3 rounded-[10px] bg-[#f6f5f3] px-4 py-3">
+      <summary className="cursor-pointer text-sm font-semibold text-[#22201d]">
+        {l.posPeopleTitle} <span className="ws-caption font-normal">{fillText(l.posPeopleCount, { n: people.length })}</span>
+      </summary>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[460px] text-left text-sm">
+          <thead className="ws-table-head">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">{l.posPeopleName}</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">{l.posPeopleArrears}</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">{l.posPeopleThisMonth}</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">{l.posPeopleOwed}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {people.map(person => (
+              <tr key={person.id} className="ws-row">
+                <th scope="row" className="px-3 py-2 font-medium text-[#22201d]">{person.name || l.posPeopleNoName}</th>
+                <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{person.arrears ? formatCurrency(person.arrears) : '—'}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{person.thisMonth ? formatCurrency(person.thisMonth) : '—'}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums text-[#c4262c]">{formatCurrency(person.owed)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )
+}
+
+export function PositionCard({ position, loading, l, lang, debts, debtsStatus, onSaveDebt, onCloseDebt, onRetryDebts }) {
   const steps = buildPositionSteps(position)
   const scale = Math.max(1, ...steps.map(step => Math.abs(step.amount || 0)))
   const subFor = step => {
@@ -130,9 +169,13 @@ export function PositionCard({ position, loading, l }) {
               </table>
             </div>
 
+            <SalaryPeople people={position.salaryPeople} l={l} />
+
             {position.salaryAdvances > 0 && (
               <p className="ws-caption mt-3">{fillText(l.posAdvances, { amount: formatCurrency(position.salaryAdvances) })}</p>
             )}
+
+            <DebtsSection debts={debts} status={debtsStatus} today={position.today} l={l} lang={lang} onSave={onSaveDebt} onClose={onCloseDebt} onRetry={onRetryDebts} />
 
             <div className="mt-5 border-t border-[#efece9] pt-4">
               <h3 className="text-sm font-semibold text-[#22201d]">{l.posMonthTitle}</h3>

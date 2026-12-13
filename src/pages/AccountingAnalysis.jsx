@@ -113,6 +113,14 @@ import { PlanVsActualCard } from '../components/analysis/AnalysisPlan'
 import { PositionCard } from '../components/analysis/AnalysisPosition'
 import { buildFinancialPosition } from '../lib/financialPosition'
 import {
+  closeBusinessDebt,
+  debtMatchesSaved,
+  isMissingBusinessDebtsRpc,
+  loadBusinessDebts,
+  normalizeBusinessDebts,
+  saveBusinessDebt,
+} from '../lib/businessDebts'
+import {
   buildExpensePlan,
   isMissingExpensePlansRpc,
   loadExpensePlanMonth,
@@ -503,7 +511,43 @@ export default function AccountingAnalysis() {
       plans: ownPositionMonth.plans,
     }) : null
   }, [positionSharesPlan, expensePlan, ownPositionMonth.data, ownPositionMonth.plans, currentMonth, todayDate, state.settings?.monthlyRentUzs, state.settings?.monthlyUtilitiesUzs])
-  const positionLoading = loading || positionMonthStatus === 'loading' || growth.cashflowStatus === 'loading'
+  // Other debts (migration 301). Before it is applied there is no list, so the
+  // position counts none; a failed read leaves them unknown instead.
+  const [debts, setDebts] = useState({ key: -1, status: 'loading', data: null })
+  useEffect(() => {
+    let active = true
+    setDebts(current => (current.key === reloadKey ? current : { key: reloadKey, status: 'loading', data: null }))
+    loadBusinessDebts()
+      .then(loaded => { if (active) setDebts({ key: reloadKey, status: 'ready', data: loaded }) })
+      .catch(error => { if (active) setDebts({ key: reloadKey, status: isMissingBusinessDebtsRpc(error) ? 'missing' : 'error', data: null }) })
+    return () => { active = false }
+  }, [reloadKey])
+  const debtsForPosition = useMemo(() => (
+    debts.status === 'ready' ? debts.data : debts.status === 'missing' ? normalizeBusinessDebts({}) : null
+  ), [debts.status, debts.data])
+  // A failed or timed-out save is an unknown outcome: read the debts back and
+  // treat it as saved only when the stored debt is the one that was sent.
+  const saveDebt = useCallback(async debt => {
+    let saved
+    try {
+      saved = await saveBusinessDebt(debt)
+    } catch (error) {
+      saved = await loadBusinessDebts().catch(() => null)
+      if (!saved || !debtMatchesSaved(saved, debt)) throw error
+    }
+    setDebts(current => ({ ...current, status: 'ready', data: saved }))
+  }, [])
+  const closeDebt = useCallback(async id => {
+    let saved
+    try {
+      saved = await closeBusinessDebt(id)
+    } catch (error) {
+      saved = await loadBusinessDebts().catch(() => null)
+      if (!saved || saved.debts.some(row => row.id === id)) throw error
+    }
+    setDebts(current => ({ ...current, status: 'ready', data: saved }))
+  }, [])
+  const positionLoading = loading || positionMonthStatus === 'loading' || growth.cashflowStatus === 'loading' || debts.status === 'loading'
   const financialPosition = useMemo(() => (positionLoading ? null : buildFinancialPosition({
     today: todayDate,
     salaryProfiles: positionMonthData ? positionMonthData.salaryProfiles : null,
@@ -511,7 +555,8 @@ export default function AccountingAnalysis() {
     allTimeBalance: data?.allTimeBalance ?? null,
     payback: growth.cashflow ? payback : undefined,
     monthRow: profitRows.find(row => row.dateFrom === currentMonth) || null,
-  })), [positionLoading, todayDate, positionMonthData, currentPlan, data?.allTimeBalance, growth.cashflow, payback, profitRows, currentMonth])
+    otherDebts: debtsForPosition,
+  })), [debtsForPosition, positionLoading, todayDate, positionMonthData, currentPlan, data?.allTimeBalance, growth.cashflow, payback, profitRows, currentMonth])
   // A failed or timed-out save is an unknown outcome: read the plans back and
   // treat it as saved only when the stored amount is the one that was sent.
   const savePlan = useCallback(async (category, amount) => {
@@ -728,7 +773,17 @@ export default function AccountingAnalysis() {
             </div>
           )}
 
-          <PositionCard position={financialPosition} loading={positionLoading} l={l} />
+          <PositionCard
+            position={financialPosition}
+            loading={positionLoading}
+            l={l}
+            lang={lang}
+            debts={debts.data}
+            debtsStatus={debts.status}
+            onSaveDebt={saveDebt}
+            onCloseDebt={closeDebt}
+            onRetryDebts={() => setReloadKey(key => key + 1)}
+          />
 
           {!overall && (
             <PlanVsActualCard

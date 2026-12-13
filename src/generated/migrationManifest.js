@@ -1208,6 +1208,10 @@ export default {
   {
    "filename": "300_monthly_expense_plans.sql",
    "sha256": "a96a09938ef5e357df02607fd075181738ac245694dc71a9535781071819c5b4"
+  },
+  {
+   "filename": "301_business_debts.sql",
+   "sha256": "552a8b9adfb7c6294a03f8f3a7105602b240af5cc5d745491fb1c9babf605f26"
   }
  ],
  "functions": [
@@ -2005,6 +2009,21 @@ export default {
    "name": "set_monthly_expense_plan",
    "filename": "300_monthly_expense_plans.sql",
    "md5": "66328072dcc71951762d6b11912cd94b"
+  },
+  {
+   "name": "get_business_debts",
+   "filename": "301_business_debts.sql",
+   "md5": "884e3970e2b32a5b2d2c86cf9fd270d1"
+  },
+  {
+   "name": "save_business_debt",
+   "filename": "301_business_debts.sql",
+   "md5": "bac00b2b007c954aac4b8cd9ab926e5b"
+  },
+  {
+   "name": "close_business_debt",
+   "filename": "301_business_debts.sql",
+   "md5": "34ae20492b2d0172646d18e206331f4a"
   }
  ]
 }
