@@ -109,6 +109,15 @@ import {
   PaymentMethodFlow,
 } from '../components/analysis/AnalysisIncome'
 import { MoneyFlowCard, LargestPayments, DayFlowDialog } from '../components/analysis/AnalysisMoneyFlow'
+import { PlanVsActualCard } from '../components/analysis/AnalysisPlan'
+import {
+  buildExpensePlan,
+  isMissingExpensePlansRpc,
+  loadExpensePlanMonth,
+  loadExpensePlans,
+  planMonthStart,
+  saveExpensePlan,
+} from '../lib/expensePlan'
 
 const EXPENSE_COLUMNS = 'id, entry_type, expense_date, category, payment_method, amount, vendor, description, created_at'
 const MEAL_COLUMNS = 'business_date, average_daily_amount, present_employee_count, total_amount, source_type, finalized_at, created_at'
@@ -426,6 +435,53 @@ export default function AccountingAnalysis() {
   const feesSettled = feesForPeriod.status !== 'loading' && feesForPeriod.status !== 'idle'
   const costAnomalies = costChecks.key === costKey && costChecks.status === 'ready' ? costChecks.data : null
 
+  // Plan and actual covers the whole calendar month the period ends in: the
+  // month's expense rows and salary ledger (migration 233) plus the owner's
+  // category plans (migration 300; without it only payroll and Settings plans show).
+  const planMonth = useMemo(() => planMonthStart(dateTo), [dateTo])
+  const planKey = `${planMonth}|${reloadKey}`
+  const [planView, setPlanView] = useState('table')
+  const [planMonthData, setPlanMonthData] = useState({ key: '', status: 'loading', data: null })
+  const [planTargets, setPlanTargets] = useState({ key: '', status: 'loading', data: null })
+  useEffect(() => {
+    if (overall) return undefined
+    let active = true
+    const key = planKey
+    setPlanMonthData(current => (current.key === key ? current : { key, status: 'loading', data: null }))
+    setPlanTargets(current => (current.key === key ? current : { key, status: 'loading', data: null }))
+    loadExpensePlanMonth(planMonth)
+      .then(loaded => { if (active) setPlanMonthData({ key, status: 'ready', data: loaded }) })
+      .catch(() => { if (active) setPlanMonthData({ key, status: 'error', data: null }) })
+    loadExpensePlans(planMonth)
+      .then(loaded => { if (active) setPlanTargets({ key, status: 'ready', data: loaded }) })
+      .catch(error => { if (active) setPlanTargets({ key, status: isMissingExpensePlansRpc(error) ? 'missing' : 'error', data: null }) })
+    return () => { active = false }
+  }, [overall, planKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const planReady = planMonthData.key === planKey && planMonthData.status === 'ready'
+  const planTargetsNow = planTargets.key === planKey ? planTargets : { status: 'loading', data: null }
+  const expensePlan = useMemo(() => (planReady ? buildExpensePlan({
+    monthStart: planMonth,
+    today: todayExpenseDate(),
+    salaryProfiles: planMonthData.data.salaryProfiles,
+    expenses: planMonthData.data.expenses,
+    monthlyRentUzs: state.settings?.monthlyRentUzs || 0,
+    monthlyUtilitiesUzs: state.settings?.monthlyUtilitiesUzs || 0,
+    plans: planTargetsNow.data,
+  }) : null), [planReady, planMonth, planMonthData.data, planTargetsNow.data, state.settings?.monthlyRentUzs, state.settings?.monthlyUtilitiesUzs])
+  // A failed or timed-out save is an unknown outcome: read the plans back and
+  // treat it as saved only when the stored amount is the one that was sent.
+  const savePlan = useCallback(async (category, amount) => {
+    const key = planKey
+    let saved
+    try {
+      saved = await saveExpensePlan(planMonth, category, amount)
+    } catch (error) {
+      saved = await loadExpensePlans(planMonth).catch(() => null)
+      if (!saved || (saved.byCategory[category] || 0) !== amount) throw error
+    }
+    setPlanTargets(current => (current.key === key ? { key, status: 'ready', data: saved } : current))
+  }, [planKey, planMonth])
+
   const analysis = useMemo(() => {
     if (!data) return null
     const currentEntries = [
@@ -626,6 +682,24 @@ export default function AccountingAnalysis() {
               <span>{l.loadFailed}</span>
               <button type="button" onClick={() => setReloadKey(key => key + 1)} className="ws-btn ws-btn-outline ws-btn-sm">{l.refresh}</button>
             </div>
+          )}
+
+          {!overall && (
+            <PlanVsActualCard
+              plan={expensePlan}
+              status={planMonthData.key === planKey ? planMonthData.status : 'loading'}
+              plans={planTargetsNow.data}
+              plansStatus={planTargetsNow.status}
+              monthStart={planMonth}
+              view={planView}
+              onView={setPlanView}
+              l={l}
+              lang={lang}
+              categoryName={categoryName}
+              onSave={savePlan}
+              onRetry={() => setReloadKey(key => key + 1)}
+              onOpenSettings={() => navigate('/admin/settings')}
+            />
           )}
 
           {overall ? (

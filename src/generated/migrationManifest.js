@@ -1204,6 +1204,10 @@ export default {
   {
    "filename": "299_profiles_update_policy_recursion.sql",
    "sha256": "06dc4a3c8e6540b2f8289cd7df33d3c2d7a4321f380bc513b8771c5e5ca3dd88"
+  },
+  {
+   "filename": "300_monthly_expense_plans.sql",
+   "sha256": "16132d0a577872e0cc63190dfd7f8f83c35c22e0e4039005d58bb526a5a96728"
   }
  ],
  "functions": [
@@ -1991,6 +1995,16 @@ export default {
    "name": "own_profile_role_status_unchanged",
    "filename": "299_profiles_update_policy_recursion.sql",
    "md5": "182cdd347653f377bee2f7e14aec6ea9"
+  },
+  {
+   "name": "get_monthly_expense_plans",
+   "filename": "300_monthly_expense_plans.sql",
+   "md5": "5547cb8959fc3aabf58309b630e43ba2"
+  },
+  {
+   "name": "set_monthly_expense_plan",
+   "filename": "300_monthly_expense_plans.sql",
+   "md5": "66328072dcc71951762d6b11912cd94b"
   }
  ]
 }

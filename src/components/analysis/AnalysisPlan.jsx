@@ -1,0 +1,333 @@
+// Financial analysis › Plan and actual: one month's planned spending per
+// category against what is paid, as a table or a chart. The math lives in
+// src/lib/expensePlan.js; this file only draws it and edits plans.
+import { useEffect, useRef, useState } from 'react'
+import { Loader2, Pencil } from 'lucide-react'
+import BarChart from '../charts/BarChart'
+import { ChartLegend } from '../charts/ChartKit'
+import { Shimmer } from '../PageShimmer'
+import { ANALYSIS_SERIES_COLORS } from '../../lib/accountingAnalysis'
+import { parsePlannedAmount, PLAN_EDITABLE_CATEGORIES } from '../../lib/expensePlan'
+import { formatCurrency } from '../../lib/formatCurrency'
+import { formatMonthYear } from '../../lib/dateFormat'
+import { formatMoneyInput } from '../../lib/moneyInput'
+import { HelpButton, Segmented, fillText, formatPct } from './analysisPrimitives'
+
+const PLAN_SERIES = [
+  { key: 'planned', color: ANALYSIS_SERIES_COLORS[0] },
+  { key: 'actual', color: ANALYSIS_SERIES_COLORS[1] },
+]
+// Rows without a pencil keep its slot, so the planned amounts line up in one column.
+const EDIT_SLOT = 'inline-block w-[34px] flex-shrink-0 [@media(pointer:coarse)]:w-11'
+const SOURCE_LABEL = { payroll: 'planFromPayroll', settings: 'planFromSettings', plan: 'planOwn' }
+
+function amountOrDash(value) {
+  return value == null ? '—' : formatCurrency(value)
+}
+
+function UsedBar({ row }) {
+  if (row.usedPct == null) return <span className="ws-caption">—</span>
+  const over = row.overBy > 0
+  return (
+    <div className="flex min-w-[7rem] items-center gap-2">
+      <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#efece9]" aria-hidden="true">
+        <div className={`h-full rounded-full ${over ? 'bg-[#c4262c]' : 'bg-[#1d7a52]'}`} style={{ width: `${Math.max(0, Math.min(100, row.usedPct))}%` }} />
+      </div>
+      <span className={`whitespace-nowrap text-xs font-semibold tabular-nums ${over ? 'text-[#c4262c]' : 'text-[#22201d]'}`}>{row.usedPctLabel}</span>
+    </div>
+  )
+}
+
+function LeftCell({ row, l }) {
+  if (row.planned == null) return <span className="ws-caption whitespace-nowrap">{l.planNoPlan}</span>
+  if (row.overBy > 0) return <span className="whitespace-nowrap font-semibold tabular-nums text-[#c4262c]">{fillText(l.planOverBy, { amount: formatCurrency(row.overBy) })}</span>
+  return <span className={`whitespace-nowrap font-semibold tabular-nums ${row.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]'}`}>{formatCurrency(row.remaining)}</span>
+}
+
+function PlanTable({ plan, l, lang, categoryName, sourceNote, canEdit, onEdit, onOpenSettings }) {
+  const withLabels = row => ({ ...row, usedPctLabel: formatPct(row.usedPct, lang) })
+  const total = withLabels({ ...plan.totals, planned: plan.totals.planned || null, usedPct: plan.totals.usedPct })
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[680px] text-left text-sm">
+        <thead className="ws-table-head">
+          <tr>
+            <th scope="col" className="px-3 py-2 font-medium">{l.planCategory}</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">{l.planPlanned}</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">{l.planPaid}</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">{l.planLeft}</th>
+            <th scope="col" className="px-3 py-2 font-medium">{l.planUsed}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {plan.rows.map(row => (
+            <tr key={row.key} className="ws-row">
+              <th scope="row" className="px-3 py-2.5 font-normal">
+                <span className="block font-semibold text-[#22201d]">{categoryName(row.key)}</span>
+                <span className="ws-caption block">
+                  {row.source === 'settings' && onOpenSettings
+                    ? <button type="button" onClick={onOpenSettings} className="underline decoration-dotted underline-offset-2 hover:text-[#22201d]">{l.planFromSettings}</button>
+                    : sourceNote(row)}
+                </span>
+              </th>
+              <td className="px-3 py-2.5 text-right">
+                <span className="inline-flex items-center justify-end gap-1.5">
+                  <span className={`whitespace-nowrap tabular-nums ${row.planned == null ? 'text-[#68655f]' : 'font-semibold text-[#22201d]'}`}>{amountOrDash(row.planned)}</span>
+                  {canEdit && (row.editable ? (
+                    <button type="button" onClick={() => onEdit(row.key)} aria-label={`${l.planEdit}: ${categoryName(row.key)}`} title={l.planEdit} className="ws-btn ws-btn-ghost ws-btn-sm ws-btn-icon flex-shrink-0">
+                      <Pencil size={14} aria-hidden="true" />
+                    </button>
+                  ) : <span className={EDIT_SLOT} aria-hidden="true" />)}
+                </span>
+              </td>
+              <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(row.actual)}</td>
+              <td className="px-3 py-2.5 text-right"><LeftCell row={row} l={l} /></td>
+              <td className="px-3 py-2.5"><UsedBar row={withLabels(row)} /></td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="border-t border-[#e4e1de]">
+            <th scope="row" className="px-3 py-3 font-semibold text-[#22201d]">{l.planTotal}</th>
+            <td className="px-3 py-3 text-right">
+              <span className="inline-flex items-center justify-end gap-1.5">
+                <span className="whitespace-nowrap font-semibold tabular-nums text-[#22201d]">{amountOrDash(total.planned)}</span>
+                {canEdit && <span className={EDIT_SLOT} aria-hidden="true" />}
+              </span>
+            </td>
+            <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(total.actual)}</td>
+            <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-[#22201d]">{total.planned == null ? '—' : formatCurrency(total.remaining)}</td>
+            <td className="px-3 py-3"><UsedBar row={{ ...total, overBy: 0 }} /></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  )
+}
+
+function shortLabel(text) {
+  const value = String(text || '')
+  return value.length > 14 ? `${value.slice(0, 13)}…` : value
+}
+
+function PlanChart({ plan, l, lang, categoryName }) {
+  const legend = [
+    { key: 'planned', color: PLAN_SERIES[0].color, label: l.planPlanned },
+    { key: 'actual', color: PLAN_SERIES[1].color, label: l.planPaid },
+  ]
+  return (
+    <div>
+      <ChartLegend items={legend} label={l.planChartLabel} />
+      <div className="mt-3">
+        <BarChart
+          rows={plan.rows}
+          rowKey={row => row.key}
+          series={PLAN_SERIES}
+          value={(row, key) => Number(row[key]) || 0}
+          xLabel={row => shortLabel(categoryName(row.key))}
+          rowLabel={row => `${categoryName(row.key)}: ${l.planPlanned} ${amountOrDash(row.planned)}, ${l.planPaid} ${formatCurrency(row.actual)}`}
+          ariaLabel={l.planChartLabel}
+          lang={lang}
+          minSlot={104}
+          labelGap={96}
+          tooltip={row => ({
+            title: categoryName(row.key),
+            rows: [
+              { key: 'planned', label: l.planPlanned, value: row.planned == null ? l.planNoPlan : formatCurrency(row.planned), color: PLAN_SERIES[0].color },
+              { key: 'actual', label: l.planPaid, value: formatCurrency(row.actual), color: PLAN_SERIES[1].color },
+            ],
+            footer: row.planned == null ? [] : [row.overBy > 0
+              ? { key: 'over', label: l.planOver, value: formatCurrency(row.overBy), strong: true }
+              : { key: 'left', label: l.planLeft, value: formatCurrency(row.remaining), strong: true }],
+          })}
+        />
+      </div>
+    </div>
+  )
+}
+
+function PlanEditor({ plan, plans, l, lang, categoryName, category, onCategory, onSave, inputRef }) {
+  const current = plans?.byCategory?.[category] || 0
+  const [value, setValue] = useState(current ? String(current) : '')
+  const [state, setState] = useState({ status: 'idle', error: '' })
+  useEffect(() => { setValue(current ? String(current) : '') }, [category, current])
+  useEffect(() => { setState({ status: 'idle', error: '' }) }, [category])
+  const parsed = parsePlannedAmount(value)
+  const changed = parsed != null && parsed !== current
+  const month = formatMonthYear(plan.monthStart, lang, plan.monthStart)
+
+  async function save(event) {
+    event.preventDefault()
+    if (parsed == null) {
+      setState({ status: 'error', error: l.planInvalid })
+      return
+    }
+    setState({ status: 'saving', error: '' })
+    try {
+      await onSave(category, parsed)
+      setState({ status: 'saved', error: '' })
+    } catch {
+      setState({ status: 'error', error: l.planSaveFailed })
+    }
+  }
+
+  return (
+    <form onSubmit={save} noValidate className="mt-5 border-t border-[#efece9] pt-4">
+      <h4 className="text-sm font-semibold text-[#22201d]">{l.planEditorTitle}</h4>
+      <p className="ws-caption mt-0.5">{fillText(l.planEditorHint, { month })}</p>
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="flex min-w-[12rem] flex-1 flex-col gap-1 sm:max-w-xs">
+          <span className="ws-caption">{l.planEditorCategory}</span>
+          <select className="ws-input" value={category} onChange={event => onCategory(event.target.value)}>
+            {PLAN_EDITABLE_CATEGORIES.map(key => <option key={key} value={key}>{categoryName(key)}</option>)}
+          </select>
+        </label>
+        <label className="flex min-w-[12rem] flex-1 flex-col gap-1 sm:max-w-xs">
+          <span className="ws-caption">{l.planAmount}</span>
+          <input
+            ref={inputRef}
+            className="ws-input tabular-nums"
+            inputMode="numeric"
+            value={formatMoneyInput(value)}
+            placeholder={l.planNoPlan}
+            aria-invalid={parsed == null}
+            onChange={event => { setValue(event.target.value.replace(/\D/g, '')); setState({ status: 'idle', error: '' }) }}
+          />
+        </label>
+        <button type="submit" disabled={!changed || state.status === 'saving'} className="ws-btn ws-btn-primary">
+          {state.status === 'saving' && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
+          {l.planSave}
+        </button>
+      </div>
+      {state.status === 'error' && <p role="alert" className="mt-1.5 text-xs font-semibold text-[#c4262c]">{state.error}</p>}
+      {state.status === 'saved' && <p role="status" className="mt-1.5 text-xs font-semibold text-[#1d7a52]">{l.planSaved}</p>}
+    </form>
+  )
+}
+
+// Same boxes as the loaded card: three figures, then table rows.
+function PlanShimmer({ label }) {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+        {[0, 1, 2].map(index => <Shimmer key={index} className="h-[74px] rounded-[10px]" />)}
+      </div>
+      <div className="mt-5 space-y-3">
+        {[0, 1, 2, 3, 4].map(index => (
+          <div key={index} className="flex items-center gap-4">
+            <Shimmer className="h-5 w-40 max-w-[40%] rounded-md" />
+            <Shimmer className="h-5 min-w-0 flex-1 rounded-md" />
+            <Shimmer className="h-5 w-24 rounded-md" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function PlanVsActualCard({
+  plan,
+  status,
+  plans,
+  plansStatus,
+  monthStart,
+  view,
+  onView,
+  l,
+  lang,
+  categoryName,
+  onSave,
+  onRetry,
+  onOpenSettings,
+}) {
+  const [category, setCategory] = useState('products_bazaar')
+  const inputRef = useRef(null)
+  const month = formatMonthYear(monthStart, lang, monthStart)
+  const canEdit = plansStatus === 'ready' && plans?.canEdit === true
+  const totals = plan?.totals
+
+  function editRow(key) {
+    setCategory(key)
+    // Focus after the editor shows the picked category's amount.
+    requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.select() })
+  }
+
+  function sourceNote(row) {
+    if (row.source === 'plan' && row.planned == null) return ''
+    const text = l[SOURCE_LABEL[row.source]] || ''
+    const since = row.source === 'plan' ? plans?.since?.[row.key] : ''
+    return since && since < monthStart ? `${text} · ${fillText(l.planSince, { month: formatMonthYear(since, lang, since) })}` : text
+  }
+
+  const tiles = totals ? [
+    { key: 'planned', label: l.planPlanned, value: totals.planned > 0 ? formatCurrency(totals.planned) : '—', sub: totals.planned > 0 ? fillText(l.planUsedOf, { pct: formatPct(totals.usedPct, lang) }) : l.planNothingPlanned },
+    { key: 'paid', label: l.planPaid, value: formatCurrency(totals.actual), sub: totals.unplanned > 0 ? fillText(l.planUnplanned, { amount: formatCurrency(totals.unplanned) }) : '' },
+    { key: 'left', label: l.planLeft, value: totals.planned > 0 ? formatCurrency(totals.remaining) : '—', sub: '', tone: totals.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]' },
+    ...(totals.overBy > 0 ? [{ key: 'over', label: l.planOver, value: formatCurrency(totals.overBy), sub: l.planOverSub, tone: 'text-[#c4262c]' }] : []),
+  ] : []
+
+  return (
+    <section aria-labelledby="analysis-plan-heading" className="ws-panel">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1">
+            <h2 id="analysis-plan-heading" className="ws-heading">{l.planTitle}</h2>
+            <HelpButton topic="plan" title={l.planTitle} />
+          </div>
+          <p className="ws-caption mt-0.5">{fillText(l.planSub, { month })}</p>
+        </div>
+        <Segmented
+          label={l.planViewLabel}
+          value={view}
+          onChange={onView}
+          options={[{ value: 'table', label: l.planViewTable }, { value: 'chart', label: l.planViewChart }]}
+        />
+      </div>
+
+      <div className="mt-4">
+        {status === 'error' ? (
+          <div role="alert" className="ws-notice ws-tone-negative flex flex-wrap items-center justify-between gap-3">
+            <span>{l.planLoadFailed}</span>
+            <button type="button" onClick={onRetry} className="ws-btn ws-btn-outline ws-btn-sm">{l.planRetry}</button>
+          </div>
+        ) : status !== 'ready' || !plan || plansStatus === 'loading' ? (
+          <PlanShimmer label={l.planLoading} />
+        ) : (
+          <>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+              {tiles.map(tile => (
+                <div key={tile.key} className="min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3">
+                  <span className="ws-caption block truncate">{tile.label}</span>
+                  <span className={`mt-1 block whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] tabular-nums ${tile.tone || 'text-[#22201d]'}`}>{tile.value}</span>
+                  {tile.sub && <span className="ws-caption mt-1 block leading-snug tabular-nums">{tile.sub}</span>}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5">
+              {view === 'chart'
+                ? <PlanChart plan={plan} l={l} lang={lang} categoryName={categoryName} />
+                : <PlanTable plan={plan} l={l} lang={lang} categoryName={categoryName} sourceNote={sourceNote} canEdit={canEdit} onEdit={editRow} onOpenSettings={onOpenSettings} />}
+            </div>
+
+            {plan.salaryPaidOutsideMonth > 0 && (
+              <p className="ws-caption mt-3">{fillText(l.planSalaryOutside, { amount: formatCurrency(plan.salaryPaidOutsideMonth) })}</p>
+            )}
+
+            {plansStatus === 'missing' && <p className="ws-caption mt-4">{l.planMigration}</p>}
+            {plansStatus === 'error' && (
+              <div role="alert" className="ws-notice ws-tone-negative mt-4 flex flex-wrap items-center justify-between gap-3">
+                <span>{l.planTargetsFailed}</span>
+                <button type="button" onClick={onRetry} className="ws-btn ws-btn-outline ws-btn-sm">{l.planRetry}</button>
+              </div>
+            )}
+            {plansStatus === 'ready' && (canEdit
+              ? <PlanEditor plan={plan} plans={plans} l={l} lang={lang} categoryName={categoryName} category={category} onCategory={setCategory} onSave={onSave} inputRef={inputRef} />
+              : <p className="ws-caption mt-4">{l.planClosedMonth}</p>)}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}

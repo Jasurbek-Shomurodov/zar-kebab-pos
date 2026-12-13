@@ -1,0 +1,212 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import {
+  PLAN_EDITABLE_CATEGORIES,
+  buildExpensePlan,
+  isMissingExpensePlansRpc,
+  loadExpensePlanMonth,
+  loadExpensePlans,
+  normalizeExpensePlans,
+  parsePlannedAmount,
+  planMonthStart,
+  saveExpensePlan,
+} from '../src/lib/expensePlan.js'
+import { getSelectedMonthSalaryOperatingSummary } from '../src/lib/expenses.js'
+import { readPageSource } from './helpers/sourceGuard.js'
+
+const migration = readFileSync(new URL('../migrations/300_monthly_expense_plans.sql', import.meta.url), 'utf8')
+
+const expense = (category, amount, date, extra = {}) => ({ entry_type: 'expense', category, amount, expense_date: date, payment_method: 'cash', ...extra })
+
+// One cook on a 3 000 000 monthly rate, 1 000 000 of it paid on the 10th.
+const cook = {
+  id: 'sp1',
+  joined_at: '2026-11-01',
+  monthly_salary: 3000000,
+  rates: [{ id: 'r1', salary_profile_id: 'sp1', effective_from: '2026-11-01', amount: 3000000, rate_unit: 'monthly' }],
+  payments: [{ id: 'p1', salary_profile_id: 'sp1', paid_date: '2026-11-10', amount: 1000000 }],
+  bonuses: [],
+  fines: [],
+  absences: [],
+}
+
+test('plan and actual lists salary, rent, utilities and bazaar first, then other categories', () => {
+  const plan = buildExpensePlan({
+    monthStart: '2026-11-01',
+    today: '2026-12-13',
+    salaryProfiles: [cook],
+    monthlyRentUzs: 20000000,
+    monthlyUtilitiesUzs: 3000000,
+    plans: normalizeExpensePlans({ plans: [
+      { category: 'products_bazaar', planned_amount: 40000000, since: '2026-10-01' },
+      { category: 'marketing', planned_amount: 2000000, since: '2026-11-01' },
+    ] }),
+    expenses: [
+      expense('rent', 20000000, '2026-11-05'),
+      expense('utilities', 3500000, '2026-11-20'),
+      expense('products_bazaar', 30000000, '2026-11-12'),
+      expense('repair', 700000, '2026-11-15'),
+      expense('employee_meals', 900000, '2026-11-15'),
+      expense('rent', 5000000, '2026-12-01'),
+      { entry_type: 'income', category: 'investor_support', amount: 9000000, expense_date: '2026-11-02' },
+    ],
+  })
+  const salary = getSelectedMonthSalaryOperatingSummary([cook], '2026-11-30')
+  assert.equal(plan.status, 'closed')
+  assert.deepEqual(plan.rows.map(row => row.key), ['salaries', 'rent', 'utilities', 'products_bazaar', 'marketing', 'repair'])
+
+  const byKey = Object.fromEntries(plan.rows.map(row => [row.key, row]))
+  // Salary uses the payroll helper: nothing recalculated here.
+  assert.equal(byKey.salaries.planned, salary.expectedSalaryCost)
+  assert.equal(byKey.salaries.actual, salary.appliedPayments)
+  assert.equal(byKey.salaries.remaining, salary.remainingSalary)
+  assert.equal(byKey.salaries.editable, false)
+  assert.deepEqual([byKey.rent.planned, byKey.rent.actual, byKey.rent.remaining, byKey.rent.usedPct], [20000000, 20000000, 0, 100])
+  // Over plan: nothing left, the excess is reported, never a negative remainder.
+  assert.deepEqual([byKey.utilities.remaining, byKey.utilities.overBy, byKey.utilities.usedPct], [0, 500000, 116.7])
+  assert.deepEqual([byKey.products_bazaar.planned, byKey.products_bazaar.remaining, byKey.products_bazaar.usedPct], [40000000, 10000000, 75])
+  assert.deepEqual([byKey.marketing.planned, byKey.marketing.actual, byKey.marketing.remaining], [2000000, 0, 2000000])
+  // Spending without a plan is shown, with no remainder invented for it.
+  assert.deepEqual([byKey.repair.planned, byKey.repair.remaining, byKey.repair.usedPct, byKey.repair.actual], [null, null, null, 700000])
+
+  assert.equal(plan.totals.planned, salary.expectedSalaryCost + 20000000 + 3000000 + 40000000 + 2000000)
+  assert.equal(plan.totals.actual, salary.appliedPayments + 20000000 + 3500000 + 30000000 + 700000)
+  assert.equal(plan.totals.unplanned, 700000)
+  assert.equal(plan.totals.overBy, 500000)
+  // Staff meals are information (296) and December rows belong to December.
+  assert.ok(!plan.rows.some(row => row.key === 'employee_meals'))
+  assert.ok(!plan.addable.includes('marketing') && plan.addable.includes('tax'))
+})
+
+test('an open month counts spending up to today and a zero Settings plan reads as no plan', () => {
+  const plan = buildExpensePlan({
+    monthStart: '2026-12-01',
+    today: '2026-12-13',
+    expenses: [expense('rent', 4000000, '2026-12-02'), expense('tax', 100000, '2026-12-20')],
+  })
+  assert.equal(plan.status, 'open')
+  const rent = plan.rows.find(row => row.key === 'rent')
+  assert.deepEqual([rent.planned, rent.actual, rent.remaining], [null, 4000000, null])
+  assert.ok(!plan.rows.some(row => row.key === 'tax'))
+  assert.equal(plan.totals.usedPct, null)
+  assert.equal(buildExpensePlan({ monthStart: '2027-01-01', today: '2026-12-13' }).status, 'future')
+})
+
+test('plan amounts are whole UZS and only plannable categories are sent to the RPC', async () => {
+  assert.equal(parsePlannedAmount('40 000 000'), 40000000)
+  assert.equal(parsePlannedAmount(''), 0)
+  assert.equal(parsePlannedAmount('12.5'), null)
+  assert.equal(parsePlannedAmount('-5'), null)
+  assert.equal(parsePlannedAmount('100000000001'), null)
+  assert.equal(planMonthStart('2026-12-13'), '2026-12-01')
+
+  const calls = []
+  const dbClient = { rpc: async (name, args) => {
+    calls.push([name, args])
+    return { data: { month_start: '2026-12-01', can_edit: true, plans: [{ category: 'tax', planned_amount: 500000, since: '2026-12-01' }, { category: 'rent', planned_amount: 1 }] }, error: null }
+  } }
+  const saved = await saveExpensePlan('2026-12-01', 'tax', 500000, { dbClient })
+  assert.deepEqual(calls[0], ['set_monthly_expense_plan', { p_month_start: '2026-12-01', p_category: 'tax', p_planned_amount: 500000 }])
+  assert.deepEqual(saved.byCategory, { tax: 500000 })
+  assert.equal(saved.canEdit, true)
+  await assert.rejects(saveExpensePlan('2026-12-01', 'rent', 1, { dbClient }), /cannot have a monthly plan/)
+  await assert.rejects(saveExpensePlan('2026-12-01', 'salary_cook', 1, { dbClient }))
+  assert.deepEqual((await loadExpensePlans('2026-12-01', { dbClient })).since, { tax: '2026-12-01' })
+  assert.ok(isMissingExpensePlansRpc({ code: 'PGRST202' }))
+  assert.ok(!isMissingExpensePlansRpc({ code: '42501', message: 'Financial analysis access is required' }))
+})
+
+test('the month loads through the Monthly estimate bundle without asking for sales', async () => {
+  const calls = []
+  const dbClient = { rpc: async (name, args) => {
+    calls.push([name, args])
+    return { data: { current: { expenses: [expense('rent', 1, '2026-11-02')] }, salary: { profiles: [{ id: 'sp1', profile_id: 'u1' }], payments: [{ id: 'p1', salary_profile_id: 'sp1' }], team: [{ id: 'u1', role: 'cook' }] } }, error: null }
+  } }
+  const month = await loadExpensePlanMonth('2026-11-01', { dbClient })
+  assert.deepEqual(calls, [['get_monthly_estimate', {
+    p_month_start: '2026-11-01', p_month_end: '2026-11-30', p_completed_sales_to: null, p_previous_start: '2026-11-01', p_previous_end: '2026-11-01',
+  }]])
+  assert.equal(month.expenses.length, 1)
+  assert.equal(month.salaryProfiles[0].payments.length, 1)
+  assert.equal(month.salaryProfiles[0].profile.role, 'cook')
+  await assert.rejects(loadExpensePlanMonth('2026-11-01', { dbClient: { rpc: async () => ({ data: null, error: { code: 'PGRST202', message: 'get_monthly_estimate' } }) } }))
+})
+
+test('Financial analysis shows plan and actual with a table and chart switch', () => {
+  const page = readPageSource('src/pages/AccountingAnalysis.jsx')
+  assert.match(page, /<PlanVsActualCard\b/)
+  assert.match(page, /buildExpensePlan\(/)
+  // Math stays in the shared helpers: the page and card never total salary themselves.
+  assert.doesNotMatch(readFileSync(new URL('../src/components/analysis/AnalysisPlan.jsx', import.meta.url), 'utf8'), /getSelectedMonthSalaryOperatingSummary|summarizeExpenses/)
+  const card = readFileSync(new URL('../src/components/analysis/AnalysisPlan.jsx', import.meta.url), 'utf8')
+  assert.match(card, /<Segmented[\s\S]*?planViewTable[\s\S]*?planViewChart/)
+  assert.match(card, /<BarChart\b/)
+  assert.match(card, /<ChartLegend\b/)
+  assert.match(card, /function PlanShimmer/)
+  // A failed save is checked against the stored plan before it is reported.
+  assert.match(page, /saveExpensePlan\(planMonth, category, amount\)[\s\S]*?loadExpensePlans\(planMonth\)/)
+  // The category list in the app and in the migration are the same.
+  for (const key of PLAN_EDITABLE_CATEGORIES) assert.ok(migration.includes(`'${key}'`), key)
+  assert.doesNotMatch(migration, /'rent'|'utilities'|'salary_cook'/)
+})
+
+test('migration 300 runs: plans carry forward, finished months are locked, access is enforced', async t => {
+  const { PGlite } = await import('@electric-sql/pglite')
+  const db = new PGlite(); t.after(() => db.close())
+  await db.exec(`
+    create role anon; create role authenticated; create schema auth;
+    create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
+    create function public.current_staff_can_access(text) returns boolean language sql as $$ select coalesce(current_setting('test.allowed', true), 'yes') = 'yes' $$;
+  `)
+  await db.exec(migration)
+  await db.exec(migration)
+
+  const month = async offset => (await db.query(
+    "select (date_trunc('month', timezone('Asia/Tashkent', now())) + make_interval(months => $1))::date::text d", [offset],
+  )).rows[0].d
+  const [last, current, next, later] = [await month(-1), await month(0), await month(1), await month(2)]
+  const get = async at => normalizeExpensePlans((await db.query('select public.get_monthly_expense_plans($1) r', [at])).rows[0].r)
+  const set = (at, category, amount) => db.query('select public.set_monthly_expense_plan($1, $2, $3) r', [at, category, amount])
+
+  assert.deepEqual((await get(current)).byCategory, {})
+  const saved = normalizeExpensePlans((await set(current, 'products_bazaar', 40000000)).rows[0].r)
+  assert.deepEqual(saved.byCategory, { products_bazaar: 40000000 })
+  // A mid-month date means that month; saving again replaces the amount.
+  await set(`${current.slice(0, 8)}15`, 'products_bazaar', 45000000)
+  await set(next, 'tax', 500000)
+  await set(later, 'products_bazaar', 0)
+
+  const now = await get(current)
+  assert.deepEqual(now.byCategory, { products_bazaar: 45000000 })
+  assert.equal(now.canEdit, true)
+  // The plan stays in force until a later month changes it; 0 ends it.
+  assert.deepEqual((await get(next)).byCategory, { products_bazaar: 45000000, tax: 500000 })
+  assert.deepEqual((await get(next)).since, { products_bazaar: current, tax: next })
+  assert.deepEqual((await get(later)).byCategory, { tax: 500000 })
+  const before = await get(last)
+  assert.deepEqual(before.byCategory, {})
+  assert.equal(before.canEdit, false)
+
+  await assert.rejects(set(last, 'tax', 1), /finished month/)
+  await assert.rejects(set(await month(13), 'tax', 1), /12 months ahead/)
+  await assert.rejects(set(current, 'rent', 1), /cannot have a monthly plan/)
+  await assert.rejects(set(current, 'salary_cook', 1), /cannot have a monthly plan/)
+  await assert.rejects(set(current, 'tax', -1), /between 0 and/)
+  await assert.rejects(set(current, 'tax', null), /between 0 and/)
+
+  await db.exec("set test.allowed = 'no'")
+  await assert.rejects(get(current), /access is required/)
+  await assert.rejects(set(current, 'tax', 1), /access is required/)
+  await db.exec("set test.allowed = 'yes'")
+
+  const grants = (await db.query(`
+    select grantee, privilege_type from information_schema.role_table_grants
+    where table_name = 'monthly_expense_plans' and grantee in ('anon', 'authenticated') order by 1, 2`)).rows
+  assert.deepEqual(grants, [{ grantee: 'authenticated', privilege_type: 'SELECT' }])
+  const execs = (await db.query(`
+    select routine_name, grantee from information_schema.role_routine_grants
+    where routine_name in ('get_monthly_expense_plans', 'set_monthly_expense_plan') and grantee in ('anon', 'authenticated', 'PUBLIC') order by 1, 2`)).rows
+  assert.deepEqual(execs.map(row => row.grantee), ['authenticated', 'authenticated'])
+})

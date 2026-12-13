@@ -31,7 +31,6 @@
 ## Receipt printing
 
 - Grouping: Telegram guide; `tests/orderItemPresentation.test.js`.
-
 - Auto-print: one-time cashier request, in-page receipt, no tabs. Manual print refreshes the bill.
 - Translate bill errors at render; language never refetches.
 
@@ -42,6 +41,7 @@
 - Order rows: reports, receipts, drilldowns.
 - Accounting: recording, spending/salary KPIs (no method-balance panel). Analysis/Estimate: `financial_analysis` (needs `expenses`; `230`); `229` growth; `231`/`233` bundles.
 - `278`: Gross profit; `buildSalesIndicators`; `salary_*`→`salaries`; dated fees → daily `__bank_fees__` estimates, not Accounting; cost>price alerts. `tests/financialAnalysisChecks.test.js`.
+- `300` Plan and actual (`expensePlan.js`): plans: payroll, Settings rent/utilities, else `set_monthly_expense_plan` (this month on, carries forward, 0 ends); targets only. `tests/expensePlan.test.js`.
 - Owner profit `257`–`259` (`ownerProfit.js`): month at zero, salary when earned. Owner closes oldest month from the 4th (KPI/meal days final) or reopens latest with reason; alerts Investor. Locks its expenses, meals, bonuses, fines; remainder − `settled_amount`. `296`: meals not subtracted; older closes frozen, their meals return once (`meal_correction`). `tests/ownerProfit.test.js`, `tests/staffMealsInformationOnly.test.js`.
 
 ## Expenses and estimates
@@ -67,18 +67,15 @@ Migrations `097`, `160`–`163`, `182`.
 - Receipts: product, category, quantity, unit, exact amount; notes multiline.
 - Snapshot buyer ID/name. New entries cash/card; keep historical terminal.
 - New lines require active `bazaar_product_catalog` ingredients; no arbitrary names.
-- `/admin/ingredients` manages canonical names, categories, purchase units, normal unit prices, and active/archive state. `182`: owner renames keep catalog keys and snapshots; `240`: names start capitalized; the form enforces it (`src/lib/nameStart.js`).
-- `186`: active owners/admins with `ingredients` may write; viewers read. Bazaar/Tech Card access grants catalog reads only.
-- Migration `161` starts the managed list empty without changing history.
+- `/admin/ingredients`: canonical names, categories, purchase units, normal prices, active/archive. `182`: owner renames keep catalog keys and snapshots; `240`: names start capitalized (`src/lib/nameStart.js`).
+- `186`: owners/admins with `ingredients` write; viewers read. Bazaar/Tech Card access grants catalog reads only.
 - Suggested totals editable; paid totals drive Accounting.
-- Snapshot normal unit price, scaled total, variance (`paid - normal`); UI/Investor show line/total variances (positive = above normal).
-- Saved lines keep the normal-price snapshot.
+- Lines snapshot normal unit price, scaled total, variance (`paid - normal`, positive = above normal); UI/Investor show both.
 - Catalog deletes archive; lines keep snapshots.
 - Ingredient writes reconcile before retry, update locally.
 - ISO dates; server totals. Create retries reuse a request UUID.
-- Save/edit/delete atomically keeps one linked `products_bazaar` `expenses` row; no duplicate Accounting entry.
+- Save/edit/delete atomically keeps one linked `products_bazaar` `expenses` row, never a duplicate.
 - Normalize only g→kg, ml→l; never mix counts with weights/volumes.
 - Bazaar history loads only on `/admin/bazaar`, never in POS hydration.
-
 - `210`: see [salary orders](salary-orders.md).
 
