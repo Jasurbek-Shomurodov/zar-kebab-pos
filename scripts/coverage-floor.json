@@ -101,6 +101,7 @@
     "src/components/analysis/AnalysisGrowth.jsx",
     "src/components/analysis/AnalysisIncome.jsx",
     "src/components/analysis/AnalysisMoneyFlow.jsx",
+    "src/components/analysis/AnalysisPlan.jsx",
     "src/components/analysis/analysisPrimitives.jsx",
     "src/components/charts/BarChart.jsx",
     "src/components/charts/ChartKit.jsx",
