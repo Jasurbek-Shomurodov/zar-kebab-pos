@@ -25,12 +25,12 @@
 - `201`: separate payment selectors; “Add second payment” in Reports.
 - Delete completed orders access allows atomic non-loyalty tender fixes.
 - Loyalty rows are visible but immutable without a wallet reversal workflow.
-- Method corrections keep amounts. Splits preserve the sum, other payments, items, totals, paid state/time, loyalty, service, stock. Receipts audit/reconcile splits (`tests/paidPaymentSplit.test.js`).
+- Method corrections keep amounts. Splits preserve the sum, other payments, items, totals, paid state/time, loyalty, service, stock. Receipts audit/reconcile splits (`paidPaymentSplit`).
 - Deletes need a reason (`184`) and today's Tashkent date (`202`); owners also delete old unpaid bills (`232`), empty ones after refresh; paid history protected. Corrections notify Investor.
 
 ## Receipt printing
 
-- Grouping: Telegram guide; `tests/orderItemPresentation.test.js`.
+- Grouping: Telegram guide; test `orderItemPresentation`.
 - Auto-print: one-time cashier request, in-page receipt, no tabs. Manual print refreshes the bill.
 - Translate bill errors at render; language never refetches.
 
@@ -40,9 +40,9 @@
 - KPIs use permission-checked aggregates, never full history. The all-time cash remainder excludes unpaid salary liability.
 - Order rows: reports, receipts, drilldowns.
 - Accounting: recording, spending/salary KPIs (no method-balance panel). Analysis/Estimate: `financial_analysis` (needs `expenses`; `230`); `229` growth; `231`/`233` bundles.
-- `278`: Gross profit; `buildSalesIndicators`; `salary_*`→`salaries`; dated fees → daily `__bank_fees__` estimates, not Accounting; cost>price alerts. `tests/financialAnalysisChecks.test.js`.
-- `300` Plan and actual (`expensePlan.js`): plans: payroll, Settings rent/utilities, else `set_monthly_expense_plan` (this month on, carries forward, 0 ends); targets only. `tests/expensePlan.test.js`.
-- Owner profit `257`–`259` (`ownerProfit.js`): month at zero, salary when earned. Owner closes oldest month from the 4th (KPI/meal days final) or reopens latest with reason; alerts Investor. Locks its expenses, meals, bonuses, fines; remainder − `settled_amount`. `296`: meals not subtracted; older closes frozen, their meals return once (`meal_correction`). `tests/ownerProfit.test.js`, `tests/staffMealsInformationOnly.test.js`.
+- `278`: Gross profit; `buildSalesIndicators`; `salary_*`→`salaries`; dated fees → daily `__bank_fees__` estimates, not Accounting; cost>price alerts. Test: `financialAnalysisChecks`.
+- `300` Plan and actual (`expensePlan.js`): payroll, Settings rent/utilities, else `set_monthly_expense_plan` (carries forward, 0 ends); `financialPosition.js`: cash − dues − unrecovered investment; unloaded = null. Tests: `expensePlan`, `financialPosition`.
+- Owner profit `257`–`259` (`ownerProfit.js`): month at zero, salary when earned. Owner closes oldest month from the 4th (KPI/meal days final) or reopens latest with reason; alerts Investor. Locks its expenses, meals, bonuses, fines; remainder − `settled_amount`. `296`: meals not subtracted; older closes frozen, their meals return once (`meal_correction`). Tests: `ownerProfit`, `staffMealsInformationOnly`.
 
 ## Expenses and estimates
 
@@ -50,7 +50,7 @@
 - Bonus display rows are projections: deletion targets `employee_salary_bonuses.source_id`, never a synthetic display id.
 - Salary payments/accruals and Daily Bazaar totals can't be deleted from the overview.
 - Fines cut payroll liability; not cash expenses.
-- Monthly Estimate: selected-month actuals plus expected salary, rent, utilities, and bazaar/sales at completed-day pace; no older arrears. Last-month comparison uses salary cost.
+- Monthly Estimate: selected-month actuals plus expected salary, rent, utilities and bazaar/sales at completed-day pace; no older arrears. Last-month comparison uses salary cost.
 - Salary operating cost is per employee, so one advance or old debt never distorts another.
 - `business_settings.monthly_utilities_uzs` is the plan; only recorded `utilities` rows are monthly actuals.
 - `business_settings.average_daily_break_even_income_uzs` is a calculated chart target (`263`); never alters Accounting.
@@ -67,7 +67,7 @@ Migrations `097`, `160`–`163`, `182`.
 - Receipts: product, category, quantity, unit, exact amount; notes multiline.
 - Snapshot buyer ID/name. New entries cash/card; keep historical terminal.
 - New lines require active `bazaar_product_catalog` ingredients; no arbitrary names.
-- `/admin/ingredients`: canonical names, categories, purchase units, normal prices, active/archive. `182`: owner renames keep catalog keys and snapshots; `240`: names start capitalized (`src/lib/nameStart.js`).
+- `/admin/ingredients`: canonical names, categories, purchase units, normal prices, active/archive. `182`: owner renames keep catalog keys and snapshots; `240`: names start capitalized (`nameStart.js`).
 - `186`: owners/admins with `ingredients` write; viewers read. Bazaar/Tech Card access grants catalog reads only.
 - Suggested totals editable; paid totals drive Accounting.
 - Lines snapshot normal unit price, scaled total, variance (`paid - normal`, positive = above normal); UI/Investor show both.

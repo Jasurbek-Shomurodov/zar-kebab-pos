@@ -110,6 +110,8 @@ import {
 } from '../components/analysis/AnalysisIncome'
 import { MoneyFlowCard, LargestPayments, DayFlowDialog } from '../components/analysis/AnalysisMoneyFlow'
 import { PlanVsActualCard } from '../components/analysis/AnalysisPlan'
+import { PositionCard } from '../components/analysis/AnalysisPosition'
+import { buildFinancialPosition } from '../lib/financialPosition'
 import {
   buildExpensePlan,
   isMissingExpensePlansRpc,
@@ -468,6 +470,48 @@ export default function AccountingAnalysis() {
     monthlyUtilitiesUzs: state.settings?.monthlyUtilitiesUzs || 0,
     plans: planTargetsNow.data,
   }) : null), [planReady, planMonth, planMonthData.data, planTargetsNow.data, state.settings?.monthlyRentUzs, state.settings?.monthlyUtilitiesUzs])
+  // Where we stand today always reads the current month, whatever period is
+  // picked: it reuses the plan card's month when that is the current one and
+  // loads the current month itself otherwise (and on the Overall tab).
+  const todayDate = todayExpenseDate()
+  const currentMonth = planMonthStart(todayDate)
+  const positionSharesPlan = !overall && planMonth === currentMonth
+  const positionKey = `${currentMonth}|${reloadKey}`
+  const [positionMonth, setPositionMonth] = useState({ key: '', status: 'loading', data: null, plans: null })
+  useEffect(() => {
+    if (positionSharesPlan) return undefined
+    let active = true
+    const key = positionKey
+    setPositionMonth(current => (current.key === key ? current : { key, status: 'loading', data: null, plans: null }))
+    Promise.all([loadExpensePlanMonth(currentMonth), loadExpensePlans(currentMonth).catch(() => null)])
+      .then(([loaded, plans]) => { if (active) setPositionMonth({ key, status: 'ready', data: loaded, plans }) })
+      .catch(() => { if (active) setPositionMonth({ key, status: 'error', data: null, plans: null }) })
+    return () => { active = false }
+  }, [positionSharesPlan, positionKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ownPositionMonth = positionMonth.key === positionKey ? positionMonth : { status: 'loading', data: null, plans: null }
+  const positionMonthStatus = positionSharesPlan ? (planMonthData.key === planKey ? planMonthData.status : 'loading') : ownPositionMonth.status
+  const positionMonthData = positionSharesPlan ? (planReady ? planMonthData.data : null) : ownPositionMonth.data
+  const currentPlan = useMemo(() => {
+    if (positionSharesPlan) return expensePlan
+    return ownPositionMonth.data ? buildExpensePlan({
+      monthStart: currentMonth,
+      today: todayDate,
+      salaryProfiles: ownPositionMonth.data.salaryProfiles,
+      expenses: ownPositionMonth.data.expenses,
+      monthlyRentUzs: state.settings?.monthlyRentUzs || 0,
+      monthlyUtilitiesUzs: state.settings?.monthlyUtilitiesUzs || 0,
+      plans: ownPositionMonth.plans,
+    }) : null
+  }, [positionSharesPlan, expensePlan, ownPositionMonth.data, ownPositionMonth.plans, currentMonth, todayDate, state.settings?.monthlyRentUzs, state.settings?.monthlyUtilitiesUzs])
+  const positionLoading = loading || positionMonthStatus === 'loading' || growth.cashflowStatus === 'loading'
+  const financialPosition = useMemo(() => (positionLoading ? null : buildFinancialPosition({
+    today: todayDate,
+    salaryProfiles: positionMonthData ? positionMonthData.salaryProfiles : null,
+    currentPlan,
+    allTimeBalance: data?.allTimeBalance ?? null,
+    payback: growth.cashflow ? payback : undefined,
+    monthRow: profitRows.find(row => row.dateFrom === currentMonth) || null,
+  })), [positionLoading, todayDate, positionMonthData, currentPlan, data?.allTimeBalance, growth.cashflow, payback, profitRows, currentMonth])
   // A failed or timed-out save is an unknown outcome: read the plans back and
   // treat it as saved only when the stored amount is the one that was sent.
   const savePlan = useCallback(async (category, amount) => {
@@ -683,6 +727,8 @@ export default function AccountingAnalysis() {
               <button type="button" onClick={() => setReloadKey(key => key + 1)} className="ws-btn ws-btn-outline ws-btn-sm">{l.refresh}</button>
             </div>
           )}
+
+          <PositionCard position={financialPosition} loading={positionLoading} l={l} />
 
           {!overall && (
             <PlanVsActualCard
