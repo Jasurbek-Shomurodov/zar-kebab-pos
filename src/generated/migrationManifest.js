@@ -1200,6 +1200,10 @@ export default {
   {
    "filename": "298_order_salary_payer_names.sql",
    "sha256": "4dfb68cad734a7beb73e57016868f2e1a9c268821e4c2a38a9ca0cb7048a8100"
+  },
+  {
+   "filename": "299_profiles_update_policy_recursion.sql",
+   "sha256": "06dc4a3c8e6540b2f8289cd7df33d3c2d7a4321f380bc513b8771c5e5ca3dd88"
   }
  ],
  "functions": [
@@ -1982,6 +1986,11 @@ export default {
    "name": "get_order_salary_payers",
    "filename": "298_order_salary_payer_names.sql",
    "md5": "27ac3404e464dc26e7f4d989170f467c"
+  },
+  {
+   "name": "own_profile_role_status_unchanged",
+   "filename": "299_profiles_update_policy_recursion.sql",
+   "md5": "182cdd347653f377bee2f7e14aec6ea9"
   }
  ]
 }
