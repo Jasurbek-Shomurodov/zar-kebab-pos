@@ -1,4 +1,3 @@
-import { SALARY_GROUP_CATEGORY } from './accountingAnalysis.js'
 import {
   getEstimatedMonthlyExpenseSummary,
   getSalaryBalance,
@@ -6,7 +5,7 @@ import {
   getTotalSalaryDue,
 } from './expenses.js'
 
-// Where the cafe stands today (Financial analysis). Nothing new is measured
+// Where the cafe stands today (Financial analysis › Overall). Nothing new is measured
 // here: it lines up figures the app already has so the gaps are visible.
 //   money on hand            the all-time cash remainder (migration 177)
 //   − salary owed            earned up to today and not paid yet (payroll helpers)
@@ -52,7 +51,6 @@ export function buildFinancialPosition({
   currentPlan = null,
   allTimeBalance = null,
   payback = undefined,
-  monthRow = null,
   // Normalized debts (businessDebts.js). null = could not be read; pass an
   // empty list where the debts list does not exist yet (before migration 301).
   otherDebts = null,
@@ -80,7 +78,6 @@ export function buildFinancialPosition({
   const investorRemaining = investorKnown ? whole(payback?.remaining) : null
   const position = afterDebts != null && investorRemaining != null ? afterDebts - investorRemaining : null
 
-  const salaryRow = currentPlan?.rows?.find(row => row.key === SALARY_GROUP_CATEGORY)
   return {
     today,
     cash,
@@ -104,15 +101,6 @@ export function buildFinancialPosition({
       paidBackPct: payback?.paidBackPct ?? null,
     } : null,
     position,
-    // What the month's plan still expects to be paid by its last day.
-    monthStillToPay: currentPlan ? currentPlan.totals.remaining : null,
-    monthSalaryStillToPay: salaryRow ? salaryRow.remaining || 0 : null,
-    month: monthRow ? {
-      earned: whole(monthRow.income),
-      spent: whole(monthRow.spent),
-      result: whole(monthRow.income) - whole(monthRow.spent),
-      investorSupport: whole(monthRow.investorSupport),
-    } : null,
   }
 }
 

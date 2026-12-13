@@ -96,7 +96,7 @@ test('the debts section edits through the shared helper and never deletes', () =
   assert.match(page, /saved = await loadBusinessDebts\(\)\.catch\(\(\) => null\)\s+if \(!saved \|\| !debtMatchesSaved\(saved, debt\)\) throw error/)
   assert.match(page, /if \(!saved \|\| saved\.debts\.some\(row => row\.id === id\)\) throw error/)
   // Before migration 301 the position counts no other debts; a failed read leaves them unknown.
-  assert.match(page, /debts\.status === 'ready' \? debts\.data : debts\.status === 'missing' \? normalizeBusinessDebts\(\{\}\) : null/)
+  assert.match(page, /debtsNow\.status === 'ready' \? debtsNow\.data : debtsNow\.status === 'missing' \? normalizeBusinessDebts\(\{\}\) : null/)
   assert.match(page, /otherDebts: debtsForPosition/)
   assert.match(section, /validateDebtDraft\(draft\)/)
   assert.match(section, /<textarea className="ws-input"/)

@@ -478,16 +478,15 @@ export default function AccountingAnalysis() {
     monthlyUtilitiesUzs: state.settings?.monthlyUtilitiesUzs || 0,
     plans: planTargetsNow.data,
   }) : null), [planReady, planMonth, planMonthData.data, planTargetsNow.data, state.settings?.monthlyRentUzs, state.settings?.monthlyUtilitiesUzs])
-  // Where we stand today always reads the current month, whatever period is
-  // picked: it reuses the plan card's month when that is the current one and
-  // loads the current month itself otherwise (and on the Overall tab).
+  // Where we stand today belongs to the Overall tab: it is about the cafe as a
+  // whole today, not the picked period, so it reads the current month itself
+  // and loads nothing while the Monthly tab is open.
   const todayDate = todayExpenseDate()
   const currentMonth = planMonthStart(todayDate)
-  const positionSharesPlan = !overall && planMonth === currentMonth
   const positionKey = `${currentMonth}|${reloadKey}`
   const [positionMonth, setPositionMonth] = useState({ key: '', status: 'loading', data: null, plans: null })
   useEffect(() => {
-    if (positionSharesPlan) return undefined
+    if (!overall) return undefined
     let active = true
     const key = positionKey
     setPositionMonth(current => (current.key === key ? current : { key, status: 'loading', data: null, plans: null }))
@@ -495,36 +494,33 @@ export default function AccountingAnalysis() {
       .then(([loaded, plans]) => { if (active) setPositionMonth({ key, status: 'ready', data: loaded, plans }) })
       .catch(() => { if (active) setPositionMonth({ key, status: 'error', data: null, plans: null }) })
     return () => { active = false }
-  }, [positionSharesPlan, positionKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  const ownPositionMonth = positionMonth.key === positionKey ? positionMonth : { status: 'loading', data: null, plans: null }
-  const positionMonthStatus = positionSharesPlan ? (planMonthData.key === planKey ? planMonthData.status : 'loading') : ownPositionMonth.status
-  const positionMonthData = positionSharesPlan ? (planReady ? planMonthData.data : null) : ownPositionMonth.data
-  const currentPlan = useMemo(() => {
-    if (positionSharesPlan) return expensePlan
-    return ownPositionMonth.data ? buildExpensePlan({
-      monthStart: currentMonth,
-      today: todayDate,
-      salaryProfiles: ownPositionMonth.data.salaryProfiles,
-      expenses: ownPositionMonth.data.expenses,
-      monthlyRentUzs: state.settings?.monthlyRentUzs || 0,
-      monthlyUtilitiesUzs: state.settings?.monthlyUtilitiesUzs || 0,
-      plans: ownPositionMonth.plans,
-    }) : null
-  }, [positionSharesPlan, expensePlan, ownPositionMonth.data, ownPositionMonth.plans, currentMonth, todayDate, state.settings?.monthlyRentUzs, state.settings?.monthlyUtilitiesUzs])
+  }, [overall, positionKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const positionMonthNow = positionMonth.key === positionKey ? positionMonth : { status: 'loading', data: null, plans: null }
+  const currentPlan = useMemo(() => (positionMonthNow.data ? buildExpensePlan({
+    monthStart: currentMonth,
+    today: todayDate,
+    salaryProfiles: positionMonthNow.data.salaryProfiles,
+    expenses: positionMonthNow.data.expenses,
+    monthlyRentUzs: state.settings?.monthlyRentUzs || 0,
+    monthlyUtilitiesUzs: state.settings?.monthlyUtilitiesUzs || 0,
+    plans: positionMonthNow.plans,
+  }) : null), [positionMonthNow.data, positionMonthNow.plans, currentMonth, todayDate, state.settings?.monthlyRentUzs, state.settings?.monthlyUtilitiesUzs])
   // Other debts (migration 301). Before it is applied there is no list, so the
   // position counts none; a failed read leaves them unknown instead.
   const [debts, setDebts] = useState({ key: -1, status: 'loading', data: null })
   useEffect(() => {
+    if (!overall) return undefined
     let active = true
     setDebts(current => (current.key === reloadKey ? current : { key: reloadKey, status: 'loading', data: null }))
     loadBusinessDebts()
       .then(loaded => { if (active) setDebts({ key: reloadKey, status: 'ready', data: loaded }) })
       .catch(error => { if (active) setDebts({ key: reloadKey, status: isMissingBusinessDebtsRpc(error) ? 'missing' : 'error', data: null }) })
     return () => { active = false }
-  }, [reloadKey])
+  }, [overall, reloadKey])
+  const debtsNow = debts.key === reloadKey ? debts : { status: 'loading', data: null }
   const debtsForPosition = useMemo(() => (
-    debts.status === 'ready' ? debts.data : debts.status === 'missing' ? normalizeBusinessDebts({}) : null
-  ), [debts.status, debts.data])
+    debtsNow.status === 'ready' ? debtsNow.data : debtsNow.status === 'missing' ? normalizeBusinessDebts({}) : null
+  ), [debtsNow.status, debtsNow.data])
   // A failed or timed-out save is an unknown outcome: read the debts back and
   // treat it as saved only when the stored debt is the one that was sent.
   const saveDebt = useCallback(async debt => {
@@ -547,16 +543,15 @@ export default function AccountingAnalysis() {
     }
     setDebts(current => ({ ...current, status: 'ready', data: saved }))
   }, [])
-  const positionLoading = loading || positionMonthStatus === 'loading' || growth.cashflowStatus === 'loading' || debts.status === 'loading'
+  const positionLoading = loading || positionMonthNow.status === 'loading' || growth.cashflowStatus === 'loading' || debtsNow.status === 'loading'
   const financialPosition = useMemo(() => (positionLoading ? null : buildFinancialPosition({
     today: todayDate,
-    salaryProfiles: positionMonthData ? positionMonthData.salaryProfiles : null,
+    salaryProfiles: positionMonthNow.data ? positionMonthNow.data.salaryProfiles : null,
     currentPlan,
     allTimeBalance: data?.allTimeBalance ?? null,
     payback: growth.cashflow ? payback : undefined,
-    monthRow: profitRows.find(row => row.dateFrom === currentMonth) || null,
     otherDebts: debtsForPosition,
-  })), [debtsForPosition, positionLoading, todayDate, positionMonthData, currentPlan, data?.allTimeBalance, growth.cashflow, payback, profitRows, currentMonth])
+  })), [debtsForPosition, positionLoading, todayDate, positionMonthNow.data, currentPlan, data?.allTimeBalance, growth.cashflow, payback])
   // A failed or timed-out save is an unknown outcome: read the plans back and
   // treat it as saved only when the stored amount is the one that was sent.
   const savePlan = useCallback(async (category, amount) => {
@@ -773,18 +768,6 @@ export default function AccountingAnalysis() {
             </div>
           )}
 
-          <PositionCard
-            position={financialPosition}
-            loading={positionLoading}
-            l={l}
-            lang={lang}
-            debts={debts.data}
-            debtsStatus={debts.status}
-            onSaveDebt={saveDebt}
-            onCloseDebt={closeDebt}
-            onRetryDebts={() => setReloadKey(key => key + 1)}
-          />
-
           {!overall && (
             <PlanVsActualCard
               plan={expensePlan}
@@ -804,6 +787,18 @@ export default function AccountingAnalysis() {
           )}
 
           {overall ? (
+          <>
+          <PositionCard
+            position={financialPosition}
+            loading={positionLoading}
+            l={l}
+            lang={lang}
+            debts={debtsNow.data}
+            debtsStatus={debtsNow.status}
+            onSaveDebt={saveDebt}
+            onCloseDebt={closeDebt}
+            onRetryDebts={() => setReloadKey(key => key + 1)}
+          />
           <section aria-labelledby="analysis-growth-heading">
             <SectionHeading id="analysis-growth-heading" title={l.growthTitle} description={l.growthSub} />
             <div className="mb-5">
@@ -839,6 +834,7 @@ export default function AccountingAnalysis() {
               <WeeklyIncomeChart lang={lang} targetForPeriod={targetForPeriod} />
             </div>
           </section>
+          </>
           ) : (
           <>
 

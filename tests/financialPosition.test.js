@@ -50,7 +50,6 @@ test('the position is money on hand minus what is owed now minus unrecovered inv
     currentPlan: plan(salaryProfiles),
     allTimeBalance: 10000000,
     payback,
-    monthRow: { income: 90000000, spent: 130000000, investorSupport: 40000000 },
     otherDebts: noDebts,
   })
 
@@ -69,8 +68,6 @@ test('the position is money on hand minus what is owed now minus unrecovered inv
 
   assert.deepEqual(position.investor, { invested: 500000000, earnedBack: 120000000, remaining: 380000000, paidBackPct: 24 })
   assert.equal(position.position, position.afterDebts - 380000000)
-  assert.deepEqual(position.month, { earned: 90000000, spent: 130000000, result: -40000000, investorSupport: 40000000 })
-  assert.equal(position.monthStillToPay, plan(salaryProfiles).totals.remaining)
 
   const steps = buildPositionSteps(position)
   assert.deepEqual(steps.map(step => step.key), ['cash', 'salaryOwed', 'rentDue', 'utilitiesDue', 'afterDebts', 'investor', 'position'])
@@ -125,8 +122,6 @@ test('a figure that did not load stays unknown instead of counting as zero', () 
   assert.equal(noSalary.afterDebts, null)
   assert.equal(noSalary.investor, null)
   assert.equal(noSalary.position, null)
-  assert.equal(noSalary.month, null)
-  assert.equal(noSalary.monthStillToPay, null)
   assert.equal(buildPositionSteps(noSalary).find(step => step.key === 'salaryOwed').amount, null)
   // Debts that could not be read are one unknown line, and no total is claimed.
   assert.equal(buildPositionSteps(noSalary).find(step => step.key === 'otherDebts').amount, null)
@@ -162,11 +157,15 @@ test('the Financial analysis page draws the position from the shared helper', ()
   const helper = readFileSync(new URL('../src/lib/financialPosition.js', import.meta.url), 'utf8')
   assert.match(page, /buildFinancialPosition\(/)
   assert.match(page, /<PositionCard\s+position=\{financialPosition\}\s+loading=\{positionLoading\}/)
-  // It appears on both tabs, above Plan and actual.
-  assert.ok(page.indexOf('<PositionCard') < page.indexOf('<PlanVsActualCard'))
-  assert.doesNotMatch(page.slice(page.indexOf('<PositionCard') - 40, page.indexOf('<PositionCard')), /overall/)
-  // The current month is read whatever period is picked.
+  // Monthly shows only the picked month: the position (today, since opening)
+  // is the first thing on the Overall tab and is neither drawn nor loaded on Monthly.
+  assert.match(page, /\{overall \? \(\s+<>\s+<PositionCard/)
+  assert.match(page, /\{!overall && \(\s+<PlanVsActualCard/)
+  assert.equal(page.match(/<PositionCard/g).length, 1)
+  assert.match(page, /if \(!overall\) return undefined\s+let active = true\s+const key = positionKey/)
+  assert.match(page, /if \(!overall\) return undefined\s+let active = true\s+setDebts\(/)
   assert.match(page, /loadExpensePlanMonth\(currentMonth\)/)
+  assert.doesNotMatch(card, /posMonth|position\.month/)
   assert.match(page, /payback: growth\.cashflow \? payback : undefined/)
   // The card only draws: salary and payback math stays in the shared helpers.
   assert.match(helper, /getTotalSalaryDue\(salaryProfiles, today\)/)

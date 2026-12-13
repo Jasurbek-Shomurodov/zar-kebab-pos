@@ -1,4 +1,4 @@
-// Financial analysis › Where we stand today: money on hand, what is owed now
+// Financial analysis › Overall › Where we stand today: money on hand, what is owed now
 // and the investor money not paid back, as a ladder of differences. The math
 // lives in src/lib/financialPosition.js; this file only draws it.
 import { Shimmer } from '../PageShimmer'
@@ -114,7 +114,6 @@ export function PositionCard({ position, loading, l, lang, debts, debtsStatus, o
     }
     return ''
   }
-  const month = position?.month
 
   return (
     <section aria-labelledby="analysis-position-heading" className="ws-panel">
@@ -176,22 +175,6 @@ export function PositionCard({ position, loading, l, lang, debts, debtsStatus, o
             )}
 
             <DebtsSection debts={debts} status={debtsStatus} today={position.today} l={l} lang={lang} onSave={onSaveDebt} onClose={onCloseDebt} onRetry={onRetryDebts} />
-
-            <div className="mt-5 border-t border-[#efece9] pt-4">
-              <h3 className="text-sm font-semibold text-[#22201d]">{l.posMonthTitle}</h3>
-              <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
-                <Tile label={l.posMonthEarned} value={month ? formatCurrency(month.earned) : '—'} />
-                <Tile label={l.posMonthSpent} value={month ? formatCurrency(month.spent) : '—'} />
-                <Tile label={l.posMonthResult} value={month ? signed(month.result) : '—'} tone={toneOf(month ? month.result : null)} badge={<PlusMinusBadge value={month ? month.result : null} l={l} />} />
-                <Tile label={l.posMonthInvestor} value={month ? formatCurrency(month.investorSupport) : '—'} />
-                <Tile
-                  label={l.posMonthStillToPay}
-                  value={position.monthStillToPay == null ? '—' : formatCurrency(position.monthStillToPay)}
-                  sub={position.monthSalaryStillToPay == null ? '' : fillText(l.posMonthStillToPaySub, { salary: formatCurrency(position.monthSalaryStillToPay) })}
-                  tone={position.monthStillToPay > 0 ? 'text-[#9a5a00]' : ''}
-                />
-              </div>
-            </div>
           </>
         )}
       </div>
