@@ -8,9 +8,13 @@ Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no writ
 - 2GIS CSV (from that YML): `api/_lib/twoGisMenu.js`; TripAdvisor PDF + JSON (from Supabase): `api/_lib/tripAdvisorMenu.js`
 - Public routes (`vercel.json` → `api/google-reviews/run.js`): `/yandex-menu.yml`, `/2gis-menu.csv`, `/yandex-photos/<name>.jpg`
 - Script: `scripts/maps-menu-sync.mjs` (`npm run maps:menu`; alias `yandex:menu`); entrance check `scripts/maps-location.mjs`; report image `api/telegram/_lib/mapsMenuSyncImage.js`
-- Tests (`tests/`): `yandexMenuFeed`, `twoGisMenu`, `tripAdvisorMenu`, `mapsMenuSyncScript`, `mapsLocation` (`.test.js`)
+- Tests (`tests/`): `yandexMenuFeed`, `twoGisMenu`, `tripAdvisorMenu`, `mapsMenuSyncScript`, `mapsLocation`, `mapsReport` (`.test.js`)
 - Last uploads: `deliverables/yandex-menu-regular.yml`, `deliverables/2gis-menu.csv`, `deliverables/tripadvisor-menu.pdf` (+ `.json` baseline)
-- Scheduled task `~/.claude/scheduled-tasks/yandex-menu-sync` (09:00 Tashkent) loops a map table (Google, Yandex, 2GIS, TripAdvisor): menu, then reviews; Team report; commit. A new map = a table row + section there + here. `yandex-5-star-replies` (manual) is Pixel Gaming only
+- Task `~/.claude/scheduled-tasks/yandex-menu-sync` (09:00) runs `maps/<map>.md` per map: menu, reviews, report; then commit. `yandex-5-star-replies` (manual): Pixel only
+
+## Daily map reports
+
+`npm run maps:report -- --provider=<map> --input=<json>` (`scripts/maps-report.mjs`) sends each map its own Team (`team_events`) message daily, quiet days too: menu, replies posted, 1–4★ with what to improve. Google: from the digest row, only if its album was not sent. New map = runbook + task table row + `MAP_REPORTS` + here.
 
 ## Cabinet pages
 
@@ -20,13 +24,13 @@ Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no writ
 
 ## Menu sync
 
-`npm run maps:menu` syncs every map in `PROVIDER_INFO`; a new map is an entry there and in `FILE_MAPS` (baseline file, parser) plus its builder. Google (api): the 04:20 cron publishes, recording `menu.syncedAt` in `google_business_daily_digests`; if today's run is missing the script triggers `/api/google-reviews/run?task=menu` (`CRON_SECRET`). Yandex (upload) and 2GIS (link) are built from the live feed; TripAdvisor reads Supabase (service key; English names are not in the feed); a failed read skips only it. Each file is diffed against its committed copy; `deliverables/maps-sync-state.json` holds each map's last menu hash (a map holding it is skipped). After uploading, `npm run maps:menu -- --uploaded --provider=<maps uploaded>` records the state and sends the Team group (`team_events`) one Russian PNG (a tile per map, Google review replies, `--note` lines). Commit the deliverables and state. Empty lists are refused (an upload replaces the list).
+`npm run maps:menu` syncs every map in `PROVIDER_INFO`; a new map is an entry there and in `FILE_MAPS` (baseline file, parser) plus its builder. Google (api): the 04:20 cron publishes, recording `menu.syncedAt` in `google_business_daily_digests`; if today's run is missing the script triggers `/api/google-reviews/run?task=menu` (`CRON_SECRET`). Yandex (upload) and 2GIS (link) are built from the live feed; TripAdvisor reads Supabase (service key; English names are not in the feed); a failed read skips only it. Each file is diffed against its committed copy; `deliverables/maps-sync-state.json` holds each map's last menu hash (a map holding it is skipped). After uploading, `npm run maps:menu -- --uploaded --provider=<maps uploaded>` records the state and sends the menu-diff PNG to Team. Commit the deliverables and state. Empty lists are refused (an upload replaces the list).
 
-Listed: only archived dishes and categories leave. Stop-list, public-hidden and hidden-category dishes (Бизнес-ланч) stay (owner rule). Frozen-shop, Utensils, Corporate set never listed.
+Only archived dishes and categories leave; stop-list, public-hidden and Бизнес-ланч stay (owner rule). Frozen-shop, Utensils, Corporate set never listed.
 
 Prices: Yandex regular; Google, 2GIS, TripAdvisor tourist (`calculateUnitPrice(…, PRICE_MODE_TOURIST)`: ×1.2 to 1000, owner rule 2026-11-28).
 
-Yandex: cabinet source **Вручную**. Descriptions over 250 characters are trimmed with `…`; fix names in the POS admin (`admin.zarkebab.uz/admin/menu/product/<id>`), not the file; variants are `<dish> (<label>)`. **Загрузить XLS/YML**, then `file_upload` to the hidden `UploadPriceListForm-HiddenInput`. Success (~15 s): "Прайс-лист успешно загружен, список товаров обновлен".
+Yandex: cabinet source **Вручную**. Descriptions >250 trimmed with `…`; fix names in the POS admin (`admin.zarkebab.uz/admin/menu/product/<id>`), not the file; variants are `<dish> (<label>)`. **Загрузить XLS/YML**, then `file_upload` to the hidden `UploadPriceListForm-HiddenInput`. Success (~15 s): "Прайс-лист успешно загружен, список товаров обновлен".
 
 2GIS: same dishes minus Алкоголь (`TWO_GIS_EXCLUDED_CATEGORIES`). Columns `name;price;currencyId;measure;available;category;url;picture;vendor;id;description`, UTF-8; ids ≤20 letters/digits (long ones hashed), all-caps names recased, descriptions ≤500 without promo words or links. Org `70000001117461512` uses **По ссылке** `https://www.zarkebab.uz/2gis-menu.csv` (refetched daily); switching to a file upload deletes the list.
 
@@ -40,11 +44,11 @@ Google: `npm run maps:content -- post|media|posts|photos|delete-post|delete-medi
 
 ## Review replies
 
-Yandex: each `.Review`; stars are `.StarsRating` class `value_N` in half-stars (10 = 5★); unanswered has `.BusinessResponseDraft textarea`. "читать далее" expands; past replies set the tone. Post: click the textarea, type, click the round arrow (not the chips). Success: toast "Ответ отправлен", "Ответ компании" dated today.
+Yandex: `.Review`; stars `.StarsRating` `value_N` in half-stars (10 = 5★); unanswered has `.BusinessResponseDraft textarea`. Post: click it, type, the round arrow (not chips). Success: "Ответ отправлен".
 
 2GIS: `account.2gis.com/orgs/<org>/reviews`, **Без ответа**, source 2GIS only; stars `.rating__front-…` width/90px; Ответить → Опубликовать (never Предложить ответ).
 
-TripAdvisor: `…/reviews?locationId=34843209`, **No response**; stars are the `svg title` "N of 5 bubbles". The chevron opens full text and a "Your response" box; type, **Submit**. Success: it leaves No response (replies are moderated).
+TripAdvisor: `…/reviews?locationId=34843209`, **No response**; stars are the `svg title` "N of 5 bubbles". Chevron → "Your response" → **Submit**. Success: it leaves No response (replies are moderated).
 
 House style (owner's rules):
 
