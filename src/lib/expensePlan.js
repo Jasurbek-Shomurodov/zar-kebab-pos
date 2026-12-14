@@ -203,8 +203,9 @@ export function buildExpensePlan({
 }
 
 // Behind the Salaries row: each employee's month, from the same payroll
-// helpers as the row. `salary` is what their rate gives for the whole month
-// with no day missed (9 000 000 for 300 000 a day in a 30-day month). What is
+// helpers as the row. `salary` is what their rate gives for the days they were
+// employed in the month with no day missed: 9 000 000 for 300 000 a day in a
+// 30-day month, and half of that for someone who joined on the 16th. What is
 // actually owed for the month, `planned`, is that salary minus the days marked
 // absent, plus bonuses, minus fines, so
 //   planned = salary - absenceCut + bonuses - fines

@@ -351,3 +351,21 @@ test('investor help of the month is listed beside the plan and never counted as 
   assert.equal(buildPlanInvestorSupport({ ...input, monthStart: '2026-12-01', expenses: [...input.expenses, income('investor_support', 2000000, '2026-12-20', 'i6')] }).total, 7000000)
   assert.deepEqual(buildPlanInvestorSupport({ monthStart: '2026-11-01', today: '2026-12-14' }), { entries: [], total: 0 })
 })
+
+test('an employee who joined or left mid-month has only those days as the month\'s salary', () => {
+  // The owner's rule (14 Dec 2026): joined half-way through the month, the month's salary is half of the base.
+  const person = (id, name, extra) => ({
+    id, employee_name: name, joined_at: '2026-08-01', payments: [], bonuses: [], fines: [], absences: [],
+    rates: [{ id: `r-${id}`, salary_profile_id: id, effective_from: '2026-08-01', amount: 300000, daily_amount: 300000, rate_unit: 'daily' }], ...extra,
+  })
+  const joinedHalfway = person('a', 'Joined on the 16th', { joined_at: '2026-11-16', rates: [{ id: 'ra', salary_profile_id: 'a', effective_from: '2026-11-16', amount: 300000, daily_amount: 300000, rate_unit: 'daily' }] })
+  const leftHalfway = person('b', 'Left on the 15th', { ended_at: '2026-11-15' })
+  const monthlyHalf = person('c', 'Monthly, joined on the 16th', { joined_at: '2026-11-16', rates: [{ id: 'rc', salary_profile_id: 'c', effective_from: '2026-11-16', amount: 9000000, rate_unit: 'monthly' }] })
+  const input = { monthStart: '2026-11-01', today: '2026-12-14', salaryProfiles: [joinedHalfway, leftHalfway, monthlyHalf] }
+  const byName = Object.fromEntries(buildSalaryPlanPeople(input).people.map(row => [row.name, row]))
+  assert.equal(byName['Joined on the 16th'].salary, 4500000)
+  assert.equal(byName['Joined on the 16th'].planned, 4500000)
+  assert.equal(byName['Left on the 15th'].salary, 4500000)
+  assert.equal(byName['Monthly, joined on the 16th'].salary, 4500000)
+  assert.equal(buildExpensePlan(input).rows[0].planned, 13500000)
+})
