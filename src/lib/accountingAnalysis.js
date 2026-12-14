@@ -49,6 +49,29 @@ export function getPreviousAccountingPeriod(dateFrom, dateTo) {
   }
 }
 
+// Financial analysis picks whole months. A finished month runs from its first
+// to its last day; the current month runs to today, and a month that has not
+// started is not a period.
+export function getAnalysisMonthPeriod(month, today) {
+  const key = String(month || '').slice(0, 7)
+  const todayKey = String(today || '').slice(0, 7)
+  if (!/^\d{4}-\d{2}$/.test(key) || !todayKey || key > todayKey) return null
+  const dateFrom = `${key}-01`
+  return { month: key, dateFrom, dateTo: key === todayKey ? String(today).slice(0, 10) : monthLastDay(dateFrom) }
+}
+
+// The month before, for comparison: all of it against a full month, and the
+// same days of it (1st to the same day number) against a month still running.
+export function getPreviousAnalysisMonthPeriod(dateFrom, dateTo) {
+  const start = isoToUtc(`${String(dateFrom || '').slice(0, 7)}-01`)
+  if (start == null || !dateTo) return { dateFrom, dateTo }
+  const previousEnd = utcToIso(start - DAY_MS)
+  const previousStart = `${previousEnd.slice(0, 8)}01`
+  if (dateTo >= monthLastDay(`${dateFrom.slice(0, 7)}-01`)) return { dateFrom: previousStart, dateTo: previousEnd }
+  const sameDay = `${previousEnd.slice(0, 8)}${dateTo.slice(8, 10)}`
+  return { dateFrom: previousStart, dateTo: sameDay < previousEnd ? sameDay : previousEnd }
+}
+
 export function composeSalaryProfiles(rows = [], rates = [], payments = [], bonuses = [], fines = [], absences = [], profiles = []) {
   const profileMap = Object.fromEntries(profiles.map(profile => [profile.id, profile]))
   return rows.map(row => ({

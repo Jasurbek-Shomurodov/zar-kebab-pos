@@ -29,6 +29,8 @@ import {
   incomeSourceOfOrder,
   getPercentChange,
   getPreviousAccountingPeriod,
+  getAnalysisMonthPeriod,
+  getPreviousAnalysisMonthPeriod,
   getTopExpenseCategories,
 } from '../src/lib/accountingAnalysis.js'
 
@@ -377,4 +379,32 @@ test('overall spending folds salary categories and averages finished months only
   const salaries = spending.categories.find(row => row.key === 'salaries')
   assert.deepEqual([salaries.total, salaries.averagePerMonth, salaries.current, salaries.previous], [120, 120, 0, 120])
   assert.equal(buildMonthlySpending([], ['2026-10-01']), null)
+})
+
+test('Financial analysis periods are whole months, compared with the month before', () => {
+  // A finished month in full; the current month up to today; never a future month.
+  assert.deepEqual(getAnalysisMonthPeriod('2026-11', '2026-12-14'), { month: '2026-11', dateFrom: '2026-11-01', dateTo: '2026-11-30' })
+  assert.deepEqual(getAnalysisMonthPeriod('2026-12', '2026-12-14'), { month: '2026-12', dateFrom: '2026-12-01', dateTo: '2026-12-14' })
+  assert.deepEqual(getAnalysisMonthPeriod('2028-02-10', '2028-03-01'), { month: '2028-02', dateFrom: '2028-02-01', dateTo: '2028-02-29' })
+  assert.equal(getAnalysisMonthPeriod('2027-01', '2026-12-14'), null)
+  assert.equal(getAnalysisMonthPeriod('', '2026-12-14'), null)
+  assert.equal(getAnalysisMonthPeriod('custom', '2026-12-14'), null)
+
+  // A full month is compared with the whole month before it.
+  assert.deepEqual(getPreviousAnalysisMonthPeriod('2026-11-01', '2026-11-30'), { dateFrom: '2026-10-01', dateTo: '2026-10-31' })
+  assert.deepEqual(getPreviousAnalysisMonthPeriod('2026-01-01', '2026-01-31'), { dateFrom: '2025-12-01', dateTo: '2025-12-31' })
+  assert.deepEqual(getPreviousAnalysisMonthPeriod('2026-03-01', '2026-03-31'), { dateFrom: '2026-02-01', dateTo: '2026-02-28' })
+  // A month still running is compared with the same days of the month before.
+  assert.deepEqual(getPreviousAnalysisMonthPeriod('2026-12-01', '2026-12-14'), { dateFrom: '2026-11-01', dateTo: '2026-11-14' })
+  assert.deepEqual(getPreviousAnalysisMonthPeriod('2026-03-01', '2026-03-30'), { dateFrom: '2026-02-01', dateTo: '2026-02-28' })
+  assert.deepEqual(getPreviousAnalysisMonthPeriod('2026-12-01', '2026-12-01'), { dateFrom: '2026-11-01', dateTo: '2026-11-01' })
+})
+
+test('the Financial analysis page picks months only', () => {
+  const page = readFileSync(new URL('../src/pages/AccountingAnalysis.jsx', import.meta.url), 'utf8')
+  assert.match(page, /<CalendarPicker\s+mode="month"/)
+  assert.match(page, /max=\{today\.slice\(0, 7\)\}/)
+  assert.match(page, /getAnalysisMonthPeriod\(month, today\)/)
+  assert.match(page, /getPreviousAnalysisMonthPeriod\(dateFrom, dateTo\)/)
+  assert.doesNotMatch(page, /DateRangePicker|getAccountingQuickRange|setDateFrom|setDateTo/)
 })

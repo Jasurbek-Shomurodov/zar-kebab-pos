@@ -16,13 +16,13 @@ import {
 } from 'lucide-react'
 import AppShell from '../components/AppShell'
 import { Kpi, KpiExplanationDialog, toKpiDetail } from '../components/AccountingKpi'
-import DateRangePicker from '../components/DateRangePicker'
+import CalendarPicker from '../components/CalendarPicker'
 import { OperationalLoading } from '../components/OperationalState'
 import MonthlyIncomeChart from '../components/MonthlyIncomeChart'
 import WeeklyIncomeChart from '../components/WeeklyIncomeChart'
 import { supabase } from '../lib/supabase'
 import { useApp } from '../store/AppContext'
-import { getAccountingQuickRange, normalizeAccountingPaidOrderSummary } from '../lib/accounting'
+import { normalizeAccountingPaidOrderSummary } from '../lib/accounting'
 import {
   isMissingAccountingMonthlyCashflowRpc,
   isMissingAccountingMonthlyBreakdownRpc,
@@ -64,8 +64,9 @@ import {
   buildTrendBuckets,
   composeSalaryProfiles,
   getAccountingAnalysisSummary,
+  getAnalysisMonthPeriod,
+  getPreviousAnalysisMonthPeriod,
   getPercentChange,
-  getPreviousAccountingPeriod,
   getTopExpenseCategories,
   getTrendIntervals,
   groupSalaryCategories,
@@ -189,9 +190,13 @@ export default function AccountingAnalysis() {
     items: [{ key: 'monthly', label: l.tabMonthly }, { key: OVERALL_TAB, label: l.tabOverall }],
     onChange: key => setSearchParams(key === OVERALL_TAB ? { tab: OVERALL_TAB } : {}, { replace: true }),
   }
-  const [dateFrom, setDateFrom] = useState(() => todayExpenseDate().slice(0, 8) + '01')
-  const [dateTo, setDateTo] = useState(() => todayExpenseDate())
-  const [activeRangeKey, setActiveRangeKey] = useState('month')
+  // The period is always one calendar month: a finished month in full, the
+  // current month up to today.
+  const [month, setMonth] = useState(() => todayExpenseDate().slice(0, 7))
+  const today = todayExpenseDate()
+  const { dateFrom, dateTo } = useMemo(() => (
+    getAnalysisMonthPeriod(month, today) || getAnalysisMonthPeriod(today, today)
+  ), [month, today])
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -199,7 +204,7 @@ export default function AccountingAnalysis() {
   const [selectedKpi, setSelectedKpi] = useState(null)
   const [selectedDay, setSelectedDay] = useState(null)
   const requestRef = useRef(0)
-  const previousPeriod = useMemo(() => getPreviousAccountingPeriod(dateFrom, dateTo), [dateFrom, dateTo])
+  const previousPeriod = useMemo(() => getPreviousAnalysisMonthPeriod(dateFrom, dateTo), [dateFrom, dateTo])
   const [growth, setGrowth] = useState({ status: 'loading', months: [], tenDay: [], cashflow: null, cashflowStatus: 'loading' })
   const [flowMode, setFlowMode] = useState('breakdown')
   const [flowView, setFlowView] = useState('sankey')
@@ -610,20 +615,6 @@ export default function AccountingAnalysis() {
     }
   }, [data, dateFrom, dateTo, previousPeriod, feesForPeriod.current, feesForPeriod.previous])
 
-  function selectQuickRange(key) {
-    const range = getAccountingQuickRange(key)
-    setActiveRangeKey(key)
-    setDateFrom(range.dateFrom)
-    setDateTo(range.dateTo)
-  }
-
-  function setCustomRange(from, to) {
-    if (!from || !to) return
-    setActiveRangeKey('custom')
-    setDateFrom(from <= to ? from : to)
-    setDateTo(from <= to ? to : from)
-  }
-
   function openCategoryHistory(category) {
     openHistory(category, 'expense')
   }
@@ -697,17 +688,18 @@ export default function AccountingAnalysis() {
     }
   }, [lang, l, cafeIncome, loyaltyIncome, costTotal, netProfit, profitMarginPct, selectedRangeCafeIncome, otherIncomeTotal, investorSupportTotal])
 
-  const periodPicker = props => (
-    <DateRangePicker
-      l={l}
+  // The earliest month with sales or investor money; before it there is nothing to show.
+  const firstMonth = [growth.cashflow?.totals?.firstOrderMonth, growth.cashflow?.totals?.firstInvestmentMonth].filter(Boolean).sort()[0] || ''
+  const periodPicker = className => (
+    <CalendarPicker
+      mode="month"
       lang={lang}
-      rangeKey={activeRangeKey}
-      dateFrom={dateFrom}
-      dateTo={dateTo}
-      today={todayExpenseDate()}
-      onPreset={selectQuickRange}
-      onApply={setCustomRange}
-      {...props}
+      label={l.period}
+      value={dateFrom.slice(0, 7)}
+      onChange={value => { if (value) setMonth(value) }}
+      min={firstMonth || undefined}
+      max={today.slice(0, 7)}
+      className={className}
     />
   )
 
@@ -717,8 +709,8 @@ export default function AccountingAnalysis() {
       title={l.title}
       tabs={tabs}
       titleAccessory={overall ? null : (
-        <div className="zk-period-in-header w-[clamp(240px,32cqi,340px)]">
-          {periodPicker({ compact: true, className: 'w-full' })}
+        <div className="zk-period-in-header w-[clamp(180px,22cqi,240px)]">
+          {periodPicker('ws-input w-full')}
         </div>
       )}
       headerActions={(
@@ -757,7 +749,7 @@ export default function AccountingAnalysis() {
                 {l.comparedWith}: {formatLongDate(previousPeriod.dateFrom, lang, previousPeriod.dateFrom)} — {formatLongDate(previousPeriod.dateTo, lang, previousPeriod.dateTo)}
               </p>
             </div>
-            <div className="mt-4">{periodPicker()}</div>
+            <div className="mt-4">{periodPicker('ws-input w-full sm:w-72')}</div>
           </section>
           )}
 
