@@ -1216,6 +1216,14 @@ export default {
   {
    "filename": "302_salary_payment_kind.sql",
    "sha256": "1346651c9bcf9a4cc6c82b783cc772091e879784d8b277068cb25916acfde956"
+  },
+  {
+   "filename": "303_correct_tech_card_unit_typo_costs.sql",
+   "sha256": "148aeb746ac067a8d8fddd443fc69c5c2ce013d6773a9abf50166c73f1ee3973"
+  },
+  {
+   "filename": "304_keep_tech_card_parts_active.sql",
+   "sha256": "e6605be3bacaa49525e770ba0048e4dc9e882a1fe1c552f8f76dbf90b218842d"
   }
  ],
  "functions": [
@@ -2028,6 +2036,26 @@ export default {
    "name": "close_business_debt",
    "filename": "301_business_debts.sql",
    "md5": "34ae20492b2d0172646d18e206331f4a"
+  },
+  {
+   "name": "menu_item_tech_card_includers",
+   "filename": "304_keep_tech_card_parts_active.sql",
+   "md5": "d9375e3937f7b374f82056a56a18b1f7"
+  },
+  {
+   "name": "ingredient_tech_card_users",
+   "filename": "304_keep_tech_card_parts_active.sql",
+   "md5": "5c2e54eeb0dff506be727cd9a7be8a03"
+  },
+  {
+   "name": "reject_archiving_menu_item_in_tech_card",
+   "filename": "304_keep_tech_card_parts_active.sql",
+   "md5": "f6aa3c1b139ae9898f6628e7bdb7102d"
+  },
+  {
+   "name": "reject_archiving_ingredient_in_tech_card",
+   "filename": "304_keep_tech_card_parts_active.sql",
+   "md5": "a5bb9dcc335b73ca4bdde7897b2be9ef"
   }
  ]
 }

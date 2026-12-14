@@ -412,6 +412,27 @@ export function parseTechCardCostOverruns(error) {
   })).filter(row => row.menuItemId)
 }
 
+// Archiving something an active Tech Card still uses is refused by the DB
+// (migration 304). Returns { kind: 'dish' | 'ingredient', users: [{ menuItemId,
+// variantOptionId }] } for that refusal, or null for any other error.
+export const TECH_CARD_PART_HINTS = { MENU_ITEM_USED_IN_TECH_CARD: 'dish', INGREDIENT_USED_IN_TECH_CARD: 'ingredient' }
+
+export function parseTechCardPartInUse(error) {
+  const kind = TECH_CARD_PART_HINTS[error?.hint]
+  if (!kind) return null
+  let rows = []
+  try {
+    rows = JSON.parse(error.details || '[]')
+  } catch {
+    rows = []
+  }
+  const users = (Array.isArray(rows) ? rows : []).map(row => ({
+    menuItemId: String(row?.menu_item_id || ''),
+    variantOptionId: String(row?.variant_option_id || ''),
+  })).filter(row => row.menuItemId)
+  return { kind, users }
+}
+
 export function techCardEditorPath(menuItemId, variantOptionId = '', ingredientName = '') {
   const params = new URLSearchParams()
   if (variantOptionId) params.set('variant', variantOptionId)

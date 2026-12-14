@@ -21,7 +21,7 @@ import { formatMoneyInput, normalizeMoneyInput } from '../lib/moneyInput'
 import { withWriteTimeout } from '../lib/writeTimeout'
 import { BAZAAR_CUSTOM_CATEGORY_MAX_LENGTH, BAZAAR_ENTRY_UNITS, BAZAAR_PACKAGE_UNITS, bazaarPricePerPiece, normalizeBazaarPiecesPerUnit, bazaarCategoriesFor, bazaarCategoryLabel, bazaarUnitLabel, capitalizeBazaarIngredientName, capitalizeBazaarNameInput, normalizeBazaarProductKey } from '../lib/bazaar'
 import TechCardCostOverrunList from '../components/TechCardCostOverrunList'
-import { parseTechCardCostOverruns, techCardEditorPath } from '../lib/techCards'
+import { parseTechCardCostOverruns, parseTechCardPartInUse, techCardEditorPath } from '../lib/techCards'
 import { bazaarIngredientMatches, isBazaarIngredientNetworkError, runBazaarIngredientWriteWithRecovery } from '../lib/bazaarIngredientWrites'
 
 const INPUT = 'ws-input disabled:cursor-not-allowed disabled:bg-[#efece9] disabled:text-[#68655f]'
@@ -351,6 +351,13 @@ export default function BazaarIngredients() {
       setNotice(l.statusUpdated)
       return true
     } catch (statusError) {
+      // The DB refuses to archive an ingredient an active Tech Card uses (304):
+      // show those cards in the archive dialog instead of a raw error.
+      const inUse = parseTechCardPartInUse(statusError)
+      if (inUse) {
+        setArchiveCheck({ ingredient, status: 'ready', usages: inUse.users.map(user => ({ menu_item_id: user.menuItemId, variant_option_id: user.variantOptionId })) })
+        return false
+      }
       console.error('Ingredient status failed to save', statusError)
       setError(errorMessage(statusError, l.statusFailed))
       return false

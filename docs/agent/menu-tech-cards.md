@@ -20,22 +20,22 @@
 - Category `visible_weekdays` (`285`) + time = `isWithinMenuSchedule`.
 - `deleted_at` is the archive boundary. Archived products/categories never reappear because of availability behavior.
 - Archive/restore requires Manage Menu (any role; `223`). Telegram says archived, not deleted.
-- `stock_count` is shelf inventory, never visibility/orderability.
+- `stock_count` is shelf stock, never visibility/orderability.
 
 ## Product costs and history
 
 - Normal/cashier-quick products require positive protected parent cost.
-- Create product and cost atomically via the media-aware creation RPC; never insert the public product first.
-- Protected current costs live in `menu_item_costs`; variant costs live in `variant_costs`. Public options contain names and selling prices only.
+- Create product + cost atomically (media-aware creation RPC); never insert the public product first.
+- Protected costs: `menu_item_costs` (variants: `variant_costs`). Public options hold names and prices only.
 - `order_items.cost_price` is a sale-time snapshot. Reporting never falls back to today's cost for missing history.
-- Price/cost edits affect future order items only; never rewrite paid revenue, profit, reports or saved costs.
-- Catalog deletion is archival; physical deletion is rejected (reports).
-- Margin `(price-cost)/price` live.
+- Price/cost edits affect future order items only; never rewrite paid revenue, profit, reports, saved costs.
+- Catalog deletion is archival; physical deletion rejected (reports).
+- Margin `(price-cost)/price`.
 
 ## Availability notifications
 
-- Availability changes, creation, and archival queue immutable Russian Team events with product/staff snapshots.
-- Ordinary edits/restoration send nothing; archival keeps `available`. Saves/toggles share the DB event.
+- Availability changes, creation, archival queue immutable Russian Team events (product/staff snapshots).
+- Edits/restoration send nothing; archival keeps `available`. Saves/toggles share the DB event.
 - Daily 08:00 snapshot of unavailable active products: `telegram.md`.
 
 ## Public SEO
@@ -46,16 +46,16 @@
 
 - Payment deducts non-cancelled piece quantities exactly once in the atomic unpaid-to-paid transition.
 - Parent and selected-variant stock clamp at zero; `orders.stock_deducted_at` prevents retry/correction double deduction.
-- Weight-based inventory uses decimal stock.
-- Old paid orders never deduct again.
+- Weight inventory: decimal stock.
+- Old paid orders never re-deduct.
 
 ## Media and text
 
 - `media_urls[0]` is the cover and stays synchronized with `image_url`.
 - Gallery: image/GIF/MP4/WebM; new products need a still (`222`).
 - Delete old R2 media after save; clean temp uploads on cancel.
-- Upload errors render inside `ImageUploadField`, not `SortableItemCard`.
-- Trim localized text at editor/write/display/DB boundaries; keep inner spaces/line breaks.
+- Upload errors render in `ImageUploadField`, not `SortableItemCard`.
+- Trim localized text at editor/write/display/DB edges; keep inner spaces/breaks.
 - `estimated_prep_minutes`: 1–180 (default 15), not an order promise. `serves` (`271`): 0–100.
 - Archive: retryable in-app dialog; Restore clears `deleted_at`, items after their category; restored categories stay hidden.
 
@@ -69,6 +69,7 @@
 - `tech_cards` permission: route/read; Manage Menu: writes.
 - Ingredient prices/recipes never enter public, waiter, cashier, order or receipt payloads; Telegram only via `274` (owner-approved).
 - `280`: cost ≤ price (DB), `TechCardCostOverrunList`.
+- `303`: owner-OK audited fix of 2 paid costs (`order_item_cost_corrections`).
 - Saving a base recipe syncs the protected parent cost; a variant recipe syncs that option in protected `variant_costs`. Preserve order-item cost snapshots.
 - Variant recipes may be copied/scaled; keep destination/portion count explicit.
 - Components use `selected_options` for variants; empty means base.
@@ -78,7 +79,7 @@
 - New orders freeze direct/nested ingredient quantities, units and prices in service-only `order_item_tech_card_ingredient_snapshots`; daily consumption uses paid, non-cancelled quantities. Never expose or backfill them.
 - Repeat parents only per distinct variant.
 - `186`: `/admin/ingredients` Team access, movement totals (see reporting); canonical snapshot keys.
-- Used ingredients cannot archive; dialog lists cards (`242`, ids only), links `?variant=&ingredient=`.
+- Used dishes/ingredients can't archive: `242` dialog (ids, `?variant=&ingredient=`); `304` DB hint, `parseTechCardPartInUse`.
 - PDF: `TechCardPdfDownload.jsx`.
 - `205`: Take Away/Delivery/Game Club schedule overrides (`always_visible_*`).
 - Prune stale staff picks; translate errors on render.

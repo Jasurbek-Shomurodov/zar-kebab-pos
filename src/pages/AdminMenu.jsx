@@ -86,7 +86,7 @@ import {
 import { getRequiredMenuItemCost, hasRequiredMenuItemCost } from '../lib/menuItemCosts'
 import {
   isTechCardEligibleMenuItem,
-  parseTechCardCostOverruns,
+  parseTechCardCostOverruns, parseTechCardPartInUse,
   techCardEditorPath,
 } from '../lib/techCards'
 import TechCardCostOverrunList from '../components/TechCardCostOverrunList'
@@ -345,6 +345,12 @@ function VisibilityToggleButton({ visible, pending, onClick, lang, kind = 'item'
 }
 
 // ── Sortable grid card ────────────────────────────────────────────────────────
+
+function techCardPartInUseLabel(lang) {
+  if (lang === 'uz') return 'Bu taomni arxivlab bo‘lmaydi: u quyidagi taomlarning texnologik kartasiga kiritilgan. Avval uni o‘sha kartalardan olib tashlang.'
+  if (lang === 'ru') return 'Это блюдо нельзя архивировать: оно входит в техкарты блюд ниже. Сначала уберите его из этих техкарт.'
+  return 'This dish can’t be archived: it is included in the Tech Cards below. Remove it from those cards first.'
+}
 
 function archiveLabels(lang) {
   if (lang === 'ru') return {
@@ -905,6 +911,8 @@ export default function AdminMenu() {
   const [deleteItemCandidate, setDeleteItemCandidate] = useState(null)
   const [deleteCategoryCandidate, setDeleteCategoryCandidate] = useState(null)
   const [deleteItemError, setDeleteItemError] = useState('')
+  // Sets whose Tech Card still includes the dish (migration 304); named at render.
+  const [deleteItemUsers, setDeleteItemUsers] = useState([])
   const [savingCatId, setSavingCatId] = useState('')
   const [restoringId, setRestoringId] = useState('')
   const [archiveSearch, setArchiveSearch] = useState('')
@@ -1362,8 +1370,14 @@ export default function AdminMenu() {
     setSavingItemId(id)
     setMenuNotice(null)
     setDeleteItemError('')
+    setDeleteItemUsers([])
     try {
       const result = await dispatch({ type: 'DELETE_MENU_ITEM', payload: id })
+      const inUse = parseTechCardPartInUse(result?.error)
+      if (inUse) {
+        setDeleteItemUsers(inUse.users)
+        return
+      }
       if (result?.error) {
         const message = result.error.message || saveFailedLabel(lang)
         setMenuNotice({ tone: 'error', message })
@@ -1411,6 +1425,7 @@ export default function AdminMenu() {
     setDeleteItemCandidate(null)
     setDeleteCategoryCandidate(null)
     setDeleteItemError('')
+    setDeleteItemUsers([])
   }
 
   // ── Category CRUD ──────────────────────────────────────────────────────────
@@ -2965,7 +2980,26 @@ export default function AdminMenu() {
           closeLabel={closeDialogLabel(lang)}
           busy={archivePending}
           initialFocusRef={deleteCancelButtonRef}
-          notice={deleteItemError ? (
+          notice={deleteItemUsers.length ? (
+            <div role="alert" className="ws-notice ws-tone-negative">
+              <p>{techCardPartInUseLabel(lang)}</p>
+              <ul className="mt-1 list-disc pl-5">
+                {deleteItemUsers.map(user => {
+                  const parent = state.menuItems.find(item => item.id === user.menuItemId)
+                  const name = parent ? getItemName(parent, lang) : user.menuItemId
+                  return (
+                    <li key={`${user.menuItemId}:${user.variantOptionId}`}>
+                      {canViewTechCards ? (
+                        <button type="button" className="underline" onClick={() => navigate(techCardEditorPath(user.menuItemId, user.variantOptionId))}>
+                          {name}
+                        </button>
+                      ) : name}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ) : deleteItemError ? (
             <p role="alert" className="ws-notice ws-tone-negative">
               {deleteItemError}
             </p>
