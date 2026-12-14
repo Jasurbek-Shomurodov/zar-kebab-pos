@@ -299,6 +299,26 @@ textarea.ws-input { height: auto; min-height: 76px; line-height: 1.45; resize: v
   white-space: nowrap;
 }
 .ws-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* A round icon chip in one colour: a pale tint of it behind, the colour itself
+   (pulled toward the ink so it reads in both themes) for the glyph. The colour
+   comes in as --chip, so the dark theme needs no second rule. */
+.ws-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chip, var(--ws-muted-foreground)) 14%, transparent);
+  color: color-mix(in srgb, var(--chip, var(--ws-muted-foreground)) 82%, var(--ws-foreground));
+}
+.ws-icon-chip-sm { width: 28px; height: 28px; }
+/* On the charcoal surface the same colours need a stronger tint and a lighter glyph to be seen. */
+html[data-theme="dark"] .ws-icon-chip {
+  background: color-mix(in srgb, var(--chip, var(--ws-muted-foreground)) 30%, transparent);
+  color: color-mix(in srgb, var(--chip, var(--ws-muted-foreground)) 50%, var(--ws-foreground));
+}
 .ws-tone-positive { background: color-mix(in srgb, var(--ws-positive) 12%, transparent); color: color-mix(in srgb, var(--ws-positive) 80%, var(--ws-foreground)); border-color: transparent; }
 .ws-tone-negative { background: color-mix(in srgb, var(--ws-negative) 10%, transparent); color: color-mix(in srgb, var(--ws-negative) 80%, var(--ws-foreground)); border-color: transparent; }
 .ws-tone-caution { background: color-mix(in srgb, var(--ws-caution) 12%, transparent); color: color-mix(in srgb, var(--ws-caution) 80%, var(--ws-foreground)); border-color: transparent; }

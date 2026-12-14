@@ -10,6 +10,8 @@ export function toKpiDetail([calculation, included]) {
   return { calculation, included }
 }
 
+const CHIP_TONES = { green: '#1d7a52', orange: '#ff5a00', blue: '#2a78d6', red: '#c4262c', purple: '#4a3aa7' }
+
 export function Kpi({ icon: Icon, label, value, sub = '', tone = 'orange', emphasizeValue = false, detailHint = '', onClick = null, loading = false }) {
   const valueTones = {
     green: 'text-[#1d7a52]',
@@ -33,7 +35,8 @@ export function Kpi({ icon: Icon, label, value, sub = '', tone = 'orange', empha
             ? <Shimmer className="mt-2 h-[26px] w-36 max-w-full" />
             : <p className={`mt-1 whitespace-nowrap text-[clamp(20px,1.7vw,24px)] font-semibold leading-tight tracking-[-.02em] tabular-nums ${valueTone}`}><RollingValue value={value} /></p>}
         </div>
-        <div className="relative flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#efece9] text-[#68655f]">
+        {/* The chip takes the tile's tone as a pale tint (.ws-icon-chip reads --chip). */}
+        <div className="ws-icon-chip relative" style={{ '--chip': CHIP_TONES[tone] || CHIP_TONES.orange }}>
           <Icon size={16} className={onClick ? 'transition-opacity group-hover:opacity-0' : ''} />
           {onClick && <Info size={16} className="absolute opacity-0 transition-opacity group-hover:opacity-100" />}
         </div>

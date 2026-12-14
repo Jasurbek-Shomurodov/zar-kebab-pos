@@ -2,13 +2,13 @@
 // category against what is paid, as a table or a chart. The math lives in
 // src/lib/expensePlan.js; this file only draws it and edits plans.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRight, Loader2, Pencil } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronRight, HandCoins, Hourglass, Loader2, Pencil, Target } from 'lucide-react'
 import { Shimmer } from '../PageShimmer'
 import { buildPlanInvestorSupport, buildPlanProgress, parsePlannedAmount, PLAN_EDITABLE_CATEGORIES } from '../../lib/expensePlan'
 import { formatCurrency } from '../../lib/formatCurrency'
 import { formatMonthYear } from '../../lib/dateFormat'
 import { formatMoneyInput } from '../../lib/moneyInput'
-import { HelpButton, Segmented, fillText, formatPct } from './analysisPrimitives'
+import { HelpButton, IconChip, Segmented, categoryVisual, fillText, formatPct } from './analysisPrimitives'
 import { PlanInvestorDialog, PlanRowDialog } from './AnalysisPlanDetail'
 
 // Rows without a pencil keep its slot, so the planned amounts line up in one column.
@@ -57,6 +57,9 @@ function PlanTable({ plan, l, lang, categoryName, sourceNote, canEdit, onEdit, o
           {plan.rows.map(row => (
             <tr key={row.key} className="ws-row cursor-pointer hover:bg-[#f6f5f3]" onClick={() => onOpenRow(row.key)}>
               <th scope="row" className="px-3 py-2.5 font-normal">
+                <span className="flex items-center gap-3">
+                <IconChip {...categoryVisual(row.key)} />
+                <span className="min-w-0">
                 {/* The row opens the popup on click; this button is the same action for keyboard and screen readers. */}
                 <button type="button" onClick={event => { event.stopPropagation(); onOpenRow(row.key) }} aria-haspopup="dialog" title={l.planOpen} className="inline-flex max-w-full items-center gap-1 text-left font-semibold text-[#22201d] hover:underline">
                   <span className="truncate">{categoryName(row.key)}</span>
@@ -66,6 +69,8 @@ function PlanTable({ plan, l, lang, categoryName, sourceNote, canEdit, onEdit, o
                   {row.source === 'settings' && onOpenSettings
                     ? <button type="button" onClick={event => { event.stopPropagation(); onOpenSettings() }} className="underline decoration-dotted underline-offset-2 hover:text-[#22201d]">{l.planFromSettings}</button>
                     : sourceNote(row)}
+                </span>
+                </span>
                 </span>
               </th>
               <td className="px-3 py-2.5 text-right">
@@ -110,8 +115,9 @@ function ProgressRow({ row, name, right, sub, subTone, pct, tone, onOpen, openLa
   return (
     <li>
       <button type="button" onClick={() => onOpen(row.key)} aria-haspopup="dialog" title={openLabel} className="block w-full rounded-lg px-2 py-2.5 text-left hover:bg-[#f6f5f3]">
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-[#22201d]">
+        <span className="flex items-center justify-between gap-3">
+          <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-[#22201d]">
+            <IconChip {...categoryVisual(row.key)} small />
             <span className="truncate">{name}</span>
             <ChevronRight size={14} className="flex-shrink-0 text-[#68655f]" aria-hidden="true" />
           </span>
@@ -313,12 +319,14 @@ export function PlanVsActualCard({
   }
 
   const tiles = totals ? [
-    { key: 'planned', label: l.planPlanned, value: totals.planned > 0 ? formatCurrency(totals.planned) : '—', sub: totals.planned > 0 ? fillText(l.planUsedOf, { pct: formatPct(totals.usedPct, lang) }) : l.planNothingPlanned },
-    { key: 'paid', label: l.planPaid, value: formatCurrency(totals.actual), sub: totals.unplanned > 0 ? fillText(l.planUnplanned, { amount: formatCurrency(totals.unplanned) }) : '' },
-    { key: 'left', label: l.planLeft, value: totals.planned > 0 ? formatCurrency(totals.remaining) : '—', sub: '', tone: totals.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]' },
-    ...(totals.overBy > 0 ? [{ key: 'over', label: l.planOver, value: formatCurrency(totals.overBy), sub: l.planOverSub, tone: 'text-[#c4262c]' }] : []),
+    { key: 'planned', icon: Target, chip: 'blue', label: l.planPlanned, value: totals.planned > 0 ? formatCurrency(totals.planned) : '—', sub: totals.planned > 0 ? fillText(l.planUsedOf, { pct: formatPct(totals.usedPct, lang) }) : l.planNothingPlanned },
+    { key: 'paid', icon: CheckCircle2, chip: 'green', label: l.planPaid, value: formatCurrency(totals.actual), sub: totals.unplanned > 0 ? fillText(l.planUnplanned, { amount: formatCurrency(totals.unplanned) }) : '' },
+    { key: 'left', icon: Hourglass, chip: 'amber', label: l.planLeft, value: totals.planned > 0 ? formatCurrency(totals.remaining) : '—', sub: '', tone: totals.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]' },
+    ...(totals.overBy > 0 ? [{ key: 'over', icon: AlertTriangle, chip: 'red', label: l.planOver, value: formatCurrency(totals.overBy), sub: l.planOverSub, tone: 'text-[#c4262c]' }] : []),
     ...(investor ? [{
       key: 'investor',
+      icon: HandCoins,
+      chip: 'purple',
       label: l.planInvestorTile,
       value: formatCurrency(investor.total),
       sub: investor.entries.length ? fillText(l.planInvestorCount, { count: investor.entries.length }) : l.planInvestorNone,
@@ -358,10 +366,13 @@ export function PlanVsActualCard({
               {tiles.map(tile => {
                 const Box = tile.onOpen ? 'button' : 'div'
                 return (
-                  <Box key={tile.key} {...(tile.onOpen ? { type: 'button', onClick: tile.onOpen, 'aria-haspopup': 'dialog', title: l.planOpen } : {})} className={`min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3 text-left ${tile.onOpen ? 'hover:bg-[#efece9]' : ''}`}>
-                    <span className="ws-caption flex items-center gap-1"><span className="truncate">{tile.label}</span>{tile.onOpen && <ChevronRight size={13} className="flex-shrink-0" aria-hidden="true" />}</span>
-                    <span className={`mt-1 block whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] tabular-nums ${tile.tone || 'text-[#22201d]'}`}>{tile.value}</span>
-                    {tile.sub && <span className="ws-caption mt-1 block leading-snug tabular-nums">{tile.sub}</span>}
+                  <Box key={tile.key} {...(tile.onOpen ? { type: 'button', onClick: tile.onOpen, 'aria-haspopup': 'dialog', title: l.planOpen } : {})} className={`flex min-w-0 items-start justify-between gap-3 rounded-[10px] bg-[#f6f5f3] px-4 py-3 text-left ${tile.onOpen ? 'hover:bg-[#efece9]' : ''}`}>
+                    <span className="min-w-0">
+                      <span className="ws-caption flex items-center gap-1"><span className="truncate">{tile.label}</span>{tile.onOpen && <ChevronRight size={13} className="flex-shrink-0" aria-hidden="true" />}</span>
+                      <span className={`mt-1 block whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] tabular-nums ${tile.tone || 'text-[#22201d]'}`}>{tile.value}</span>
+                      {tile.sub && <span className="ws-caption mt-1 block leading-snug tabular-nums">{tile.sub}</span>}
+                    </span>
+                    <IconChip icon={tile.icon} tone={tile.chip} />
                   </Box>
                 )
               })}

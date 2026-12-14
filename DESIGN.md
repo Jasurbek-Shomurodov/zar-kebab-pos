@@ -74,6 +74,12 @@ Rules:
   seated or paid is neutral, sent to the kitchen or reserved is info, cooking
   is accent, ready to serve or pending is caution, needs the bill or disabled
   is negative. Colour is never the only signal: the word is always there.
+- **Icon chips.** A tile or a category row may carry a round `.ws-icon-chip`
+  (`IconChip` in `analysisPrimitives.jsx`): a pale tint with the glyph in the
+  same colour, set through `--chip`, so one rule serves both themes. The colour
+  identifies the thing (`categoryVisual` gives each spending category one icon
+  and one colour everywhere) and matches the chart series colours. It never
+  replaces the label, and figures and bars keep their status colours.
 - **Negative is for meaning.** Red text is money out, an overdue or cancelled
   thing, a fine or an error. Not emphasis.
 - **Dark theme.** Hard-coded Tailwind colour classes are remapped by

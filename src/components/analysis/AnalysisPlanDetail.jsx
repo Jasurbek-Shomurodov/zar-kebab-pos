@@ -2,7 +2,7 @@
 // into employees (planned, paid, left, with a paid bar each); every other row
 // opens into the month's payments. The math lives in src/lib/expensePlan.js.
 import { Fragment, useCallback, useEffect, useId, useMemo, useState } from 'react'
-import { ExternalLink, HelpCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ExternalLink, HandCoins, HelpCircle, Hourglass, ListOrdered, Target, Users, Wallet } from 'lucide-react'
 import WorkspaceDialog from '../WorkspaceDialog'
 import { Shimmer } from '../PageShimmer'
 import { SALARY_GROUP_CATEGORY } from '../../lib/accountingAnalysis'
@@ -10,7 +10,7 @@ import { buildPlanCategoryPayments, buildPlanInvestorSupport, buildSalaryPlanPeo
 import { expenseDescriptionLabel, expensePaymentMethodLabel } from '../../lib/expenses'
 import { formatCurrency } from '../../lib/formatCurrency'
 import { formatLongDate, formatLongDateTime, formatMonthYear } from '../../lib/dateFormat'
-import { Segmented, fillText, formatPct } from './analysisPrimitives'
+import { IconChip, Segmented, fillText, formatPct } from './analysisPrimitives'
 
 const STATUS_TONE = { paid: 'text-[#1d7a52]', partial: 'text-[#9a5a00]', unpaid: 'text-[#c4262c]', none: 'text-[#68655f]' }
 const STATUS_LABEL = { paid: 'planDetailStatusPaid', partial: 'planDetailStatusPartial', unpaid: 'planDetailStatusUnpaid', none: 'planDetailStatusNone' }
@@ -20,20 +20,28 @@ const balanceTone = amount => (amount > 0 ? 'text-[#9a5a00]' : amount < 0 ? 'tex
 
 function Tiles({ row, l, salary = null }) {
   const tiles = [
-    [l.planPlanned, row.planned == null ? '—' : formatCurrency(row.planned), 'text-[#22201d]'],
-    [l.planPaid, formatCurrency(row.actual), 'text-[#22201d]'],
+    [l.planPlanned, row.planned == null ? '—' : formatCurrency(row.planned), 'text-[#22201d]', Target, 'blue'],
+    [l.planPaid, formatCurrency(row.actual), 'text-[#22201d]', CheckCircle2, 'green'],
     row.overBy > 0
-      ? [l.planOver, formatCurrency(row.overBy), 'text-[#c4262c]']
-      : [salary ? l.planMonthLeft : l.planLeft, row.planned == null ? '—' : formatCurrency(row.remaining), row.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]'],
+      ? [l.planOver, formatCurrency(row.overBy), 'text-[#c4262c]', AlertTriangle, 'red']
+      : [salary ? l.planMonthLeft : l.planLeft, row.planned == null ? '—' : formatCurrency(row.remaining), row.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]', Hourglass, 'amber'],
     // Salaries only: everything owed to staff at the period's end, earlier months included.
-    salary && [l.planStaffDebt, formatCurrency(salary.totals.debt), balanceTone(salary.totals.debt)],
+    salary && [l.planStaffDebt, formatCurrency(salary.totals.debt), balanceTone(salary.totals.debt), Users, 'blue'],
   ].filter(Boolean)
+  return <TileRow tiles={tiles} />
+}
+
+// The figures at the top of a popup: label, value, value tone, icon, icon colour.
+function TileRow({ tiles }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2 sm:gap-3">
-      {tiles.map(([label, value, tone]) => (
-        <div key={label} className="min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3">
-          <span className="ws-caption block truncate">{label}</span>
-          <span className={`mt-1 block whitespace-nowrap text-base font-semibold tabular-nums sm:text-lg ${tone}`}>{value}</span>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 sm:gap-3">
+      {tiles.map(([label, value, tone, icon, chip]) => (
+        <div key={label} className="flex min-w-0 items-start justify-between gap-2 rounded-[10px] bg-[#f6f5f3] px-4 py-3">
+          <span className="min-w-0">
+            <span className="ws-caption block truncate">{label}</span>
+            <span className={`mt-1 block whitespace-nowrap text-base font-semibold tabular-nums sm:text-lg ${tone || 'text-[#22201d]'}`}>{value}</span>
+          </span>
+          <IconChip icon={icon} tone={chip} small />
         </div>
       ))}
     </div>
@@ -250,9 +258,9 @@ export function InvestorSupportDialog({ support, status = 'ready', onRetry, peri
   const entries = ready ? support.entries : NO_ENTRIES
   const givers = useMemo(() => groupInvestorSupportByGiver(entries), [entries])
   const tiles = [
-    [l.planInvestorTotal, ready ? formatCurrency(support.total) : '—'],
-    [l.planInvestorEntries, ready ? String(entries.length) : '—'],
-    [l.planInvestorGivers, ready ? String(givers.length) : '—'],
+    [l.planInvestorTotal, ready ? formatCurrency(support.total) : '—', '', Wallet, 'purple'],
+    [l.planInvestorEntries, ready ? String(entries.length) : '—', '', ListOrdered, 'blue'],
+    [l.planInvestorGivers, ready ? String(givers.length) : '—', '', HandCoins, 'teal'],
   ]
   return (
     <WorkspaceDialog
@@ -268,14 +276,7 @@ export function InvestorSupportDialog({ support, status = 'ready', onRetry, peri
         </button>
       ) : null}
     >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2 sm:gap-3">
-        {tiles.map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3">
-            <span className="ws-caption block truncate">{label}</span>
-            <span className="mt-1 block whitespace-nowrap text-base font-semibold tabular-nums text-[#22201d] sm:text-lg">{value}</span>
-          </div>
-        ))}
-      </div>
+      <TileRow tiles={tiles} />
       <p className="ws-caption">{l.planInvestorRule}</p>
       {status === 'loading' ? (
         <div role="status" aria-busy="true" className="space-y-3">

@@ -33,15 +33,16 @@ import {
   fillText,
   signedPct,
   StatCell,
+  IconChip,
 } from './analysisPrimitives'
 
 // Orders, average check and cost of sold items for the picked range, each
 // against the previous period of the same length.
 export function SalesRow({ sales, previous, l, lang }) {
   const tiles = [
-    { key: 'orders', icon: ShoppingCart, label: l.ordersCount, value: sales ? String(sales.orderCount) : '—', sub: sales ? fillText(l.ordersCountSub, { n: sales.ordersPerDay }) : '', change: sales && previous ? getPercentChange(sales.orderCount, previous.orderCount) : null, goodWhenUp: true },
-    { key: 'check', icon: Receipt, label: l.avgCheck, value: sales?.averageCheck != null ? formatCurrency(sales.averageCheck) : '—', sub: l.avgCheckSub, change: sales?.averageCheck != null && previous?.averageCheck != null ? getPercentChange(sales.averageCheck, previous.averageCheck) : null, goodWhenUp: true },
-    { key: 'cost', icon: Package, label: l.costOfSold, value: sales ? formatCurrency(sales.costTotal) : '—', sub: sales?.costPct != null ? fillText(l.costOfSoldSub, { pct: formatPct(sales.costPct, lang) }) : '', change: sales && previous ? getPercentChange(sales.costTotal, previous.costTotal) : null, goodWhenUp: false },
+    { key: 'orders', icon: ShoppingCart, tone: 'blue', label: l.ordersCount, value: sales ? String(sales.orderCount) : '—', sub: sales ? fillText(l.ordersCountSub, { n: sales.ordersPerDay }) : '', change: sales && previous ? getPercentChange(sales.orderCount, previous.orderCount) : null, goodWhenUp: true },
+    { key: 'check', icon: Receipt, tone: 'teal', label: l.avgCheck, value: sales?.averageCheck != null ? formatCurrency(sales.averageCheck) : '—', sub: l.avgCheckSub, change: sales?.averageCheck != null && previous?.averageCheck != null ? getPercentChange(sales.averageCheck, previous.averageCheck) : null, goodWhenUp: true },
+    { key: 'cost', icon: Package, tone: 'orange', label: l.costOfSold, value: sales ? formatCurrency(sales.costTotal) : '—', sub: sales?.costPct != null ? fillText(l.costOfSoldSub, { pct: formatPct(sales.costPct, lang) }) : '', change: sales && previous ? getPercentChange(sales.costTotal, previous.costTotal) : null, goodWhenUp: false },
   ]
   return (
     <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
@@ -49,7 +50,7 @@ export function SalesRow({ sales, previous, l, lang }) {
         <div key={tile.key} className="ws-panel flex h-full flex-col">
           <div className="flex items-start justify-between gap-2">
             <span className="ws-caption">{tile.label}</span>
-            <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#efece9] text-[#68655f]"><tile.icon size={15} aria-hidden="true" /></span>
+            <IconChip icon={tile.icon} tone={tile.tone} />
           </div>
           {sales
             ? <p className="mt-1 whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] text-[#22201d] tabular-nums">{tile.value}</p>

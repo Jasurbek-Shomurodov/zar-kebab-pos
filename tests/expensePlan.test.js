@@ -490,3 +490,19 @@ test('Settings has a Planned expenses tab: rent, utilities and the category plan
   assert.match(tab, /<Shimmer /)
   assert.doesNotMatch(tab, /alert\(|window\.confirm/)
 })
+
+test('Financial analysis marks categories and tiles with one shared icon chip', () => {
+  const read = file => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
+  const primitives = read('components/analysis/analysisPrimitives.jsx')
+  const plan = read('components/analysis/AnalysisPlan.jsx')
+  const css = read('styles/workspace.css')
+  assert.match(primitives, /export function categoryVisual\(key\)/)
+  assert.match(primitives, /className={`ws-icon-chip /)
+  // The colour arrives as --chip, so the dark theme needs no per-colour rule.
+  assert.match(primitives, /style={{ '--chip': CHIP_COLORS\[tone\]/)
+  assert.match(css, /\.ws-icon-chip \{[^}]*var\(--chip/)
+  assert.match(css, /html\[data-theme="dark"\] \.ws-icon-chip/)
+  // Table rows and chart rows both take the category's icon; the bar keeps its status colour.
+  assert.equal(plan.split('<IconChip {...categoryVisual(row.key)}').length - 1, 2)
+  assert.match(plan, /over \? 'bg-\[#c4262c\]' : 'bg-\[#1d7a52\]'/)
+})

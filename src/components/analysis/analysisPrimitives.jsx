@@ -1,6 +1,9 @@
 // Help buttons, tiles, badges and small charts shared by the Financial analysis sections.
 import { createContext, useContext, useId, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, HelpCircle } from 'lucide-react'
+import {
+  ArrowDownRight, ArrowUpRight, Banknote, CircleEllipsis, Flame, HandCoins, HelpCircle, Home, Landmark, Megaphone,
+  Percent, Receipt, ShoppingBasket, TrendingUp, Truck, UserPlus, Users, UtensilsCrossed, Wrench, Zap,
+} from 'lucide-react'
 import WorkspaceDialog from '../WorkspaceDialog'
 import { ChartGradient } from '../charts/ChartKit'
 import { smoothPath } from '../../lib/chartScale'
@@ -10,6 +13,45 @@ import { formatCompactCurrency, formatCurrency, formatPercent } from '../../lib/
 import { RollingText, RollingValue } from '../RollingNumber'
 
 export const GROUP_COLORS = { salaries: ANALYSIS_SERIES_COLORS[0], bazaar: ANALYSIS_SERIES_COLORS[2], meals: ANALYSIS_SERIES_COLORS[3], other: ANALYSIS_SERIES_COLORS[1] }
+
+// Icon chip colours by meaning. They are the chart series colours, so a tile
+// and the chart beside it speak the same colour; the chip class tints them.
+export const CHIP_COLORS = { green: '#1d7a52', orange: '#ff5a00', blue: '#2a78d6', red: '#c4262c', teal: '#1baf7a', purple: '#4a3aa7', amber: '#eda100', pink: '#e87ba4', gray: '#8a857d' }
+
+// One icon and one colour per spending or income category, the same on every
+// card of Financial analysis, so a category is recognised before its name is read.
+const CATEGORY_VISUALS = {
+  salaries: [Users, 'blue'],
+  salary_cook: [Users, 'blue'], salary_manager: [Users, 'blue'], salary_waiter: [Users, 'blue'], salary_other: [Users, 'blue'],
+  salary_one_time: [UserPlus, 'pink'],
+  rent: [Home, 'purple'],
+  utilities: [Zap, 'amber'],
+  products_bazaar: [ShoppingBasket, 'teal'],
+  employee_meals: [UtensilsCrossed, 'teal'],
+  charcoal: [Flame, 'orange'],
+  equipment: [Wrench, 'gray'],
+  repair: [Wrench, 'gray'],
+  tax: [Landmark, 'red'],
+  delivery: [Truck, 'blue'],
+  marketing: [Megaphone, 'pink'],
+  investment: [TrendingUp, 'green'],
+  investor_support: [HandCoins, 'purple'],
+  other_income: [Banknote, 'green'],
+  __bank_fees__: [Percent, 'red'],
+  __other__: [CircleEllipsis, 'gray'],
+}
+export function categoryVisual(key) {
+  const [icon, tone] = CATEGORY_VISUALS[key] || [Receipt, 'gray']
+  return { icon, tone }
+}
+
+export function IconChip({ icon: Icon, tone = 'gray', small = false, className = '' }) {
+  return (
+    <span aria-hidden="true" className={`ws-icon-chip ${small ? 'ws-icon-chip-sm' : ''} ${className}`} style={{ '--chip': CHIP_COLORS[tone] || CHIP_COLORS.gray }}>
+      <Icon size={small ? 14 : 16} />
+    </span>
+  )
+}
 
 export const HelpContext = createContext(null)
 
@@ -121,7 +163,7 @@ export function Indicator({ icon: Icon, label, value, sub, meter = null, tone = 
     <div className="ws-panel flex h-full flex-col">
       <div className="flex items-start justify-between gap-2">
         <LabelWithHelp label={label} help={help} />
-        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#efece9] text-[#68655f]"><Icon size={15} /></span>
+        <IconChip icon={Icon} tone={tone} />
       </div>
       <p className="mt-1 whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] text-[#22201d] tabular-nums">{value}</p>
       {width != null && (

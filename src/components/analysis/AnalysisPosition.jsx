@@ -1,11 +1,11 @@
 // Financial analysis › Overall › Where we stand today: money on hand, what is owed now
 // and the investor money not paid back, as a ladder of differences. The math
 // lives in src/lib/financialPosition.js; this file only draws it.
-import { ChevronRight } from 'lucide-react'
+import { Banknote, ChevronRight, HandCoins, Home, Landmark, Receipt, Scale, Truck, Users, Wallet, Zap } from 'lucide-react'
 import { Shimmer } from '../PageShimmer'
 import { buildPositionSteps } from '../../lib/financialPosition'
 import { formatCurrency } from '../../lib/formatCurrency'
-import { HelpButton, fillText } from './analysisPrimitives'
+import { HelpButton, IconChip, fillText } from './analysisPrimitives'
 import { DebtsSection } from './AnalysisDebts'
 
 const STEP_LABEL = {
@@ -20,6 +20,20 @@ const STEP_LABEL = {
   afterDebts: 'posAfterDebts',
   investor: 'posInvestor',
   position: 'posPosition',
+}
+
+// One icon and colour per line of the ladder, matching the same things elsewhere on the page.
+const STEP_VISUAL = {
+  cash: [Wallet, 'green'],
+  salaryOwed: [Users, 'blue'],
+  rentDue: [Home, 'purple'],
+  utilitiesDue: [Zap, 'amber'],
+  supplierDebts: [Truck, 'teal'],
+  loanDebts: [Landmark, 'red'],
+  miscDebts: [Receipt, 'gray'],
+  otherDebts: [Receipt, 'gray'],
+  afterDebts: [Scale, 'green'],
+  investor: [HandCoins, 'purple'],
 }
 
 // A minus sign the report font draws, and "—" for a figure that did not load.
@@ -39,16 +53,19 @@ function PlusMinusBadge({ value, l }) {
 }
 
 // With `onOpen` the whole tile is a button that opens the detail behind it.
-function Tile({ label, value, sub, tone, badge, onOpen = null, openLabel = '' }) {
+function Tile({ label, value, sub, tone, badge, icon, chip, onOpen = null, openLabel = '' }) {
   const Box = onOpen ? 'button' : 'div'
   return (
     <Box
       {...(onOpen ? { type: 'button', onClick: onOpen, 'aria-haspopup': 'dialog', title: openLabel } : {})}
-      className={`min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3 text-left ${onOpen ? 'transition-colors hover:bg-[#ebe8e5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cc4a00]' : ''}`}
+      className={`flex min-w-0 items-start justify-between gap-3 rounded-[10px] bg-[#f6f5f3] px-4 py-3 text-left ${onOpen ? 'transition-colors hover:bg-[#ebe8e5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cc4a00]' : ''}`}
     >
-      <span className="ws-caption flex flex-wrap items-center gap-x-2 gap-y-1">{label}{badge}{onOpen && <ChevronRight size={14} className="flex-shrink-0" aria-hidden="true" />}</span>
-      <span className={`mt-1 block whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] tabular-nums ${tone || 'text-[#22201d]'}`}>{value}</span>
-      {sub && <span className="ws-caption mt-1 block leading-snug tabular-nums">{sub}</span>}
+      <span className="min-w-0">
+        <span className="ws-caption flex flex-wrap items-center gap-x-2 gap-y-1">{label}{badge}{onOpen && <ChevronRight size={14} className="flex-shrink-0" aria-hidden="true" />}</span>
+        <span className={`mt-1 block whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] tabular-nums ${tone || 'text-[#22201d]'}`}>{value}</span>
+        {sub && <span className="ws-caption mt-1 block leading-snug tabular-nums">{sub}</span>}
+      </span>
+      {icon && <IconChip icon={icon} tone={chip} />}
     </Box>
   )
 }
@@ -135,10 +152,12 @@ export function PositionCard({ position, loading, l, lang, debts, debtsStatus, o
         {loading || !position ? <PositionShimmer label={l.posLoading} /> : (
           <>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
-              <Tile label={l.posCash} value={signed(position.cash)} tone={position.cash != null && position.cash < 0 ? 'text-[#c4262c]' : ''} />
-              <Tile label={l.posDebts} value={position.debts == null ? '—' : formatCurrency(position.debts)} sub={l.posDebtsSub} tone={position.debts > 0 ? 'text-[#9a5a00]' : ''} />
-              <Tile label={l.posAfterDebts} value={signed(position.afterDebts)} tone={toneOf(position.afterDebts)} badge={<PlusMinusBadge value={position.afterDebts} l={l} />} />
+              <Tile icon={Wallet} chip="green" label={l.posCash} value={signed(position.cash)} tone={position.cash != null && position.cash < 0 ? 'text-[#c4262c]' : ''} />
+              <Tile icon={Receipt} chip="amber" label={l.posDebts} value={position.debts == null ? '—' : formatCurrency(position.debts)} sub={l.posDebtsSub} tone={position.debts > 0 ? 'text-[#9a5a00]' : ''} />
+              <Tile icon={Scale} chip={position.afterDebts != null && position.afterDebts < 0 ? 'red' : 'green'} label={l.posAfterDebts} value={signed(position.afterDebts)} tone={toneOf(position.afterDebts)} badge={<PlusMinusBadge value={position.afterDebts} l={l} />} />
               <Tile
+                icon={HandCoins}
+                chip="purple"
                 label={l.posInvested}
                 value={position.investor ? formatCurrency(position.investor.invested) : '—'}
                 sub={position.investor ? fillText(l.posInvestedSub, { remaining: formatCurrency(position.investor.remaining), earned: formatCurrency(position.investor.earnedBack) }) : ''}
@@ -164,6 +183,9 @@ export function PositionCard({ position, loading, l, lang, debts, debtsStatus, o
                     return (
                       <tr key={step.key} className={total ? 'border-y border-[#e4e1de] bg-[#f6f5f3]' : 'ws-row'}>
                         <th scope="row" className="px-3 py-2.5 font-normal">
+                          <span className="flex items-center gap-3">
+                          <IconChip icon={(STEP_VISUAL[step.key] || [Banknote])[0]} tone={(STEP_VISUAL[step.key] || [null, 'gray'])[1]} small />
+                          <span className="min-w-0">
                           {step.key === 'investor' && onOpenInvestor ? (
                             <button type="button" onClick={onOpenInvestor} aria-haspopup="dialog" title={l.posInvestedOpen} className="inline-flex items-center gap-1 text-left font-medium text-[#22201d] hover:underline">
                               {l[STEP_LABEL[step.key]]}<ChevronRight size={14} className="flex-shrink-0 text-[#68655f]" aria-hidden="true" />
@@ -172,6 +194,8 @@ export function PositionCard({ position, loading, l, lang, debts, debtsStatus, o
                             <span className={`block text-[#22201d] ${total ? 'font-semibold' : 'font-medium'}`}>{l[STEP_LABEL[step.key]]}</span>
                           )}
                           {sub && <span className="ws-caption block tabular-nums">{sub}</span>}
+                          </span>
+                          </span>
                         </th>
                         <td aria-hidden="true" className="hidden px-3 py-2.5 sm:table-cell">
                           <div className="h-1.5 overflow-hidden rounded-full bg-[#efece9]">
