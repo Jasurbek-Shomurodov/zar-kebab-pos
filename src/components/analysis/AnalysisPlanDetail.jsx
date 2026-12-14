@@ -5,7 +5,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import WorkspaceDialog from '../WorkspaceDialog'
 import { SALARY_GROUP_CATEGORY } from '../../lib/accountingAnalysis'
-import { buildPlanCategoryPayments, buildSalaryPlanPeople } from '../../lib/expensePlan'
+import { buildPlanCategoryPayments, buildPlanInvestorSupport, buildSalaryPlanPeople } from '../../lib/expensePlan'
 import { expenseDescriptionLabel, expensePaymentMethodLabel } from '../../lib/expenses'
 import { formatCurrency } from '../../lib/formatCurrency'
 import { formatLongDate, formatMonthYear } from '../../lib/dateFormat'
@@ -193,6 +193,33 @@ export function PlanRowDialog({ row, monthStart, today, salaryProfiles, expenses
       {(!isSalary || payments.length > 0) && (
         <Payments payments={payments} heading={l.planDetailPayments} emptyText={l.planDetailNoPayments} lang={lang} />
       )}
+    </WorkspaceDialog>
+  )
+}
+
+// Investor help received in the month: every entry with its date and amount.
+export function PlanInvestorDialog({ monthStart, today, expenses, l, lang, onOpenHistory, onClose }) {
+  const support = useMemo(() => buildPlanInvestorSupport({ monthStart, today, expenses }), [monthStart, today, expenses])
+  const month = formatMonthYear(monthStart, lang, monthStart)
+  return (
+    <WorkspaceDialog
+      title={l.investorSupport}
+      description={fillText(l.planInvestorSub, { month })}
+      onClose={onClose}
+      closeLabel={l.close}
+      size="lg"
+      bodyClassName="space-y-5"
+      footer={onOpenHistory ? (
+        <button type="button" onClick={onOpenHistory} className="ws-btn ws-btn-outline">
+          <ExternalLink size={14} aria-hidden="true" />{l.planDetailOpenHistory}
+        </button>
+      ) : null}
+    >
+      <div className="rounded-[10px] bg-[#f6f5f3] px-4 py-3">
+        <span className="ws-caption block">{l.planInvestorTotal}</span>
+        <span className="mt-1 block whitespace-nowrap text-lg font-semibold tabular-nums text-[#22201d]">{formatCurrency(support.total)}</span>
+      </div>
+      <Payments payments={support.entries} heading={l.planInvestorEntries} emptyText={l.planInvestorNone} lang={lang} />
     </WorkspaceDialog>
   )
 }

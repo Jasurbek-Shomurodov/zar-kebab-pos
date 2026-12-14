@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import {
   PLAN_EDITABLE_CATEGORIES,
   buildExpensePlan,
+  buildPlanInvestorSupport,
   buildPlanProgress,
   buildPlanCategoryPayments,
   buildSalaryPlanPeople,
@@ -326,4 +327,27 @@ test('a daily-rate employee: 300 000 a day is 9 000 000 for November, changed by
   )
   assert.equal(detail.totals.salary, 18000000)
   assert.equal(detail.totals.planned, buildExpensePlan({ monthStart: '2026-11-01', today: '2026-12-14', salaryProfiles: [withBonus, withFine] }).rows[0].planned)
+})
+
+test('investor help of the month is listed beside the plan and never counted as spending', () => {
+  const income = (category, amount, date, id) => ({ id, entry_type: 'income', category, amount, expense_date: date, payment_method: 'cash' })
+  const input = {
+    monthStart: '2026-11-01',
+    today: '2026-12-14',
+    expenses: [
+      income('investor_support', 3000000, '2026-11-04', 'i1'),
+      income('investor_support', 5000000, '2026-11-20', 'i2'),
+      income('investor_support', 9000000, '2026-10-31', 'i3'),
+      income('investor_support', 7000000, '2026-12-01', 'i4'),
+      income('other_income', 1000000, '2026-11-10', 'i5'),
+      expense('repair', 700000, '2026-11-15', { id: 'e1' }),
+    ],
+  }
+  const support = buildPlanInvestorSupport(input)
+  assert.deepEqual(support.entries.map(entry => [entry.id, entry.date, entry.amount]), [['i2', '2026-11-20', 5000000], ['i1', '2026-11-04', 3000000]])
+  assert.equal(support.total, 8000000)
+  assert.equal(buildExpensePlan(input).totals.actual, 700000)
+  // A running month stops at today.
+  assert.equal(buildPlanInvestorSupport({ ...input, monthStart: '2026-12-01', expenses: [...input.expenses, income('investor_support', 2000000, '2026-12-20', 'i6')] }).total, 7000000)
+  assert.deepEqual(buildPlanInvestorSupport({ monthStart: '2026-11-01', today: '2026-12-14' }), { entries: [], total: 0 })
 })

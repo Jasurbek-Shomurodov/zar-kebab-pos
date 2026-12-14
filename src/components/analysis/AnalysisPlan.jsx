@@ -1,15 +1,15 @@
 // Financial analysis › Plan and actual: one month's planned spending per
 // category against what is paid, as a table or a chart. The math lives in
 // src/lib/expensePlan.js; this file only draws it and edits plans.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, Loader2, Pencil } from 'lucide-react'
 import { Shimmer } from '../PageShimmer'
-import { buildPlanProgress, parsePlannedAmount, PLAN_EDITABLE_CATEGORIES } from '../../lib/expensePlan'
+import { buildPlanInvestorSupport, buildPlanProgress, parsePlannedAmount, PLAN_EDITABLE_CATEGORIES } from '../../lib/expensePlan'
 import { formatCurrency } from '../../lib/formatCurrency'
 import { formatMonthYear } from '../../lib/dateFormat'
 import { formatMoneyInput } from '../../lib/moneyInput'
 import { HelpButton, Segmented, fillText, formatPct } from './analysisPrimitives'
-import { PlanRowDialog } from './AnalysisPlanDetail'
+import { PlanInvestorDialog, PlanRowDialog } from './AnalysisPlanDetail'
 
 // Rows without a pencil keep its slot, so the planned amounts line up in one column.
 const EDIT_SLOT = 'inline-block w-[34px] flex-shrink-0 [@media(pointer:coarse)]:w-11'
@@ -278,8 +278,12 @@ export function PlanVsActualCard({
   salaryProfiles,
   expenses,
   onOpenHistory,
+  onOpenInvestorHistory,
 }) {
   const [category, setCategory] = useState('products_bazaar')
+  // Investor help received in this month: shown beside the plan, opens its own popup.
+  const [investorOpen, setInvestorOpen] = useState(false)
+  const investor = useMemo(() => (expenses ? buildPlanInvestorSupport({ monthStart, today, expenses }) : null), [monthStart, today, expenses])
   // The row whose popup is open: employees for Salaries, payments for the rest.
   const [openKey, setOpenKey] = useState('')
   const openRow = plan?.rows.find(row => row.key === openKey) || null
@@ -306,6 +310,13 @@ export function PlanVsActualCard({
     { key: 'paid', label: l.planPaid, value: formatCurrency(totals.actual), sub: totals.unplanned > 0 ? fillText(l.planUnplanned, { amount: formatCurrency(totals.unplanned) }) : '' },
     { key: 'left', label: l.planLeft, value: totals.planned > 0 ? formatCurrency(totals.remaining) : '—', sub: '', tone: totals.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]' },
     ...(totals.overBy > 0 ? [{ key: 'over', label: l.planOver, value: formatCurrency(totals.overBy), sub: l.planOverSub, tone: 'text-[#c4262c]' }] : []),
+    ...(investor ? [{
+      key: 'investor',
+      label: l.planInvestorTile,
+      value: formatCurrency(investor.total),
+      sub: investor.entries.length ? fillText(l.planInvestorCount, { count: investor.entries.length }) : l.planInvestorNone,
+      onOpen: investor.entries.length ? () => setInvestorOpen(true) : null,
+    }] : []),
   ] : []
 
   return (
@@ -337,13 +348,16 @@ export function PlanVsActualCard({
         ) : (
           <>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
-              {tiles.map(tile => (
-                <div key={tile.key} className="min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3">
-                  <span className="ws-caption block truncate">{tile.label}</span>
-                  <span className={`mt-1 block whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] tabular-nums ${tile.tone || 'text-[#22201d]'}`}>{tile.value}</span>
-                  {tile.sub && <span className="ws-caption mt-1 block leading-snug tabular-nums">{tile.sub}</span>}
-                </div>
-              ))}
+              {tiles.map(tile => {
+                const Box = tile.onOpen ? 'button' : 'div'
+                return (
+                  <Box key={tile.key} {...(tile.onOpen ? { type: 'button', onClick: tile.onOpen, 'aria-haspopup': 'dialog', title: l.planOpen } : {})} className={`min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3 text-left ${tile.onOpen ? 'hover:bg-[#efece9]' : ''}`}>
+                    <span className="ws-caption flex items-center gap-1"><span className="truncate">{tile.label}</span>{tile.onOpen && <ChevronRight size={13} className="flex-shrink-0" aria-hidden="true" />}</span>
+                    <span className={`mt-1 block whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] tabular-nums ${tile.tone || 'text-[#22201d]'}`}>{tile.value}</span>
+                    {tile.sub && <span className="ws-caption mt-1 block leading-snug tabular-nums">{tile.sub}</span>}
+                  </Box>
+                )
+              })}
             </div>
 
             <div className="mt-5">
@@ -382,6 +396,17 @@ export function PlanVsActualCard({
           categoryName={categoryName}
           onOpenHistory={onOpenHistory}
           onClose={() => setOpenKey('')}
+        />
+      )}
+      {investorOpen && status === 'ready' && (
+        <PlanInvestorDialog
+          monthStart={monthStart}
+          today={today}
+          expenses={expenses}
+          l={l}
+          lang={lang}
+          onOpenHistory={onOpenInvestorHistory}
+          onClose={() => setInvestorOpen(false)}
         />
       )}
     </section>

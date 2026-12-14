@@ -779,6 +779,7 @@ export default function AccountingAnalysis() {
               salaryProfiles={planReady ? planMonthData.data.salaryProfiles : null}
               expenses={planReady ? planMonthData.data.expenses : null}
               onOpenHistory={openCategoryHistory}
+              onOpenInvestorHistory={() => openHistory('investor_support', 'income')}
             />
           )}
 

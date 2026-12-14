@@ -286,6 +286,29 @@ export function buildPlanCategoryPayments({ monthStart, today, expenses = [], ca
     .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount)
 }
 
+// Investor help received in the plan's month: income entries recorded as
+// investor support, newest first. It is money in, so it is shown beside the
+// plan and never counted as spending or as cafe income.
+export function buildPlanInvestorSupport({ monthStart, today, expenses = [] }) {
+  const { cutoff } = planWindow(monthStart, today)
+  const entries = (expenses || [])
+    .filter(row => {
+      const date = String(row?.expense_date || '').slice(0, 10)
+      return normalizeExpenseEntryType(row?.entry_type) === 'income' && row?.category === 'investor_support' && date >= monthStart && date <= cutoff
+    })
+    .map(row => ({
+      id: String(row.id),
+      date: String(row.expense_date || '').slice(0, 10),
+      vendor: row.vendor || '',
+      description: row.description || '',
+      method: row.payment_method || 'cash',
+      amount: normalizeExpenseAmount(row.amount),
+    }))
+    .filter(row => row.amount > 0)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount)
+  return { entries, total: entries.reduce((sum, row) => sum + row.amount, 0) }
+}
+
 // The chart view of Plan and actual: rows that have a plan, most left to pay
 // first (a row over its plan comes before all of them), and spending that has
 // no plan, largest first, each with its share of the largest one for the bar.
