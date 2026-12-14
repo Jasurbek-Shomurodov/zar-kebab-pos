@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import {
   PLAN_EDITABLE_CATEGORIES,
   buildExpensePlan,
+  buildPlanProgress,
   buildPlanCategoryPayments,
   buildSalaryPlanPeople,
   isMissingExpensePlansRpc,
@@ -143,8 +144,11 @@ test('Financial analysis shows plan and actual with a table and chart switch', (
   assert.doesNotMatch(readFileSync(new URL('../src/components/analysis/AnalysisPlan.jsx', import.meta.url), 'utf8'), /getSelectedMonthSalaryOperatingSummary|summarizeExpenses/)
   const card = readFileSync(new URL('../src/components/analysis/AnalysisPlan.jsx', import.meta.url), 'utf8')
   assert.match(card, /<Segmented[\s\S]*?planViewTable[\s\S]*?planViewChart/)
-  assert.match(card, /<BarChart\b/)
-  assert.match(card, /<ChartLegend\b/)
+  // The chart view is one horizontal paid-against-plan bar per category (the
+  // owner asked for it in place of the column chart on 14 Dec 2026).
+  assert.match(card, /function PlanChart/)
+  assert.match(card, /buildPlanProgress\(plan\.rows\)/)
+  assert.match(card, /planChartUnplanned/)
   assert.match(card, /function PlanShimmer/)
   // A failed save is checked against the stored plan before it is reported.
   assert.match(page, /saveExpensePlan\(planMonth, category, amount\)[\s\S]*?loadExpensePlans\(planMonth\)/)
@@ -243,6 +247,9 @@ test('the Salaries row opens into employees whose figures add up to the row', ()
   const cookRow = detail.people[0]
   assert.equal(cookRow.paid, 1000000)
   assert.equal(cookRow.remaining, cookRow.planned - 1000000)
+  // Every row explains itself: monthly salary, minus absent days, plus bonuses, minus fines.
+  for (const person of detail.people) assert.equal(person.salary - person.absenceCut + person.bonuses - person.fines, person.planned, person.name)
+  assert.deepEqual(detail.people.map(person => person.salary), [3000000, 1500000, 2000000])
   assert.equal(detail.people[2].paidPct, 100)
   assert.equal(detail.people[1].paidPct, 0)
 
@@ -267,7 +274,7 @@ test('salary detail of a running month stops at today', () => {
   const detail = buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13', salaryProfiles: [], expenses: [expense('salary_hall', 100000, '2026-12-14', { id: 'x' }), expense('salary_hall', 50000, '2026-12-13', { id: 'y' })] })
   assert.deepEqual(detail.people, [])
   assert.equal(detail.recordedSalary, 50000)
-  assert.deepEqual(buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13' }).totals, { planned: 0, paid: 0, remaining: 0 })
+  assert.deepEqual(buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13' }).totals, { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0 })
 })
 
 test('Plan and actual rows open a popup that only draws the shared figures', () => {
@@ -281,4 +288,42 @@ test('Plan and actual rows open a popup that only draws the shared figures', () 
   assert.match(detail, /buildPlanCategoryPayments\(/)
   // No payroll math in the component.
   assert.doesNotMatch(detail, /getSelectedMonthSalaryOperatingSummary|getEstimatedMonthlyExpenseSummary|getSalaryDue/)
+})
+
+test('the chart view orders rows by what is left and lists unplanned spending apart', () => {
+  const row = (key, planned, actual) => ({ key, planned, actual, remaining: planned == null ? null : Math.max(0, planned - actual), overBy: planned == null ? 0 : Math.max(0, actual - planned) })
+  const progress = buildPlanProgress([row('salaries', 90, 50), row('rent', 24, 24), row('utilities', 8, 10), row('repair', null, 8), row('products_bazaar', null, 80), row('charcoal', null, 0)])
+  assert.deepEqual(progress.planned.map(item => item.key), ['utilities', 'salaries', 'rent'])
+  assert.deepEqual(progress.unplanned.map(item => [item.key, item.sharePct]), [['products_bazaar', 100], ['repair', 10]])
+  assert.equal(progress.unplannedTotal, 88)
+  assert.deepEqual(buildPlanProgress([]), { planned: [], unplanned: [], unplannedTotal: 0 })
+})
+
+test('a daily-rate employee: 300 000 a day is 9 000 000 for November, changed by absences, a bonus and a fine', () => {
+  // The owner's own check (14 Dec 2026): both are on 300 000 a day.
+  const daily = (id, name, extra) => ({
+    id, employee_name: name, joined_at: '2026-08-16',
+    rates: [{ id: `r-${id}`, salary_profile_id: id, effective_from: '2026-08-16', amount: 300000, daily_amount: 300000, rate_unit: 'daily' }],
+    payments: [], bonuses: [], fines: [], absences: [], ...extra,
+  })
+  const withBonus = daily('a', 'With bonus', {
+    absences: [{ id: 'ab1', absence_date: '2026-11-09' }],
+    bonuses: [{ id: 'b1', bonus_date: '2026-11-13', amount: 2400000, accrues_to_salary: true }],
+  })
+  const withFine = daily('b', 'With fine', {
+    absences: ['2026-11-02', '2026-11-08', '2026-11-15', '2026-11-22'].map((date, index) => ({ id: `x${index}`, absence_date: date })),
+    fines: [{ id: 'f1', fine_date: '2026-11-20', amount: 20000 }],
+  })
+  const detail = buildSalaryPlanPeople({ monthStart: '2026-11-01', today: '2026-12-14', salaryProfiles: [withBonus, withFine] })
+  const byName = Object.fromEntries(detail.people.map(person => [person.name, person]))
+  assert.deepEqual(
+    [byName['With bonus'].salary, byName['With bonus'].absentDays, byName['With bonus'].absenceCut, byName['With bonus'].bonuses, byName['With bonus'].fines, byName['With bonus'].planned],
+    [9000000, 1, 300000, 2400000, 0, 11100000],
+  )
+  assert.deepEqual(
+    [byName['With fine'].salary, byName['With fine'].absentDays, byName['With fine'].absenceCut, byName['With fine'].bonuses, byName['With fine'].fines, byName['With fine'].planned],
+    [9000000, 4, 1200000, 0, 20000, 7780000],
+  )
+  assert.equal(detail.totals.salary, 18000000)
+  assert.equal(detail.totals.planned, buildExpensePlan({ monthStart: '2026-11-01', today: '2026-12-14', salaryProfiles: [withBonus, withFine] }).rows[0].planned)
 })

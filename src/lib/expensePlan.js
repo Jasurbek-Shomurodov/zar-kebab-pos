@@ -3,6 +3,7 @@ import { loadMonthlyEstimateBundle } from './accountingSummary.js'
 import { composeSalaryProfiles, SALARY_GROUP_CATEGORY } from './accountingAnalysis.js'
 import {
   buildSalaryBonusExpenseRows,
+  getSalaryAccruedAmount,
   getSalaryMonthEndDate,
   getSelectedMonthSalaryOperatingSummary,
   normalizeExpenseAmount,
@@ -201,23 +202,38 @@ export function buildExpensePlan({
   }
 }
 
-// Behind the Salaries row: each employee's share of the month's salary plan,
-// what was paid toward it and what is left. Uses the same per-employee figures
-// as the row itself, so planned and left add up to it exactly; paid adds up to
-// it together with `recordedSalary` (salary typed into Accounting by hand,
-// which has no employee).
+// Behind the Salaries row: each employee's month, from the same payroll
+// helpers as the row. `salary` is what their rate gives for the whole month
+// with no day missed (9 000 000 for 300 000 a day in a 30-day month). What is
+// actually owed for the month, `planned`, is that salary minus the days marked
+// absent, plus bonuses, minus fines, so
+//   planned = salary - absenceCut + bonuses - fines
+// holds for every employee, and planned and paid add up to the row (paid
+// together with `recordedSalary`: salary typed into Accounting by hand, which
+// has no employee).
 export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], expenses = [] }) {
-  const { cutoff } = planWindow(monthStart, today)
+  const { monthEnd, cutoff } = planWindow(monthStart, today)
   const people = (salaryProfiles || [])
     .map(profile => {
-      const salary = getSelectedMonthSalaryOperatingSummary([profile], cutoff)
-      const bonus = summarizeExpenses(buildSalaryBonusExpenseRows([profile], monthStart, cutoff)).total
-      const planned = salary.expectedSalaryCost + bonus
-      const paid = salary.appliedPayments + bonus
+      const summary = getSelectedMonthSalaryOperatingSummary([profile], cutoff)
+      const bonuses = summary.accruedBonuses + summarizeExpenses(buildSalaryBonusExpenseRows([profile], monthStart, cutoff)).total
+      const planned = summary.expectedSalaryCost + bonuses - summary.accruedBonuses
+      const paid = summary.appliedPayments + bonuses - summary.accruedBonuses
+      const salary = getSalaryAccruedAmount({ ...profile, absences: [] }, monthStart, monthEnd)
+      const absenceCut = salary - summary.projectedSalary
+      const absentDays = new Set((profile?.absences || [])
+        .map(absence => String(absence?.absence_date || '').slice(0, 10))
+        .filter(date => date >= monthStart && date <= monthEnd)).size
       const remaining = Math.max(0, planned - paid)
       return {
         id: String(profile?.id || ''),
         name: profile?.employee_name || profile?.profile?.full_name || profile?.profile?.email || '',
+        salary,
+        absentDays,
+        absenceCut,
+        bonuses,
+        // Fines that lowered this month's salary (never more than the month itself).
+        fines: salary - absenceCut + bonuses - planned,
         planned,
         paid,
         remaining,
@@ -225,16 +241,20 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
         status: remaining <= 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
       }
     })
-    .filter(row => row.planned > 0)
+    .filter(row => row.planned > 0 || row.salary > 0)
     .sort((a, b) => b.remaining - a.remaining || b.planned - a.planned || a.name.localeCompare(b.name))
   const recordedSalary = planExpenses(expenses, monthStart, cutoff)
     .filter(row => isRecordedSalaryCategory(row?.category))
     .reduce((sum, row) => sum + normalizeExpenseAmount(row?.amount), 0)
   const totals = people.reduce((sum, row) => ({
+    salary: sum.salary + row.salary,
+    absenceCut: sum.absenceCut + row.absenceCut,
+    bonuses: sum.bonuses + row.bonuses,
+    fines: sum.fines + row.fines,
     planned: sum.planned + row.planned,
     paid: sum.paid + row.paid,
     remaining: sum.remaining + row.remaining,
-  }), { planned: 0, paid: 0, remaining: 0 })
+  }), { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0 })
   return {
     people,
     totals,
@@ -264,4 +284,20 @@ export function buildPlanCategoryPayments({ monthStart, today, expenses = [], ca
     }))
     .filter(row => row.amount > 0)
     .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount)
+}
+
+// The chart view of Plan and actual: rows that have a plan, most left to pay
+// first (a row over its plan comes before all of them), and spending that has
+// no plan, largest first, each with its share of the largest one for the bar.
+export function buildPlanProgress(rows = []) {
+  const planned = (rows || [])
+    .filter(row => row.planned != null)
+    .sort((a, b) => b.overBy - a.overBy || b.remaining - a.remaining || b.planned - a.planned)
+  const loose = (rows || []).filter(row => row.planned == null && row.actual > 0).sort((a, b) => b.actual - a.actual)
+  const max = loose[0]?.actual || 0
+  return {
+    planned,
+    unplanned: loose.map(row => ({ ...row, sharePct: max > 0 ? Math.round((row.actual / max) * 1000) / 10 : 0 })),
+    unplannedTotal: loose.reduce((sum, row) => sum + row.actual, 0),
+  }
 }

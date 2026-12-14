@@ -3,21 +3,14 @@
 // src/lib/expensePlan.js; this file only draws it and edits plans.
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Loader2, Pencil } from 'lucide-react'
-import BarChart from '../charts/BarChart'
-import { ChartLegend } from '../charts/ChartKit'
 import { Shimmer } from '../PageShimmer'
-import { ANALYSIS_SERIES_COLORS } from '../../lib/accountingAnalysis'
-import { parsePlannedAmount, PLAN_EDITABLE_CATEGORIES } from '../../lib/expensePlan'
+import { buildPlanProgress, parsePlannedAmount, PLAN_EDITABLE_CATEGORIES } from '../../lib/expensePlan'
 import { formatCurrency } from '../../lib/formatCurrency'
 import { formatMonthYear } from '../../lib/dateFormat'
 import { formatMoneyInput } from '../../lib/moneyInput'
 import { HelpButton, Segmented, fillText, formatPct } from './analysisPrimitives'
 import { PlanRowDialog } from './AnalysisPlanDetail'
 
-const PLAN_SERIES = [
-  { key: 'planned', color: ANALYSIS_SERIES_COLORS[0] },
-  { key: 'actual', color: ANALYSIS_SERIES_COLORS[1] },
-]
 // Rows without a pencil keep its slot, so the planned amounts line up in one column.
 const EDIT_SLOT = 'inline-block w-[34px] flex-shrink-0 [@media(pointer:coarse)]:w-11'
 const SOURCE_LABEL = { payroll: 'planFromPayroll', settings: 'planFromSettings', plan: 'planOwn' }
@@ -110,43 +103,79 @@ function PlanTable({ plan, l, lang, categoryName, sourceNote, canEdit, onEdit, o
   )
 }
 
-function shortLabel(text) {
-  const value = String(text || '')
-  return value.length > 14 ? `${value.slice(0, 13)}…` : value
+// Chart view: one horizontal bar per category, paid against its plan. Spending
+// without a plan has nothing to be measured against, so it is listed apart,
+// sized against the largest of those rows. Every row opens the same popup.
+function ProgressRow({ row, name, right, sub, subTone, pct, tone, onOpen, openLabel }) {
+  return (
+    <li>
+      <button type="button" onClick={() => onOpen(row.key)} aria-haspopup="dialog" title={openLabel} className="block w-full rounded-lg px-2 py-2.5 text-left hover:bg-[#f6f5f3]">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-[#22201d]">
+            <span className="truncate">{name}</span>
+            <ChevronRight size={14} className="flex-shrink-0 text-[#68655f]" aria-hidden="true" />
+          </span>
+          <span className="whitespace-nowrap text-right text-[13px] font-semibold tabular-nums text-[#22201d]">{right}</span>
+        </span>
+        <span className="mt-1.5 block h-2.5 overflow-hidden rounded-full bg-[#efece9]" aria-hidden="true">
+          <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+        </span>
+        {sub && <span className={`mt-1 block text-xs font-medium tabular-nums ${subTone}`}>{sub}</span>}
+      </button>
+    </li>
+  )
 }
 
-function PlanChart({ plan, l, lang, categoryName }) {
-  const legend = [
-    { key: 'planned', color: PLAN_SERIES[0].color, label: l.planPlanned },
-    { key: 'actual', color: PLAN_SERIES[1].color, label: l.planPaid },
-  ]
+function PlanChart({ plan, l, lang, categoryName, onOpenRow }) {
+  const progress = buildPlanProgress(plan.rows)
   return (
-    <div>
-      <ChartLegend items={legend} label={l.planChartLabel} />
-      <div className="mt-3">
-        <BarChart
-          rows={plan.rows}
-          rowKey={row => row.key}
-          series={PLAN_SERIES}
-          value={(row, key) => Number(row[key]) || 0}
-          xLabel={row => shortLabel(categoryName(row.key))}
-          rowLabel={row => `${categoryName(row.key)}: ${l.planPlanned} ${amountOrDash(row.planned)}, ${l.planPaid} ${formatCurrency(row.actual)}`}
-          ariaLabel={l.planChartLabel}
-          lang={lang}
-          minSlot={104}
-          labelGap={96}
-          tooltip={row => ({
-            title: categoryName(row.key),
-            rows: [
-              { key: 'planned', label: l.planPlanned, value: row.planned == null ? l.planNoPlan : formatCurrency(row.planned), color: PLAN_SERIES[0].color },
-              { key: 'actual', label: l.planPaid, value: formatCurrency(row.actual), color: PLAN_SERIES[1].color },
-            ],
-            footer: row.planned == null ? [] : [row.overBy > 0
-              ? { key: 'over', label: l.planOver, value: formatCurrency(row.overBy), strong: true }
-              : { key: 'left', label: l.planLeft, value: formatCurrency(row.remaining), strong: true }],
-          })}
-        />
-      </div>
+    <div className="space-y-5" aria-label={l.planChartLabel}>
+      {progress.planned.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold text-[#22201d]">{l.planChartPlanned}</h3>
+          <ul className="mt-1">
+            {progress.planned.map(row => {
+              const over = row.overBy > 0
+              return (
+                <ProgressRow
+                  key={row.key}
+                  row={row}
+                  name={categoryName(row.key)}
+                  right={fillText(l.planChartOf, { paid: formatCurrency(row.actual), plan: formatCurrency(row.planned) })}
+                  pct={row.usedPct}
+                  tone={over ? 'bg-[#c4262c]' : 'bg-[#1d7a52]'}
+                  sub={`${formatPct(row.usedPct, lang)} · ${over
+                    ? fillText(l.planOverBy, { amount: formatCurrency(row.overBy) })
+                    : `${l.planLeft}: ${formatCurrency(row.remaining)}`}`}
+                  subTone={over ? 'text-[#c4262c]' : row.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]'}
+                  onOpen={onOpenRow}
+                  openLabel={l.planOpen}
+                />
+              )
+            })}
+          </ul>
+        </div>
+      )}
+      {progress.unplanned.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold text-[#22201d]">{l.planChartUnplanned}</h3>
+          <p className="ws-caption mt-0.5 tabular-nums">{fillText(l.planChartUnplannedSub, { amount: formatCurrency(progress.unplannedTotal) })}</p>
+          <ul className="mt-1">
+            {progress.unplanned.map(row => (
+              <ProgressRow
+                key={row.key}
+                row={row}
+                name={categoryName(row.key)}
+                right={formatCurrency(row.actual)}
+                pct={row.sharePct}
+                tone="bg-[#8a857d]"
+                onOpen={onOpenRow}
+                openLabel={l.planOpen}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
@@ -319,7 +348,7 @@ export function PlanVsActualCard({
 
             <div className="mt-5">
               {view === 'chart'
-                ? <PlanChart plan={plan} l={l} lang={lang} categoryName={categoryName} />
+                ? <PlanChart plan={plan} l={l} lang={lang} categoryName={categoryName} onOpenRow={setOpenKey} />
                 : <PlanTable plan={plan} l={l} lang={lang} categoryName={categoryName} sourceNote={sourceNote} canEdit={canEdit} onEdit={editRow} onOpenSettings={onOpenSettings} onOpenRow={setOpenKey} />}
             </div>
 

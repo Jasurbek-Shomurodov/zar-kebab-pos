@@ -1,7 +1,7 @@
 // Financial analysis › Plan and actual: the popup behind a row. Salaries opens
 // into employees (planned, paid, left, with a paid bar each); every other row
 // opens into the month's payments. The math lives in src/lib/expensePlan.js.
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import WorkspaceDialog from '../WorkspaceDialog'
 import { SALARY_GROUP_CATEGORY } from '../../lib/accountingAnalysis'
@@ -37,13 +37,22 @@ function Tiles({ row, l }) {
 
 function PaidBar({ pct, status, label }) {
   return (
-    <div className="flex min-w-[7rem] items-center gap-2">
+    <div className="flex min-w-[4.5rem] items-center gap-1.5">
       <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#efece9]" aria-hidden="true">
         <div className={`h-full rounded-full ${BAR_TONE[status]}`} style={{ width: `${Math.max(0, Math.min(100, pct || 0))}%` }} />
       </div>
-      <span className="w-12 whitespace-nowrap text-right text-xs font-semibold tabular-nums text-[#22201d]">{label}</span>
+      <span className="w-11 whitespace-nowrap text-right text-xs font-semibold tabular-nums text-[#22201d]">{label}</span>
     </div>
   )
+}
+
+// Why "to pay" differs from the monthly salary: absent days, bonuses, fines.
+function changes(person, l) {
+  return [
+    person.absenceCut > 0 && fillText(l.planDetailAbsent, { days: person.absentDays, amount: formatCurrency(person.absenceCut) }),
+    person.bonuses > 0 && fillText(l.planDetailBonus, { amount: formatCurrency(person.bonuses) }),
+    person.fines > 0 && fillText(l.planDetailFine, { amount: formatCurrency(person.fines) }),
+  ].filter(Boolean).join(' · ')
 }
 
 function SalaryPeople({ detail, l, lang }) {
@@ -54,7 +63,8 @@ function SalaryPeople({ detail, l, lang }) {
   if (!detail.people.length) return <p className="py-6 text-center text-sm font-medium text-[#68655f]">{l.planDetailNoPeople}</p>
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="ws-caption">{l.planDetailFormula}</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="ws-caption tabular-nums">{fillText(l.planDetailCounts, detail.counts)}</p>
         <Segmented
           label={l.planDetailEmployee}
@@ -71,38 +81,52 @@ function SalaryPeople({ detail, l, lang }) {
         <p className="py-6 text-center text-sm font-medium text-[#68655f]">{l.planDetailNoneInFilter}</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-[640px] text-left text-[13px]">
             <thead className="ws-table-head">
               <tr>
-                <th scope="col" className="px-3 py-2 font-medium">{l.planDetailEmployee}</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">{l.planPlanned}</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">{l.planPaid}</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">{l.planLeft}</th>
-                <th scope="col" className="px-3 py-2 font-medium">{l.planDetailPaidPct}</th>
+                <th scope="col" className="whitespace-nowrap px-1.5 py-2 font-medium">{l.planDetailEmployee}</th>
+                <th scope="col" className="whitespace-nowrap px-1.5 py-2 text-right font-medium">{l.planDetailSalary}</th>
+                <th scope="col" className="whitespace-nowrap px-1.5 py-2 text-right font-medium">{l.planDetailToPay}</th>
+                <th scope="col" className="whitespace-nowrap px-1.5 py-2 text-right font-medium">{l.planPaid}</th>
+                <th scope="col" className="whitespace-nowrap px-1.5 py-2 text-right font-medium">{l.planLeft}</th>
+                <th scope="col" className="whitespace-nowrap px-1.5 py-2 font-medium">{l.planDetailPaidPct}</th>
               </tr>
             </thead>
             <tbody>
-              {people.map(person => (
-                <tr key={person.id} className="ws-row">
-                  <th scope="row" className="px-3 py-2.5 font-normal">
-                    <span className="block font-semibold text-[#22201d]">{person.name || '—'}</span>
-                    <span className={`block text-xs font-medium ${STATUS_TONE[person.status]}`}>{l[STATUS_LABEL[person.status]]}</span>
-                  </th>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[#22201d]">{formatCurrency(person.planned)}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(person.paid)}</td>
-                  <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${person.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]'}`}>{formatCurrency(person.remaining)}</td>
-                  <td className="px-3 py-2.5"><PaidBar pct={person.paidPct} status={person.status} label={formatPct(person.paidPct, lang)} /></td>
-                </tr>
-              ))}
+              {people.map(person => {
+                const why = changes(person, l)
+                return (
+                  <Fragment key={person.id}>
+                    <tr className={why ? '' : 'ws-row'}>
+                      <th scope="row" className={`px-1.5 pt-2.5 font-normal ${why ? 'pb-0.5' : 'pb-2.5'}`}>
+                        <span className="block whitespace-nowrap font-semibold text-[#22201d]">{person.name || '—'}</span>
+                        <span className={`block whitespace-nowrap text-xs font-medium ${STATUS_TONE[person.status]}`}>{l[STATUS_LABEL[person.status]]}</span>
+                      </th>
+                      <td className="whitespace-nowrap px-1.5 py-2.5 text-right tabular-nums text-[#68655f]">{formatCurrency(person.salary)}</td>
+                      <td className="whitespace-nowrap px-1.5 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(person.planned)}</td>
+                      <td className="whitespace-nowrap px-1.5 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(person.paid)}</td>
+                      <td className={`whitespace-nowrap px-1.5 py-2.5 text-right font-semibold tabular-nums ${person.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]'}`}>{formatCurrency(person.remaining)}</td>
+                      <td className="px-1.5 py-2.5"><PaidBar pct={person.paidPct} status={person.status} label={formatPct(person.paidPct, lang)} /></td>
+                    </tr>
+                    {/* Why "to pay" is not the monthly salary, on its own line under the row. */}
+                    {why && (
+                      <tr className="ws-row">
+                        <td colSpan={6} className="ws-caption px-1.5 pb-2.5 pt-0 tabular-nums">{why}</td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}
             </tbody>
             {filter === 'all' && (
               <tfoot>
                 <tr className="border-t border-[#e4e1de]">
-                  <th scope="row" className="px-3 py-3 font-semibold text-[#22201d]">{l.planTotal}</th>
-                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.planned)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.paid)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.remaining)}</td>
-                  <td className="px-3 py-3" />
+                  <th scope="row" className="px-1.5 py-3 font-semibold text-[#22201d]">{l.planTotal}</th>
+                  <td className="whitespace-nowrap px-1.5 py-3 text-right tabular-nums text-[#68655f]">{formatCurrency(detail.totals.salary)}</td>
+                  <td className="whitespace-nowrap px-1.5 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.planned)}</td>
+                  <td className="whitespace-nowrap px-1.5 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.paid)}</td>
+                  <td className="whitespace-nowrap px-1.5 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.remaining)}</td>
+                  <td className="px-1.5 py-3" />
                 </tr>
               </tfoot>
             )}
@@ -125,7 +149,7 @@ function Payments({ payments, heading, emptyText, lang }) {
           {payments.map(row => {
             const details = [row.vendor, expenseDescriptionLabel(row.description, lang)].filter(Boolean).join(' · ')
             return (
-              <li key={row.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-2 py-2.5">
+              <li key={row.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-1.5 py-2.5">
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold text-[#22201d]">{formatLongDate(row.date, lang, row.date)}</span>
                   <span className="block truncate text-xs text-[#68655f]">{[details, expensePaymentMethodLabel(row.method, lang)].filter(Boolean).join(' · ')}</span>
