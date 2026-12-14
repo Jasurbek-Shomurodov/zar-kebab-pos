@@ -37,7 +37,7 @@ function Tiles({ row, l }) {
 
 function PaidBar({ pct, status, label }) {
   return (
-    <div className="flex min-w-[4.5rem] items-center gap-1.5">
+    <div className="flex min-w-[9rem] items-center gap-2">
       <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#efece9]" aria-hidden="true">
         <div className={`h-full rounded-full ${BAR_TONE[status]}`} style={{ width: `${Math.max(0, Math.min(100, pct || 0))}%` }} />
       </div>
@@ -82,15 +82,15 @@ function SalaryPeople({ detail, l, lang }) {
         <p className="py-6 text-center text-sm font-medium text-[#68655f]">{l.planDetailNoneInFilter}</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-[13px]">
+          <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="ws-table-head">
               <tr>
-                <th scope="col" className="whitespace-nowrap px-1.5 py-2 font-medium">{l.planDetailEmployee}</th>
-                <th scope="col" className="whitespace-nowrap px-1.5 py-2 text-right font-medium">{l.planDetailSalary}</th>
-                <th scope="col" className="whitespace-nowrap px-1.5 py-2 text-right font-medium">{l.planDetailToPay}</th>
-                <th scope="col" className="whitespace-nowrap px-1.5 py-2 text-right font-medium">{l.planPaid}</th>
-                <th scope="col" className="whitespace-nowrap px-1.5 py-2 text-right font-medium">{l.planLeft}</th>
-                <th scope="col" className="whitespace-nowrap px-1.5 py-2 font-medium">{l.planDetailPaidPct}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{l.planDetailEmployee}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-medium">{l.planDetailSalary}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-medium">{l.planDetailToPay}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-medium">{l.planPaid}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-medium">{l.planLeft}</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{l.planDetailPaidPct}</th>
               </tr>
             </thead>
             <tbody>
@@ -99,20 +99,20 @@ function SalaryPeople({ detail, l, lang }) {
                 return (
                   <Fragment key={person.id}>
                     <tr className={why ? '' : 'ws-row'}>
-                      <th scope="row" className={`px-1.5 pt-2.5 font-normal ${why ? 'pb-0.5' : 'pb-2.5'}`}>
+                      <th scope="row" className={`px-3 pt-2.5 font-normal ${why ? 'pb-0.5' : 'pb-2.5'}`}>
                         <span className="block whitespace-nowrap font-semibold text-[#22201d]">{person.name || '—'}</span>
                         <span className={`block whitespace-nowrap text-xs font-medium ${STATUS_TONE[person.status]}`}>{l[STATUS_LABEL[person.status]]}</span>
                       </th>
-                      <td className="whitespace-nowrap px-1.5 py-2.5 text-right tabular-nums text-[#68655f]">{formatCurrency(person.salary)}</td>
-                      <td className="whitespace-nowrap px-1.5 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(person.planned)}</td>
-                      <td className="whitespace-nowrap px-1.5 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(person.paid)}</td>
-                      <td className={`whitespace-nowrap px-1.5 py-2.5 text-right font-semibold tabular-nums ${person.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]'}`}>{formatCurrency(person.remaining)}</td>
-                      <td className="px-1.5 py-2.5"><PaidBar pct={person.paidPct} status={person.status} label={formatPct(person.paidPct, lang)} /></td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[#68655f]">{formatCurrency(person.salary)}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(person.planned)}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(person.paid)}</td>
+                      <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${person.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]'}`}>{formatCurrency(person.remaining)}</td>
+                      <td className="px-3 py-2.5"><PaidBar pct={person.paidPct} status={person.status} label={formatPct(person.paidPct, lang)} /></td>
                     </tr>
                     {/* Why "to pay" is not the monthly salary, on its own line under the row. */}
                     {why && (
                       <tr className="ws-row">
-                        <td colSpan={6} className="ws-caption px-1.5 pb-2.5 pt-0 tabular-nums">{why}</td>
+                        <td colSpan={6} className="ws-caption px-3 pb-2.5 pt-0 tabular-nums">{why}</td>
                       </tr>
                     )}
                   </Fragment>
@@ -122,12 +122,12 @@ function SalaryPeople({ detail, l, lang }) {
             {filter === 'all' && (
               <tfoot>
                 <tr className="border-t border-[#e4e1de]">
-                  <th scope="row" className="px-1.5 py-3 font-semibold text-[#22201d]">{l.planTotal}</th>
-                  <td className="whitespace-nowrap px-1.5 py-3 text-right tabular-nums text-[#68655f]">{formatCurrency(detail.totals.salary)}</td>
-                  <td className="whitespace-nowrap px-1.5 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.planned)}</td>
-                  <td className="whitespace-nowrap px-1.5 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.paid)}</td>
-                  <td className="whitespace-nowrap px-1.5 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.remaining)}</td>
-                  <td className="px-1.5 py-3" />
+                  <th scope="row" className="px-3 py-3 font-semibold text-[#22201d]">{l.planTotal}</th>
+                  <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-[#68655f]">{formatCurrency(detail.totals.salary)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.planned)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.paid)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(detail.totals.remaining)}</td>
+                  <td className="px-3 py-3" />
                 </tr>
               </tfoot>
             )}
@@ -150,7 +150,7 @@ function Payments({ payments, heading, emptyText, lang }) {
           {payments.map(row => {
             const details = [row.vendor, expenseDescriptionLabel(row.description, lang)].filter(Boolean).join(' · ')
             return (
-              <li key={row.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-1.5 py-2.5">
+              <li key={row.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold text-[#22201d]">{formatLongDate(row.date, lang, row.date)}</span>
                   <span className="block truncate text-xs text-[#68655f]">{[details, expensePaymentMethodLabel(row.method, lang)].filter(Boolean).join(' · ')}</span>
@@ -178,7 +178,7 @@ export function PlanRowDialog({ row, monthStart, today, salaryProfiles, expenses
       description={fillText(l.planDetailSub, { month })}
       onClose={onClose}
       closeLabel={l.close}
-      size="xl"
+      size={isSalary ? '2xl' : 'xl'}
       bodyClassName="space-y-5"
       footer={!isSalary && onOpenHistory ? (
         <button type="button" onClick={() => onOpenHistory(row.key)} className="ws-btn ws-btn-outline">
