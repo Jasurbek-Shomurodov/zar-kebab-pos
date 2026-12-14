@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import {
   PLAN_EDITABLE_CATEGORIES,
   buildExpensePlan,
+  buildPlanCategoryPayments,
+  buildSalaryPlanPeople,
   isMissingExpensePlansRpc,
   loadExpensePlanMonth,
   loadExpensePlans,
@@ -209,4 +211,74 @@ test('migration 300 runs: plans carry forward, finished months are locked, acces
     select routine_name, grantee from information_schema.role_routine_grants
     where routine_name in ('get_monthly_expense_plans', 'set_monthly_expense_plan') and grantee in ('anon', 'authenticated', 'PUBLIC') order by 1, 2`)).rows
   assert.deepEqual(execs.map(row => row.grantee), ['authenticated', 'authenticated'])
+})
+
+test('the Salaries row opens into employees whose figures add up to the row', () => {
+  // A waiter paid in full, a cook paid in part, a cleaner not paid at all.
+  const waiter = { ...cook, id: 'sp2', employee_name: 'Waiter', monthly_salary: 2000000,
+    rates: [{ id: 'r2', salary_profile_id: 'sp2', effective_from: '2026-11-01', amount: 2000000, rate_unit: 'monthly' }],
+    payments: [{ id: 'p2', salary_profile_id: 'sp2', paid_date: '2026-11-28', amount: 2000000 }] }
+  const cleaner = { ...cook, id: 'sp3', employee_name: 'Cleaner', monthly_salary: 1500000,
+    rates: [{ id: 'r3', salary_profile_id: 'sp3', effective_from: '2026-11-01', amount: 1500000, rate_unit: 'monthly' }],
+    payments: [] }
+  const input = {
+    monthStart: '2026-11-01',
+    today: '2026-12-13',
+    salaryProfiles: [waiter, { ...cook, employee_name: 'Cook' }, cleaner],
+    expenses: [
+      expense('salary_kitchen', 400000, '2026-11-18', { id: 'e1', vendor: 'Helper' }),
+      expense('salary_one_time', 300000, '2026-11-19', { id: 'e2' }),
+      expense('repair', 700000, '2026-11-15', { id: 'e3', vendor: 'Plumber', description: 'Pipe' }),
+      expense('repair', 900000, '2026-11-25', { id: 'e4' }),
+      expense('repair', 500000, '2026-12-02', { id: 'e5' }),
+      { id: 'e6', entry_type: 'income', category: 'repair', amount: 1, expense_date: '2026-11-15' },
+    ],
+  }
+  const detail = buildSalaryPlanPeople(input)
+  const row = buildExpensePlan(input).rows.find(item => item.key === 'salaries')
+
+  // Most still owed first.
+  assert.deepEqual(detail.people.map(person => [person.name, person.status]), [['Cook', 'partial'], ['Cleaner', 'unpaid'], ['Waiter', 'paid']])
+  assert.deepEqual(detail.counts, { paid: 1, partial: 1, unpaid: 1 })
+  const cookRow = detail.people[0]
+  assert.equal(cookRow.paid, 1000000)
+  assert.equal(cookRow.remaining, cookRow.planned - 1000000)
+  assert.equal(detail.people[2].paidPct, 100)
+  assert.equal(detail.people[1].paidPct, 0)
+
+  // The popup never disagrees with the row it opens from.
+  assert.equal(detail.totals.planned, row.planned)
+  // Salary typed into Accounting by hand has no employee: it counts as paid on the row only.
+  assert.equal(detail.totals.remaining - detail.recordedSalary, row.remaining)
+  assert.equal(detail.recordedSalary, 400000)
+  assert.equal(detail.totals.paid + detail.recordedSalary, row.actual)
+
+  // Other rows open into the month's payments, newest first, adding up to Paid.
+  const repairs = buildPlanCategoryPayments({ ...input, category: 'repair' })
+  assert.deepEqual(repairs.map(item => item.id), ['e4', 'e3'])
+  assert.deepEqual(repairs[1], { id: 'e3', date: '2026-11-15', vendor: 'Plumber', description: 'Pipe', method: 'cash', amount: 700000 })
+  assert.equal(repairs.reduce((sum, item) => sum + item.amount, 0), buildExpensePlan(input).rows.find(item => item.key === 'repair').actual)
+  // Salary typed into Accounting by hand is listed under Salaries; one-time salary is its own row.
+  assert.deepEqual(buildPlanCategoryPayments({ ...input, category: 'salaries' }).map(item => item.id), ['e1'])
+  assert.deepEqual(buildPlanCategoryPayments({ ...input, category: 'salary_one_time' }).map(item => item.id), ['e2'])
+})
+
+test('salary detail of a running month stops at today', () => {
+  const detail = buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13', salaryProfiles: [], expenses: [expense('salary_hall', 100000, '2026-12-14', { id: 'x' }), expense('salary_hall', 50000, '2026-12-13', { id: 'y' })] })
+  assert.deepEqual(detail.people, [])
+  assert.equal(detail.recordedSalary, 50000)
+  assert.deepEqual(buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13' }).totals, { planned: 0, paid: 0, remaining: 0 })
+})
+
+test('Plan and actual rows open a popup that only draws the shared figures', () => {
+  const card = readFileSync(new URL('../src/components/analysis/AnalysisPlan.jsx', import.meta.url), 'utf8')
+  const detail = readFileSync(new URL('../src/components/analysis/AnalysisPlanDetail.jsx', import.meta.url), 'utf8')
+  assert.match(card, /onClick=\{\(\) => onOpenRow\(row\.key\)\}/)
+  assert.match(card, /aria-haspopup="dialog"/)
+  assert.match(card, /<PlanRowDialog/)
+  assert.match(detail, /<WorkspaceDialog/)
+  assert.match(detail, /buildSalaryPlanPeople\(/)
+  assert.match(detail, /buildPlanCategoryPayments\(/)
+  // No payroll math in the component.
+  assert.doesNotMatch(detail, /getSelectedMonthSalaryOperatingSummary|getEstimatedMonthlyExpenseSummary|getSalaryDue/)
 })

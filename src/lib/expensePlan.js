@@ -117,6 +117,26 @@ function planRow(key, source, planned, actual, editable) {
   }
 }
 
+// The part of the month a plan is measured over: a finished month in full, a
+// running month up to today.
+function planWindow(monthStart, today) {
+  const monthEnd = getSalaryMonthEndDate(monthStart)
+  const status = today > monthEnd ? 'closed' : today < monthStart ? 'future' : 'open'
+  return { monthEnd, status, cutoff: status === 'closed' ? monthEnd : status === 'future' ? monthStart : today }
+}
+
+function planExpenses(expenses, monthStart, cutoff) {
+  return (expenses || []).filter(row => {
+    const date = String(row?.expense_date || '').slice(0, 10)
+    return normalizeExpenseEntryType(row?.entry_type) === 'expense' && date >= monthStart && date <= cutoff
+  })
+}
+
+// Hand-recorded salary rows (not one-time) belong to the Salaries row.
+function isRecordedSalaryCategory(key) {
+  return String(key || '').startsWith('salary_') && key !== 'salary_one_time'
+}
+
 export function buildExpensePlan({
   monthStart,
   today,
@@ -126,21 +146,15 @@ export function buildExpensePlan({
   monthlyUtilitiesUzs = 0,
   plans = null,
 }) {
-  const monthEnd = getSalaryMonthEndDate(monthStart)
-  const status = today > monthEnd ? 'closed' : today < monthStart ? 'future' : 'open'
-  const cutoff = status === 'closed' ? monthEnd : status === 'future' ? monthStart : today
-
-  const manual = (expenses || []).filter(row => {
-    const date = String(row?.expense_date || '').slice(0, 10)
-    return normalizeExpenseEntryType(row?.entry_type) === 'expense' && date >= monthStart && date <= cutoff
-  })
+  const { monthEnd, status, cutoff } = planWindow(monthStart, today)
+  const manual = planExpenses(expenses, monthStart, cutoff)
   const byCategory = { ...summarizeExpenses(manual).byCategory }
   const salary = getSelectedMonthSalaryOperatingSummary(salaryProfiles, cutoff)
   const bonusTotal = summarizeExpenses(buildSalaryBonusExpenseRows(salaryProfiles, monthStart, cutoff)).total
   // Hand-recorded salary rows (not one-time) are salary money too, outside the payroll plan.
   let recordedSalary = 0
   for (const key of Object.keys(byCategory)) {
-    if (key.startsWith('salary_') && key !== 'salary_one_time') {
+    if (isRecordedSalaryCategory(key)) {
       recordedSalary += byCategory[key]
       delete byCategory[key]
     }
@@ -185,4 +199,69 @@ export function buildExpensePlan({
     // Salary paid this month for earlier months or ahead of it: real cash, outside this month's plan.
     salaryPaidOutsideMonth: salary.excludedPayments,
   }
+}
+
+// Behind the Salaries row: each employee's share of the month's salary plan,
+// what was paid toward it and what is left. Uses the same per-employee figures
+// as the row itself, so planned and left add up to it exactly; paid adds up to
+// it together with `recordedSalary` (salary typed into Accounting by hand,
+// which has no employee).
+export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], expenses = [] }) {
+  const { cutoff } = planWindow(monthStart, today)
+  const people = (salaryProfiles || [])
+    .map(profile => {
+      const salary = getSelectedMonthSalaryOperatingSummary([profile], cutoff)
+      const bonus = summarizeExpenses(buildSalaryBonusExpenseRows([profile], monthStart, cutoff)).total
+      const planned = salary.expectedSalaryCost + bonus
+      const paid = salary.appliedPayments + bonus
+      const remaining = Math.max(0, planned - paid)
+      return {
+        id: String(profile?.id || ''),
+        name: profile?.employee_name || profile?.profile?.full_name || profile?.profile?.email || '',
+        planned,
+        paid,
+        remaining,
+        paidPct: planned > 0 ? Math.round((paid / planned) * 1000) / 10 : null,
+        status: remaining <= 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
+      }
+    })
+    .filter(row => row.planned > 0)
+    .sort((a, b) => b.remaining - a.remaining || b.planned - a.planned || a.name.localeCompare(b.name))
+  const recordedSalary = planExpenses(expenses, monthStart, cutoff)
+    .filter(row => isRecordedSalaryCategory(row?.category))
+    .reduce((sum, row) => sum + normalizeExpenseAmount(row?.amount), 0)
+  const totals = people.reduce((sum, row) => ({
+    planned: sum.planned + row.planned,
+    paid: sum.paid + row.paid,
+    remaining: sum.remaining + row.remaining,
+  }), { planned: 0, paid: 0, remaining: 0 })
+  return {
+    people,
+    totals,
+    recordedSalary,
+    counts: {
+      paid: people.filter(row => row.status === 'paid').length,
+      partial: people.filter(row => row.status === 'partial').length,
+      unpaid: people.filter(row => row.status === 'unpaid').length,
+    },
+  }
+}
+
+// Behind any other row: the month's recorded payments of that category,
+// newest first. They add up to the row's paid amount.
+export function buildPlanCategoryPayments({ monthStart, today, expenses = [], category }) {
+  const { cutoff } = planWindow(monthStart, today)
+  const wanted = category === SALARY_GROUP_CATEGORY ? isRecordedSalaryCategory : key => key === category
+  return planExpenses(expenses, monthStart, cutoff)
+    .filter(row => wanted(row?.category))
+    .map(row => ({
+      id: String(row.id),
+      date: String(row.expense_date || '').slice(0, 10),
+      vendor: row.vendor || '',
+      description: row.description || '',
+      method: row.payment_method || 'cash',
+      amount: normalizeExpenseAmount(row.amount),
+    }))
+    .filter(row => row.amount > 0)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount)
 }

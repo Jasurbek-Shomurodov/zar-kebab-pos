@@ -2,7 +2,7 @@
 // category against what is paid, as a table or a chart. The math lives in
 // src/lib/expensePlan.js; this file only draws it and edits plans.
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Pencil } from 'lucide-react'
+import { ChevronRight, Loader2, Pencil } from 'lucide-react'
 import BarChart from '../charts/BarChart'
 import { ChartLegend } from '../charts/ChartKit'
 import { Shimmer } from '../PageShimmer'
@@ -12,6 +12,7 @@ import { formatCurrency } from '../../lib/formatCurrency'
 import { formatMonthYear } from '../../lib/dateFormat'
 import { formatMoneyInput } from '../../lib/moneyInput'
 import { HelpButton, Segmented, fillText, formatPct } from './analysisPrimitives'
+import { PlanRowDialog } from './AnalysisPlanDetail'
 
 const PLAN_SERIES = [
   { key: 'planned', color: ANALYSIS_SERIES_COLORS[0] },
@@ -44,7 +45,7 @@ function LeftCell({ row, l }) {
   return <span className={`whitespace-nowrap font-semibold tabular-nums ${row.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]'}`}>{formatCurrency(row.remaining)}</span>
 }
 
-function PlanTable({ plan, l, lang, categoryName, sourceNote, canEdit, onEdit, onOpenSettings }) {
+function PlanTable({ plan, l, lang, categoryName, sourceNote, canEdit, onEdit, onOpenSettings, onOpenRow }) {
   const withLabels = row => ({ ...row, usedPctLabel: formatPct(row.usedPct, lang) })
   const total = withLabels({ ...plan.totals, planned: plan.totals.planned || null, usedPct: plan.totals.usedPct })
   return (
@@ -61,12 +62,16 @@ function PlanTable({ plan, l, lang, categoryName, sourceNote, canEdit, onEdit, o
         </thead>
         <tbody>
           {plan.rows.map(row => (
-            <tr key={row.key} className="ws-row">
+            <tr key={row.key} className="ws-row cursor-pointer hover:bg-[#f6f5f3]" onClick={() => onOpenRow(row.key)}>
               <th scope="row" className="px-3 py-2.5 font-normal">
-                <span className="block font-semibold text-[#22201d]">{categoryName(row.key)}</span>
+                {/* The row opens the popup on click; this button is the same action for keyboard and screen readers. */}
+                <button type="button" onClick={event => { event.stopPropagation(); onOpenRow(row.key) }} aria-haspopup="dialog" title={l.planOpen} className="inline-flex max-w-full items-center gap-1 text-left font-semibold text-[#22201d] hover:underline">
+                  <span className="truncate">{categoryName(row.key)}</span>
+                  <ChevronRight size={14} className="flex-shrink-0 text-[#68655f]" aria-hidden="true" />
+                </button>
                 <span className="ws-caption block">
                   {row.source === 'settings' && onOpenSettings
-                    ? <button type="button" onClick={onOpenSettings} className="underline decoration-dotted underline-offset-2 hover:text-[#22201d]">{l.planFromSettings}</button>
+                    ? <button type="button" onClick={event => { event.stopPropagation(); onOpenSettings() }} className="underline decoration-dotted underline-offset-2 hover:text-[#22201d]">{l.planFromSettings}</button>
                     : sourceNote(row)}
                 </span>
               </th>
@@ -74,7 +79,7 @@ function PlanTable({ plan, l, lang, categoryName, sourceNote, canEdit, onEdit, o
                 <span className="inline-flex items-center justify-end gap-1.5">
                   <span className={`whitespace-nowrap tabular-nums ${row.planned == null ? 'text-[#68655f]' : 'font-semibold text-[#22201d]'}`}>{amountOrDash(row.planned)}</span>
                   {canEdit && (row.editable ? (
-                    <button type="button" onClick={() => onEdit(row.key)} aria-label={`${l.planEdit}: ${categoryName(row.key)}`} title={l.planEdit} className="ws-btn ws-btn-ghost ws-btn-sm ws-btn-icon flex-shrink-0">
+                    <button type="button" onClick={event => { event.stopPropagation(); onEdit(row.key) }} aria-label={`${l.planEdit}: ${categoryName(row.key)}`} title={l.planEdit} className="ws-btn ws-btn-ghost ws-btn-sm ws-btn-icon flex-shrink-0">
                       <Pencil size={14} aria-hidden="true" />
                     </button>
                   ) : <span className={EDIT_SLOT} aria-hidden="true" />)}
@@ -240,8 +245,15 @@ export function PlanVsActualCard({
   onSave,
   onRetry,
   onOpenSettings,
+  today,
+  salaryProfiles,
+  expenses,
+  onOpenHistory,
 }) {
   const [category, setCategory] = useState('products_bazaar')
+  // The row whose popup is open: employees for Salaries, payments for the rest.
+  const [openKey, setOpenKey] = useState('')
+  const openRow = plan?.rows.find(row => row.key === openKey) || null
   const inputRef = useRef(null)
   const month = formatMonthYear(monthStart, lang, monthStart)
   const canEdit = plansStatus === 'ready' && plans?.canEdit === true
@@ -308,7 +320,7 @@ export function PlanVsActualCard({
             <div className="mt-5">
               {view === 'chart'
                 ? <PlanChart plan={plan} l={l} lang={lang} categoryName={categoryName} />
-                : <PlanTable plan={plan} l={l} lang={lang} categoryName={categoryName} sourceNote={sourceNote} canEdit={canEdit} onEdit={editRow} onOpenSettings={onOpenSettings} />}
+                : <PlanTable plan={plan} l={l} lang={lang} categoryName={categoryName} sourceNote={sourceNote} canEdit={canEdit} onEdit={editRow} onOpenSettings={onOpenSettings} onOpenRow={setOpenKey} />}
             </div>
 
             {plan.salaryPaidOutsideMonth > 0 && (
@@ -328,6 +340,21 @@ export function PlanVsActualCard({
           </>
         )}
       </div>
+
+      {openRow && status === 'ready' && (
+        <PlanRowDialog
+          row={openRow}
+          monthStart={monthStart}
+          today={today}
+          salaryProfiles={salaryProfiles}
+          expenses={expenses}
+          l={l}
+          lang={lang}
+          categoryName={categoryName}
+          onOpenHistory={onOpenHistory}
+          onClose={() => setOpenKey('')}
+        />
+      )}
     </section>
   )
 }

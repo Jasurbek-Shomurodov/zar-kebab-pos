@@ -775,6 +775,10 @@ export default function AccountingAnalysis() {
               onSave={savePlan}
               onRetry={() => setReloadKey(key => key + 1)}
               onOpenSettings={() => navigate('/admin/settings')}
+              today={today}
+              salaryProfiles={planReady ? planMonthData.data.salaryProfiles : null}
+              expenses={planReady ? planMonthData.data.expenses : null}
+              onOpenHistory={openCategoryHistory}
             />
           )}
 
