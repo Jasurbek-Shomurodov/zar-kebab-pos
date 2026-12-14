@@ -52,7 +52,9 @@ function changes(person, l) {
     person.absenceCut > 0 && fillText(l.planDetailAbsent, { days: person.absentDays, amount: formatCurrency(person.absenceCut) }),
     person.bonuses > 0 && fillText(l.planDetailBonus, { amount: formatCurrency(person.bonuses) }),
     person.fines > 0 && fillText(l.planDetailFine, { amount: formatCurrency(person.fines) }),
-    person.extra > 0 && fillText(l.planDetailExtra, { amount: formatCurrency(person.extra) }),
+    person.owedBefore > 0 && fillText(l.planDetailOwedBefore, { amount: formatCurrency(person.owedBefore) }),
+    person.extraOlder > 0 && fillText(l.planDetailExtraOlder, { amount: formatCurrency(person.extraOlder) }),
+    person.extraAhead > 0 && fillText(l.planDetailExtraAhead, { amount: formatCurrency(person.extraAhead) }),
   ].filter(Boolean).join(' · ')
 }
 
@@ -81,9 +83,10 @@ function SalaryPeople({ detail, l, lang }) {
       {!people.length ? (
         <p className="py-6 text-center text-sm font-medium text-[#68655f]">{l.planDetailNoneInFilter}</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto md:overflow-visible">
           <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="ws-table-head">
+            {/* Pinned while the list scrolls (from md up, where the table needs no sideways scroll). */}
+            <thead className="ws-table-head md:sticky md:top-[-16px] md:z-10">
               <tr>
                 <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{l.planDetailEmployee}</th>
                 <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-medium">{l.planDetailSalary}</th>

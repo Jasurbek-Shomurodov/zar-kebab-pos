@@ -316,7 +316,12 @@ test('expenses page is feature-gated, persisted, and included in owner reports n
   assert.match(salaries, /disabled=\{[^}]*absenceAlreadyRecorded[^}]*\}/)
   assert.match(functionBody(salaries, 'addAbsence'), /getSalaryAbsenceDates\(salaryProfile\)\.has\(absenceDate\)/)
   assert.match(functionBody(salaries, 'addAbsence'), /writeError\.code === '23505' \? 'absenceDuplicate' : 'saveFailed'/)
-  assert.match(salaries, /\['payment', 'bonus', 'fine', 'absence'\]/)
+  assert.match(salaries, /\['payment', 'advance', 'bonus', 'fine', 'absence'\]/)
+  // The owner's rule (14 Dec 2026): a salary payment never exceeds the balance; paying ahead is an advance (migration 302).
+  assert.match(functionBody(salaries, 'addTransaction'), /entryType === 'payment' && amount > getSalaryPaymentLimit\(salaryProfile, paidDate, today\)[\s\S]*setError\('paymentOverBalance'\)[\s\S]*return/)
+  assert.match(functionBody(salaries, 'addTransaction'), /\.\.\.\(isAdvance \? \{ payment_kind: 'advance' \} : \{\}\)/)
+  assert.match(salaries, /disabled=\{[^}]*transactionOverLimit[^}]*\}/)
+  assert.match(expenseLib, /export function getSalaryPaymentLimit\(salaryProfile, paidDate = todayExpenseDate\(\), today = todayExpenseDate\(\)\)/)
   assert.match(employeeHistory, /l\.absences/)
   assert.match(salaries, /absence_date/)
   // Salaries records operations only: employee status and archival live on Employees.

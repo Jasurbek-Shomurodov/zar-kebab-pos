@@ -52,7 +52,9 @@ test('automatic KPI bonuses are identified and show their immutable formula in e
 
 test('manual and KPI bonuses are presented as salary accruals instead of immediate payments', () => {
   assert.match(salaries, /employee_salary_bonuses[\s\S]*?accrues_to_salary: true/)
-  assert.match(salaries, /transactionForm\.entry_type === 'payment' && \([\s\S]*?<Field label=\{l\.method\}>/)
+  // The method is asked only for money handed over: a salary payment or an advance (Avans), never a bonus.
+  assert.match(salaries, /const isPaymentEntry = transactionForm\.entry_type === 'payment' \|\| transactionForm\.entry_type === 'advance'\n/)
+  assert.match(salaries, /\{isPaymentEntry && \(\s*<div className="lg:col-span-3">\s*<Field label=\{l\.method\}>/)
   assert.doesNotMatch(salaries, /kpiPaidImmediately/)
   assert.match(employeeHistory, /entry\.entryType === 'bonus' && entry\.accruesToSalary && \([\s\S]*?labels\.accruedToSalary/)
   assert.match(employeeHistory, /setEmployee\(\{[\s\S]*?bonuses: bonusRes\.data \|\| \[\][\s\S]*?\}\)/)

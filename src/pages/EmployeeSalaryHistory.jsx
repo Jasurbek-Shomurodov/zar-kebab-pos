@@ -893,7 +893,7 @@ const ENTRY_ICONS = { payment: Banknote, bonus: Gift, fine: BadgeMinus, absence:
 function HistoryEntryCard({ entry, lang, labels, canDelete, confirming, saving, onDelete, onCancelDelete }) {
   const tone = salaryEntryTone(entry.entryType)
   const Icon = ENTRY_ICONS[entry.entryType] || Banknote
-  const label = labels[entry.entryType]
+  const label = entry.entryType === 'payment' && entry.paymentKind === 'advance' ? labels.advance : labels[entry.entryType]
   const detail = entry.detail
     || (entry.entryType === 'bonus' && entry.accruesToSalary
       ? ''

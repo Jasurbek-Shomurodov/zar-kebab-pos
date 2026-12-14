@@ -28,6 +28,7 @@ import {
   getSalaryAbsenceDates,
   getSalaryBalance,
   getSalaryDue,
+  getSalaryPaymentLimit,
   getTotalSalaryDue,
   getTotalMonthlySalaryCommitment,
   normalizeExpenseAmount,
@@ -122,6 +123,12 @@ export default function Salaries() {
       recordPayment: 'To‘lovni yozish',
       paymentBonus: 'To‘lov / bonus / jarima / yo‘qlama',
       paymentEntry: 'To‘lov',
+      advanceEntry: 'Avans',
+      recordAdvance: 'Avansni yozish',
+      paymentMax: 'Ko‘pi bilan',
+      paymentOverBalance: 'To‘lov xodimning maosh balansidan ko‘p bo‘lishi mumkin emas. Oldindan pul berish uchun «Avans»ni tanlang.',
+      paymentNoBalance: 'Bu xodimga to‘lanadigan maosh qolmagan. Oldindan pul berish uchun «Avans»ni tanlang.',
+      advanceHelp: 'Avans: hali ishlab topilmagan maosh hisobidan oldindan beriladigan pul. U balansni manfiy qiladi va keyingi maoshdan ushlab qolinadi.',
       bonusEntry: 'Bonus',
       fineEntry: 'Jarima',
       bonus: 'Bonus',
@@ -160,7 +167,7 @@ export default function Salaries() {
       addHelp: 'Yangi xodim va uning boshlang‘ich maoshini kiriting.',
       changeHelp: 'Yangi stavka va u amal qiladigan sanani belgilang.',
       transactionHelp: 'Operatsiya turini tanlang, keyin xodim va summani kiriting.',
-      paymentHelp: 'To‘lov xodimga bo‘lgan qarzni kamaytiradi.',
+      paymentHelp: 'To‘lov xodimga bo‘lgan qarzni kamaytiradi va maosh balansidan ko‘p bo‘lishi mumkin emas.',
       bonusHelp: 'Bonus maosh balansiga qo‘shiladi va maosh to‘lovi yozilganda to‘lanadi.',
       fineHelp: 'Jarima maosh qarzini kamaytiradi, lekin kassa xarajati hisoblanmaydi.',
       absenceHelp: 'Tanlangan sana uchun ishga kelmagan xodimni belgilang.',
@@ -314,6 +321,12 @@ export default function Salaries() {
       recordPayment: 'Записать выплату',
       paymentBonus: 'Выплата / бонус / штраф / отсутствие',
       paymentEntry: 'Выплата',
+      advanceEntry: 'Аванс',
+      recordAdvance: 'Записать аванс',
+      paymentMax: 'Не больше',
+      paymentOverBalance: 'Выплата не может быть больше баланса зарплаты сотрудника. Чтобы выдать деньги вперёд, выберите «Аванс».',
+      paymentNoBalance: 'У этого сотрудника нет зарплаты к выплате. Чтобы выдать деньги вперёд, выберите «Аванс».',
+      advanceHelp: 'Аванс: деньги, выданные вперёд в счёт ещё не заработанной зарплаты. Баланс уходит в минус, и аванс удерживается из следующей зарплаты.',
       bonusEntry: 'Бонус',
       fineEntry: 'Штраф',
       bonus: 'Бонус',
@@ -352,7 +365,7 @@ export default function Salaries() {
       addHelp: 'Укажите нового сотрудника и его первоначальную зарплату.',
       changeHelp: 'Укажите новую ставку и дату, с которой она действует.',
       transactionHelp: 'Сначала выберите тип операции, затем сотрудника и сумму.',
-      paymentHelp: 'Выплата уменьшает долг перед сотрудником.',
+      paymentHelp: 'Выплата уменьшает долг перед сотрудником и не может быть больше баланса зарплаты.',
       bonusHelp: 'Бонус добавляется к балансу зарплаты и выплачивается при регистрации выплаты зарплаты.',
       fineHelp: 'Штраф уменьшает долг по зарплате, но не считается расходом кассы.',
       absenceHelp: 'Отметьте сотрудника, который отсутствовал в выбранную дату.',
@@ -506,6 +519,12 @@ export default function Salaries() {
       recordPayment: 'Record payment',
       paymentBonus: 'Record payment / bonus / fine / absence',
       paymentEntry: 'Payment',
+      advanceEntry: 'Advance',
+      recordAdvance: 'Record advance',
+      paymentMax: 'At most',
+      paymentOverBalance: 'A payment cannot be more than the employee’s salary balance. To pay ahead, choose Advance.',
+      paymentNoBalance: 'This employee has no salary left to pay. To pay ahead, choose Advance.',
+      advanceHelp: 'An advance is money paid ahead of salary that is not earned yet. It takes the balance below zero and is held back from the next salary.',
       bonusEntry: 'Bonus',
       fineEntry: 'Fine',
       bonus: 'Bonus',
@@ -544,7 +563,7 @@ export default function Salaries() {
       addHelp: 'Enter a new employee and their starting salary.',
       changeHelp: 'Set the new rate and the date it takes effect.',
       transactionHelp: 'Choose an operation first, then select the employee and amount.',
-      paymentHelp: 'A payment reduces the amount owed to the employee.',
+      paymentHelp: 'A payment reduces the amount owed to the employee and cannot be more than the salary balance.',
       bonusHelp: 'A bonus is added to salary balance and paid when a salary payment is recorded.',
       fineHelp: 'A fine reduces payroll liability but is not a cash expense.',
       absenceHelp: 'Mark the employee who was absent on the selected date.',
@@ -785,6 +804,8 @@ export default function Salaries() {
   } = {}) {
     const senders = {
       payment: notifyTelegramEmployeePayment,
+      // An advance (Avans) is a payment row with its own kind (migration 302).
+      advance: notifyTelegramEmployeePayment,
       bonus: notifyTelegramEmployeeBonus,
       fine: notifyTelegramEmployeeFine,
       absence: notifyTelegramEmployeeAbsence,
@@ -1043,8 +1064,17 @@ export default function Salaries() {
     selectedAbsenceDate &&
     getSalaryAbsenceDates(selectedAbsenceProfile).has(selectedAbsenceDate)
   )
+  // A salary payment and an advance (Avans) are both payment rows; only a
+  // salary payment is capped at what the employee is owed.
+  const isPaymentEntry = transactionForm.entry_type === 'payment' || transactionForm.entry_type === 'advance'
+  const transactionPaymentLimit = selectedTransactionProfile && transactionForm.entry_type === 'payment'
+    ? getSalaryPaymentLimit(selectedTransactionProfile, transactionForm.paid_date || today, today)
+    : null
+  const transactionOverLimit = transactionPaymentLimit != null && normalizeExpenseAmount(transactionForm.amount) > transactionPaymentLimit
   const transactionGuidance = transactionForm.entry_type === 'fine'
     ? l.fineHelp
+    : transactionForm.entry_type === 'advance'
+      ? l.advanceHelp
     : transactionForm.entry_type === 'bonus'
       ? l.bonusHelp
       : transactionForm.entry_type === 'absence'
@@ -1059,15 +1089,21 @@ export default function Salaries() {
     if (!salaryProfile) return
     const paidDate = transactionForm.paid_date || today
     const due = getSalaryDue(salaryProfile, paidDate)
-    const amount = normalizeExpenseAmount(transactionForm.amount || due)
     const entryType = transactionForm.entry_type
+    const isAdvance = entryType === 'advance'
+    const amount = normalizeExpenseAmount(transactionForm.amount || (entryType === 'payment' ? due : 0))
     const isBonus = entryType === 'bonus'
     const isFine = entryType === 'fine'
     const reason = String(transactionForm.note || '').trim()
     if (!canManage || amount <= 0 || countNoteWords(reason) < MIN_NOTE_WORDS || !canRecordSalaryTransaction(salaryProfile, entryType, paidDate)) return
     setError('')
     setMessage('')
-    setSaving(`${entryType}-create`)
+    // The owner's rule (14 Dec 2026): a salary payment never exceeds the balance; more than that is an advance.
+    if (entryType === 'payment' && amount > getSalaryPaymentLimit(salaryProfile, paidDate, today)) {
+      setError('paymentOverBalance')
+      return
+    }
+    setSaving(`${isAdvance ? 'payment' : entryType}-create`)
     let writeResult
     if (isFine) {
       writeResult = await supabase.from('employee_salary_fines').insert({
@@ -1095,6 +1131,7 @@ export default function Salaries() {
         paid_date: paidDate,
         amount,
         payment_method: transactionForm.payment_method || salaryProfile.payment_method || 'cash',
+        ...(isAdvance ? { payment_kind: 'advance' } : {}),
         note: reason,
         created_by: profile?.id || null,
         created_by_name: profile?.full_name || profile?.email || state.user?.name || '',
@@ -1243,9 +1280,10 @@ export default function Salaries() {
               <div className="ws-panel flex h-full min-w-0 flex-col">
                 <CardHeading icon={WalletCards} title={l.paymentBonus} description={l.transactionHelp} />
                 <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
-                  <div className="ws-segmented !grid w-full grid-cols-4 sm:col-span-2 lg:col-span-12" role="group" aria-label={l.paymentBonus}>
-                    {['payment', 'bonus', 'fine', 'absence'].map(entryType => {
+                  <div className="ws-segmented !grid w-full grid-cols-5 sm:col-span-2 lg:col-span-12" role="group" aria-label={l.paymentBonus}>
+                    {['payment', 'advance', 'bonus', 'fine', 'absence'].map(entryType => {
                       const active = transactionForm.entry_type === entryType
+                      const isAdvance = entryType === 'advance'
                       const isFine = entryType === 'fine'
                       const isBonus = entryType === 'bonus'
                       const isAbsence = entryType === 'absence'
@@ -1258,7 +1296,7 @@ export default function Salaries() {
                           aria-pressed={active}
                           className="min-w-0 !h-auto min-h-10 !whitespace-normal break-words !px-1.5 py-1 text-center !text-xs leading-tight disabled:cursor-not-allowed disabled:opacity-60 sm:!text-sm"
                         >
-                          {isAbsence ? l.absence : isFine ? l.fineEntry : isBonus ? l.bonusEntry : l.paymentEntry}
+                          {isAbsence ? l.absence : isFine ? l.fineEntry : isBonus ? l.bonusEntry : isAdvance ? l.advanceEntry : l.paymentEntry}
                         </button>
                       )
                     })}
@@ -1321,7 +1359,7 @@ export default function Salaries() {
                   )}
                   {transactionForm.entry_type !== 'absence' && (
                     <>
-                  <div className={`sm:col-span-2 ${transactionForm.entry_type === 'payment' ? 'lg:col-span-3' : 'lg:col-span-6'}`}>
+                  <div className={`sm:col-span-2 ${isPaymentEntry ? 'lg:col-span-3' : 'lg:col-span-6'}`}>
                     <Field
                       label={l.employee}
                       hint={selectedTransactionProfile ? `${l.balance}: ${formatSalaryBalance(selectedTransactionBalance)}` : ''}
@@ -1382,10 +1420,15 @@ export default function Salaries() {
                   </Field>
                   </div>
                   <div className="lg:col-span-3">
-                  <Field label={l.amount}>
+                  <Field
+                    label={l.amount}
+                    hint={transactionPaymentLimit != null ? `${l.paymentMax}: ${formatCurrency(transactionPaymentLimit)}` : ''}
+                    hintClassName={transactionOverLimit ? 'text-[#c4262c]' : ''}
+                  >
                     <input
                       type="text"
                       inputMode="numeric"
+                      aria-invalid={transactionOverLimit || undefined}
                       value={formatMoneyInput(transactionForm.amount)}
                       onChange={event => setTransactionForm(current => ({ ...current, amount: normalizeMoneyInput(event.target.value) }))}
                       placeholder="0 UZS"
@@ -1394,7 +1437,7 @@ export default function Salaries() {
                     />
                   </Field>
                   </div>
-                  {transactionForm.entry_type === 'payment' && (
+                  {isPaymentEntry && (
                     <div className="lg:col-span-3">
                     <Field label={l.method}>
                       <select
@@ -1431,7 +1474,12 @@ export default function Salaries() {
                       </Field>
                     </div>
                   )}
-                  {transactionForm.entry_type === 'payment' && (
+                  {transactionPaymentLimit != null && (transactionOverLimit || transactionPaymentLimit === 0) && (
+                    <p role="alert" className="ws-notice ws-tone-negative sm:col-span-2 lg:col-span-12">
+                      {transactionPaymentLimit === 0 ? l.paymentNoBalance : l.paymentOverBalance}
+                    </p>
+                  )}
+                  {isPaymentEntry && (
                     <div className="sm:col-span-2 lg:col-span-9">
                       <Field label={l.paymentNote}>
                         <textarea
@@ -1468,7 +1516,7 @@ export default function Salaries() {
                   <button
                     type="button"
                     onClick={addTransaction}
-                    disabled={!canManage || loading || !transactionForm.salary_profile_id || normalizeExpenseAmount(transactionForm.amount) <= 0 || countNoteWords(transactionForm.note) < MIN_NOTE_WORDS || (saving !== '' && ['payment-create', 'bonus-create', 'fine-create'].includes(saving))}
+                    disabled={!canManage || loading || !transactionForm.salary_profile_id || normalizeExpenseAmount(transactionForm.amount) <= 0 || countNoteWords(transactionForm.note) < MIN_NOTE_WORDS || transactionOverLimit || (saving !== '' && ['payment-create', 'bonus-create', 'fine-create'].includes(saving))}
                     className={`ws-btn ws-btn-primary !h-11 self-end items-center lg:col-span-3 lg:mb-[26px] sm:col-span-2`}
                   >
                     {['payment-create', 'bonus-create', 'fine-create'].includes(saving)
@@ -1478,7 +1526,7 @@ export default function Salaries() {
                         : transactionForm.entry_type === 'bonus'
                           ? <Plus size={15} />
                           : <WalletCards size={15} />}
-                    {transactionForm.entry_type === 'fine' ? l.addFine : transactionForm.entry_type === 'bonus' ? l.addBonus : l.recordPayment}
+                    {transactionForm.entry_type === 'fine' ? l.addFine : transactionForm.entry_type === 'bonus' ? l.addBonus : transactionForm.entry_type === 'advance' ? l.recordAdvance : l.recordPayment}
                   </button>
                     </>
                   )}

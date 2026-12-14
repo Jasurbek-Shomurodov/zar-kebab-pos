@@ -411,6 +411,15 @@ export function getEmployeePaymentConfirmationCopy(language = 'ru') {
 
 function salaryPaymentCopy(payment, lang) {
   const copy = COPY[lang]
+  if (payment?.payment_kind === 'advance') {
+    // An advance (Avans): paid ahead of earned salary, recorded on purpose (migration 302).
+    const advance = {
+      en: ['Salary advance', 'A salary advance was recorded.'],
+      ru: ['Аванс', 'Зарегистрирован аванс в счёт зарплаты.'],
+      uz: ['Avans', 'Maosh hisobidan avans qayd etildi.'],
+    }[lang]
+    return { ...copy, title: advance[0], recorded: advance[1], isAdvance: true }
+  }
   if (payment?.payment_method !== 'salary') return copy
   const labels = {
     en: ['Order paid from salary', 'The order balance was deducted from salary. No cash was paid out.', 'Salary deducted'],
@@ -427,7 +436,7 @@ export function buildSalaryPaymentGroupMessage(payment, remainingDue = 0, langua
   const lines = [
     `💵 <b>${copy.title}</b>`,
     '',
-    payment?.payment_method === 'salary' ? copy.recorded : groupCopy.recorded,
+    payment?.payment_method === 'salary' || copy.isAdvance ? copy.recorded : groupCopy.recorded,
     '',
     `<b>${groupCopy.employee}:</b> ${escapeTelegramHtml(payment?.employee_name || '-')}`,
     `<b>${copy.amount}:</b> ${formatSalaryNotificationAmount(payment?.amount)} UZS`,

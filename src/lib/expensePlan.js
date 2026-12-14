@@ -5,6 +5,7 @@ import {
   buildSalaryBonusExpenseRows,
   buildSalaryPaymentExpenseRows,
   getSalaryAccruedAmount,
+  getSalaryBalance,
   getSalaryMonthEndDate,
   getSelectedMonthSalaryOperatingSummary,
   normalizeExpenseAmount,
@@ -235,6 +236,8 @@ export function buildExpensePlan({
 // has no employee).
 export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], expenses = [] }) {
   const { monthEnd, cutoff } = planWindow(monthStart, today)
+  const [year, month] = String(monthStart).split('-').map(Number)
+  const dayBefore = new Date(Date.UTC(year, month - 1, 0, 12)).toISOString().slice(0, 10)
   const people = (salaryProfiles || [])
     .map(profile => {
       const summary = getSelectedMonthSalaryOperatingSummary([profile], cutoff)
@@ -249,6 +252,12 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
         .map(absence => String(absence?.absence_date || '').slice(0, 10))
         .filter(date => date >= monthStart && date <= monthEnd)).size
       const remaining = Math.max(0, planned - paid)
+      const extra = Math.max(0, paid - planned)
+      // Salary of earlier months still unpaid when this month began (the signed
+      // payroll ledger the day before it). Money paid above the month's salary
+      // settles that first; only what is left over is paid ahead.
+      const owedBefore = Math.max(0, getSalaryBalance(profile, dayBefore))
+      const extraOlder = Math.min(extra, owedBefore)
       return {
         id: String(profile?.id || ''),
         name: profile?.employee_name || profile?.profile?.full_name || profile?.profile?.email || '',
@@ -261,8 +270,11 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
         planned,
         paid,
         remaining,
-        // Paid in the month above what was earned in it: an advance or older salary.
-        extra: Math.max(0, paid - planned),
+        // Paid in the month above what was earned in it: older salary, then an advance.
+        extra,
+        owedBefore,
+        extraOlder,
+        extraAhead: extra - extraOlder,
         paidPct: planned > 0 ? Math.round((Math.min(paid, planned) / planned) * 1000) / 10 : null,
         status: remaining <= 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
       }

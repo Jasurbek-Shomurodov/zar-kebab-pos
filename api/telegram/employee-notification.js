@@ -1174,7 +1174,7 @@ async function notifyPayment(supabase, user, paymentId, salaryOrderOnly = false)
   try {
     const { data: payment, error } = await supabase
       .from('employee_salary_payments')
-      .select('id, salary_profile_id, paid_date, amount, payment_method, note, created_by, created_by_name, salary_profile:employee_salary_profiles(employee_name)')
+      .select('id, salary_profile_id, paid_date, amount, payment_method, payment_kind, note, created_by, created_by_name, salary_profile:employee_salary_profiles(employee_name)')
       .eq('id', paymentId)
       .maybeSingle()
     if (error) throw error

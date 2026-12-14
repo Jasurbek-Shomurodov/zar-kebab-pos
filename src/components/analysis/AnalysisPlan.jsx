@@ -196,6 +196,7 @@ function PlanEditor({ plan, plans, l, lang, categoryName, category, onCategory, 
       setState({ status: 'error', error: l.planInvalid })
       return
     }
+    if (state.status === 'saving') return
     setState({ status: 'saving', error: '' })
     try {
       await onSave(category, parsed)
@@ -228,9 +229,15 @@ function PlanEditor({ plan, plans, l, lang, categoryName, category, onCategory, 
             onChange={event => { setValue(event.target.value.replace(/\D/g, '')); setState({ status: 'idle', error: '' }) }}
           />
         </label>
-        <button type="submit" disabled={!changed || state.status === 'saving'} className="ws-btn ws-btn-primary">
-          {state.status === 'saving' && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-          {l.planSave}
+        {/* While saving the button stays at full strength with a spinner and "Saving…", so the wait is visible. */}
+        <button
+          type="submit"
+          disabled={!changed && state.status !== 'saving'}
+          aria-busy={state.status === 'saving' || undefined}
+          className={`ws-btn ws-btn-primary ${state.status === 'saving' ? 'pointer-events-none' : ''}`}
+        >
+          {state.status === 'saving' && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+          {state.status === 'saving' ? l.planSaving : l.planSave}
         </button>
       </div>
       {state.status === 'error' && <p role="alert" className="mt-1.5 text-xs font-semibold text-[#c4262c]">{state.error}</p>}

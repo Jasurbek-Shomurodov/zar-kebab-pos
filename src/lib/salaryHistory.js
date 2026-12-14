@@ -57,6 +57,8 @@ export function buildSalaryHistoryEntries({
       amount: normalizeAmount(payment.amount),
       detail: payment.note || '',
       paymentMethod: payment.payment_method || '',
+      // An advance (Avans) is a payment recorded on purpose above the balance (migration 302).
+      paymentKind: payment.payment_kind === 'advance' ? 'advance' : 'salary',
     })),
     ...bonuses.map(bonus => {
       const kpiResult = kpiResultsByBonusId.get(bonus.id)

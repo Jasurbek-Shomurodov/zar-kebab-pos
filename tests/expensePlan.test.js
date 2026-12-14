@@ -401,6 +401,16 @@ test('salary paid counts only payments made in the selected month, whatever olde
     [byName['Paid ahead'].planned, byName['Paid ahead'].paid, byName['Paid ahead'].remaining, byName['Paid ahead'].extra, byName['Paid ahead'].paidPct, byName['Paid ahead'].status],
     [1000000, 1500000, 0, 500000, 100, 'paid'],
   )
+  // Money above the month's salary settles earlier months' unpaid salary first;
+  // only what is left over is an advance. October left 8 300 000 unpaid here.
+  assert.deepEqual([byName['Owed from October'].owedBefore, byName['Owed from October'].extraOlder, byName['Owed from October'].extraAhead], [8300000, 0, 0])
+  assert.deepEqual([byName['Paid ahead'].owedBefore, byName['Paid ahead'].extraOlder, byName['Paid ahead'].extraAhead], [0, 0, 500000])
+  const catchUp = buildSalaryPlanPeople({ ...input, salaryProfiles: [{ ...owedFromOctober, payments: [
+    { id: 'p0', salary_profile_id: 'a', paid_date: '2026-10-20', amount: 1000000 },
+    { id: 'p1', salary_profile_id: 'a', paid_date: '2026-11-10', amount: 18000000 },
+  ] }] }).people[0]
+  // 18 000 000 in November: 9 000 000 is November's, 8 300 000 October's, 700 000 ahead.
+  assert.deepEqual([catchUp.planned, catchUp.paid, catchUp.extra, catchUp.extraOlder, catchUp.extraAhead, catchUp.remaining], [9000000, 18000000, 9000000, 8300000, 700000, 0])
   const plan = buildExpensePlan(input)
   const row = plan.rows[0]
   // One employee paid ahead never hides what another is still owed.

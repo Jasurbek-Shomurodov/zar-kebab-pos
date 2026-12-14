@@ -1212,6 +1212,10 @@ export default {
   {
    "filename": "301_business_debts.sql",
    "sha256": "552a8b9adfb7c6294a03f8f3a7105602b240af5cc5d745491fb1c9babf605f26"
+  },
+  {
+   "filename": "302_salary_payment_kind.sql",
+   "sha256": "1346651c9bcf9a4cc6c82b783cc772091e879784d8b277068cb25916acfde956"
   }
  ],
  "functions": [

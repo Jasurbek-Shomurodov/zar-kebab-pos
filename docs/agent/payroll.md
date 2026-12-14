@@ -22,20 +22,20 @@
 ## Ledger
 
 - Separate payments, bonuses, fines, absences, rates.
-- `getSalaryBalance()` is the signed ledger: base salary plus accruing manual/KPI bonuses, minus payments and fines. Excess carries forward negatively.
-- `getSalaryDue()`: one employee's nonnegative liability. `getTotalSalaryDue()` sums per employee so one advance never hides another's due.
-- Payments allowed at balance ≤ 0.
-- History: effective date, then newest `created_at`.
-- Page payroll ledgers via `src/lib/salaryData.js`; include accrued bonuses and remove deleted bonuses from balance state. Coverage: `tests/salaryBalanceConsistency.test.js`.
+- `getSalaryBalance()`: signed ledger: base salary plus accruing manual/KPI bonuses, minus payments and fines; excess carries negative.
+- `getSalaryDue()`: one employee's nonnegative liability; `getTotalSalaryDue()` sums it per employee.
+- `302`: payment ≤ `getSalaryPaymentLimit()` (UI); more = Avans (`payment_kind`). Test: `tests/salaryPaymentKind.test.js`.
+- History: effective date, newest `created_at`.
+- Page payroll ledgers via `src/lib/salaryData.js`; include accrued bonuses and remove deleted bonuses from balance state. Test: `tests/salaryBalanceConsistency.test.js`.
 
 ## Adjustments
 
-- A fine needs employee, date, positive amount and reason; it reduces liability, never an Accounting cash expense.
+- A fine needs employee, date, amount > 0 and reason; it cuts liability, never a cash expense.
 - `294`: ex-staff: final pay only; DB rejects new fines/manual bonuses. Test: `tests/payrollInactiveEntryGuard.test.js`.
 - Bonuses after `169` accrue into salary liability; cash expense only via a later salary payment. Legacy bonuses stay immediately-paid expenses.
 - Salary writes: Accounting access + audits.
 - Undo today's absence only for an active employee's exact current-Tashkent-date row.
-- Undo absence: confirm, exact delete by absence/profile id + date; zero rows errors.
+- Undo absence: confirm, exact delete by absence/profile id + date; 0 rows errors.
 - History deletion first marks employee/Salary/Team Telegram messages removed (failure keeps the source); deleted bonus/fine/absence/rate events drop delivery records so nothing retries.
 - Deactivation/reactivation boundaries are inclusive; only dates between become absences. Archived `deleted_at` is exclusive after the last working date.
 - Employee create/activate/deactivate queue immutable Russian Investor events (`216`: created shows salary). Screens retry safely.
