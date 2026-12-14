@@ -256,7 +256,15 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
       // Salary of earlier months still unpaid when this month began (the signed
       // payroll ledger the day before it). Money paid above the month's salary
       // settles that first; only what is left over is paid ahead.
-      const owedBefore = Math.max(0, getSalaryBalance(profile, dayBefore))
+      // balanceBefore is that ledger, signed (below zero = paid ahead). balanceEnd
+      // is everything owed once this month is counted, earlier months included:
+      //   balanceEnd = balanceBefore + planned - paid
+      // For a finished month that is the ledger at its last day; a running month
+      // counts the whole month's salary, like `planned` does.
+      const balanceBefore = getSalaryBalance(profile, dayBefore)
+      const balanceEnd = balanceBefore + planned - paid
+      const owedBefore = Math.max(0, balanceBefore)
+      const inMonth = planned > 0 || salary > 0 || paid > 0
       const extraOlder = Math.min(extra, owedBefore)
       return {
         id: String(profile?.id || ''),
@@ -273,13 +281,18 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
         // Paid in the month above what was earned in it: older salary, then an advance.
         extra,
         owedBefore,
+        balanceBefore,
+        balanceEnd,
+        // false: nothing earned or paid this month, listed only for an older debt.
+        inMonth,
         extraOlder,
         extraAhead: extra - extraOlder,
         paidPct: planned > 0 ? Math.round((Math.min(paid, planned) / planned) * 1000) / 10 : null,
-        status: remaining <= 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
+        status: !inMonth ? 'none' : remaining <= 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
       }
     })
-    .filter(row => row.planned > 0 || row.salary > 0 || row.paid > 0)
+    // Someone with no salary this month stays listed while an older salary is unpaid.
+    .filter(row => row.inMonth || row.balanceEnd > 0)
     .sort((a, b) => b.remaining - a.remaining || b.planned - a.planned || a.name.localeCompare(b.name))
   const recordedSalary = planExpenses(expenses, monthStart, cutoff)
     .filter(row => isRecordedSalaryCategory(row?.category))
@@ -293,7 +306,11 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
     paid: sum.paid + row.paid,
     remaining: sum.remaining + row.remaining,
     extra: sum.extra + row.extra,
-  }), { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0, extra: 0 })
+    balanceBefore: sum.balanceBefore + row.balanceBefore,
+    balanceEnd: sum.balanceEnd + row.balanceEnd,
+    // Per employee and never below zero, so one advance cannot hide another debt.
+    debt: sum.debt + Math.max(0, row.balanceEnd),
+  }), { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0, extra: 0, balanceBefore: 0, balanceEnd: 0, debt: 0 })
   return {
     people,
     totals,

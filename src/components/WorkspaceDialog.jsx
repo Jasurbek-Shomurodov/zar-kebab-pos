@@ -10,6 +10,7 @@ const SIZE = {
   xl: 'sm:max-w-3xl',
   // Wide tables (six or more columns), such as the salary popup of Financial analysis.
   '2xl': 'sm:max-w-5xl',
+  '3xl': 'sm:max-w-7xl',
 }
 
 /**

@@ -16,7 +16,7 @@ import {
   planMonthStart,
   saveExpensePlan,
 } from '../src/lib/expensePlan.js'
-import { getSelectedMonthSalaryOperatingSummary } from '../src/lib/expenses.js'
+import { getSalaryBalance, getSelectedMonthSalaryOperatingSummary } from '../src/lib/expenses.js'
 import { readPageSource } from './helpers/sourceGuard.js'
 
 const migration = readFileSync(new URL('../migrations/300_monthly_expense_plans.sql', import.meta.url), 'utf8')
@@ -276,7 +276,7 @@ test('salary detail of a running month stops at today', () => {
   const detail = buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13', salaryProfiles: [], expenses: [expense('salary_hall', 100000, '2026-12-14', { id: 'x' }), expense('salary_hall', 50000, '2026-12-13', { id: 'y' })] })
   assert.deepEqual(detail.people, [])
   assert.equal(detail.recordedSalary, 50000)
-  assert.deepEqual(buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13' }).totals, { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0, extra: 0 })
+  assert.deepEqual(buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13' }).totals, { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0, extra: 0, balanceBefore: 0, balanceEnd: 0, debt: 0 })
 })
 
 test('Plan and actual rows open a popup that only draws the shared figures', () => {
@@ -405,6 +405,23 @@ test('salary paid counts only payments made in the selected month, whatever olde
   // only what is left over is an advance. October left 8 300 000 unpaid here.
   assert.deepEqual([byName['Owed from October'].owedBefore, byName['Owed from October'].extraOlder, byName['Owed from October'].extraAhead], [8300000, 0, 0])
   assert.deepEqual([byName['Paid ahead'].owedBefore, byName['Paid ahead'].extraOlder, byName['Paid ahead'].extraAhead], [0, 0, 500000])
+  // The full balance next to the month figures (owner's ask, 14 Dec 2026):
+  // earlier months + to pay this month − paid = owed at the month's end, from the payroll ledger.
+  // November is finished here, so the figure is exactly the payroll ledger at its last day.
+  for (const profile of input.salaryProfiles) {
+    assert.equal(byName[profile.employee_name].balanceEnd, getSalaryBalance(profile, '2026-11-30'), profile.employee_name)
+    assert.equal(byName[profile.employee_name].balanceBefore, getSalaryBalance(profile, '2026-10-31'), profile.employee_name)
+  }
+  assert.deepEqual([byName['Owed from October'].balanceBefore, byName['Owed from October'].balanceEnd], [8300000, 12300000])
+  assert.deepEqual([byName['Paid ahead'].balanceBefore, byName['Paid ahead'].balanceEnd], [0, -500000])
+  // Total debt to staff never nets one employee's advance against another's unpaid salary.
+  assert.deepEqual([detail.totals.balanceBefore, detail.totals.balanceEnd, detail.totals.debt], [8300000, 11800000, 12300000])
+  // Someone who left before the month but is still owed stays listed, outside the month's counts.
+  const leftOwed = { ...owedFromOctober, id: 'c', employee_name: 'Left in October', ended_at: '2026-10-31', payments: [] }
+  const withLeaver = buildSalaryPlanPeople({ ...input, salaryProfiles: [owedFromOctober, leftOwed] })
+  const leaver = withLeaver.people.find(person => person.name === 'Left in October')
+  assert.deepEqual([leaver.planned, leaver.paid, leaver.status, leaver.balanceBefore, leaver.balanceEnd], [0, 0, 'none', 9300000, 9300000])
+  assert.deepEqual(withLeaver.counts, { paid: 0, partial: 1, unpaid: 0 })
   const catchUp = buildSalaryPlanPeople({ ...input, salaryProfiles: [{ ...owedFromOctober, payments: [
     { id: 'p0', salary_profile_id: 'a', paid_date: '2026-10-20', amount: 1000000 },
     { id: 'p1', salary_profile_id: 'a', paid_date: '2026-11-10', amount: 18000000 },
