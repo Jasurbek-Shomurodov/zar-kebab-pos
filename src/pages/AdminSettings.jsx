@@ -11,6 +11,7 @@ import { runDbHealthChecks } from '../lib/dbHealth'
 import { formatMoneyInput, normalizeMoneyInput } from '../lib/moneyInput'
 import { canEditFeature } from '../lib/permissions'
 import AttendanceQrAccessSettings from '../components/AttendanceQrAccessSettings'
+import PlannedExpenseSettings from '../components/PlannedExpenseSettings'
 import BreakEvenTargetHistoryDialog from '../components/BreakEvenTargetHistoryDialog'
 import DailyBreakEvenBreakdown from '../components/DailyBreakEvenBreakdown'
 import { formatCurrency } from '../lib/formatCurrency'
@@ -20,21 +21,24 @@ import { useTheme, setTheme } from '../lib/theme'
 const SETTINGS_NAV_LABELS = {
   uz: {
     groups: { restaurant: 'Restoran', workspace: 'Ish joyi' },
-    tabs: { general: 'Umumiy', checkinQr: 'Kelish QR kodi' },
+    tabs: { general: 'Umumiy', plannedExpenses: 'Rejalashtirilgan xarajatlar', checkinQr: 'Kelish QR kodi' },
+    plannedFixed: 'Doimiy oylik xarajatlar',
     sections: { restaurant: 'Restoran ma’lumotlari', billing: 'Xizmat haqi', costs: 'Xarajatlar va maqsadlar', preferences: 'Sozlamalar va ko‘rinish', printing: 'Chop etish', tables: 'Stollar', health: 'Tizim holati' },
     cards: { restaurant: 'Asosiy', billing: 'Xizmat haqi', costs: 'Oylik va kunlik ko‘rsatkichlar', language: 'Til', appearance: 'Ko‘rinish', printing: 'Cheklar', tables: 'Zal' },
     theme: 'Mavzu', themeSub: 'Faqat shu qurilma uchun', themes: { light: 'Yorug‘', dark: 'Qorong‘i' },
   },
   ru: {
     groups: { restaurant: 'Ресторан', workspace: 'Рабочее место' },
-    tabs: { general: 'Общие', checkinQr: 'QR для отметки' },
+    tabs: { general: 'Общие', plannedExpenses: 'Плановые расходы', checkinQr: 'QR для отметки' },
+    plannedFixed: 'Постоянные месячные расходы',
     sections: { restaurant: 'Данные ресторана', billing: 'Сервисный сбор', costs: 'Расходы и цели', preferences: 'Настройки и вид', printing: 'Печать', tables: 'Столы', health: 'Состояние системы' },
     cards: { restaurant: 'Основное', billing: 'Сервисный сбор', costs: 'Месячные и дневные показатели', language: 'Язык', appearance: 'Оформление', printing: 'Чеки', tables: 'Зал' },
     theme: 'Тема', themeSub: 'Только для этого устройства', themes: { light: 'Светлая', dark: 'Тёмная' },
   },
   en: {
     groups: { restaurant: 'Restaurant', workspace: 'Workspace' },
-    tabs: { general: 'General', checkinQr: 'Check-in QR' },
+    tabs: { general: 'General', plannedExpenses: 'Planned expenses', checkinQr: 'Check-in QR' },
+    plannedFixed: 'Fixed monthly costs',
     sections: { restaurant: 'Restaurant details', billing: 'Service charge', costs: 'Costs and targets', preferences: 'Preferences', printing: 'Printing', tables: 'Tables', health: 'System health' },
     cards: { restaurant: 'General', billing: 'Service charge', costs: 'Monthly and daily figures', language: 'Language', appearance: 'Appearance', printing: 'Receipts', tables: 'Floor' },
     theme: 'Theme', themeSub: 'Applies to this device only', themes: { light: 'Light', dark: 'Dark' },
@@ -561,7 +565,65 @@ export default function AdminSettings() {
   const l = L[lang] || L.en
 
   const nav = SETTINGS_NAV_LABELS[lang] || SETTINGS_NAV_LABELS.en
-  const tab = searchParams.get('tab') === 'checkin-qr' ? 'checkin-qr' : 'general'
+  // Rent and utilities are planned monthly costs: they are edited on the
+  // Planned expenses tab and saved by the same button as the other typed fields.
+  const fixedCostRows = (
+    <>
+              <SettingRow icon={Home} label={l.monthlyRent} sub={l.monthlyRentSub}>
+                <div className="relative">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatMoneyInput(monthlyRentUzs)}
+                    onChange={event => setMonthlyRentUzs(normalizeMoneyInput(event.target.value))}
+                    disabled={!canManageSettings}
+                    aria-label={l.monthlyRent}
+                    autoComplete="off"
+                    className="ws-input !w-full sm:!w-[220px] !pr-12 text-right font-medium tabular-nums"
+                    placeholder="0"
+                  />
+                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#68655f]">UZS</span>
+                </div>
+              </SettingRow>
+              <SettingRow icon={Zap} label={l.monthlyUtilities} sub={l.monthlyUtilitiesSub}>
+                <div className="relative">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatMoneyInput(monthlyUtilitiesUzs)}
+                    onChange={event => setMonthlyUtilitiesUzs(normalizeMoneyInput(event.target.value))}
+                    disabled={!canManageSettings}
+                    aria-label={l.monthlyUtilities}
+                    autoComplete="off"
+                    className="ws-input !w-full sm:!w-[220px] !pr-12 text-right font-medium tabular-nums"
+                    placeholder="0"
+                  />
+                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#68655f]">UZS</span>
+                </div>
+              </SettingRow>
+    </>
+  )
+  const saveBar = (
+    <>
+            {/* Save button: the typed fields only */}
+            {canManageSettings && <p className="ws-caption">{l.saveHint}</p>}
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving || !canManageSettings || (!hasChanges && !saved)}
+              className={`ws-btn ws-btn-primary w-full ${saved ? '!bg-[#1d7a52]' : ''}`}
+            >
+              {saved ? <Check size={16} aria-hidden="true" /> : savingTyped ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Shield size={16} aria-hidden="true" />}
+              {saved ? l.saved : savingTyped ? l.saving : l.save}
+            </button>
+            {saveFailed && (
+              <p role="alert" className="ws-notice ws-tone-negative">
+                {l.saveError}
+              </p>
+            )}
+    </>
+  )
+  const tab = ['checkin-qr', 'planned-expenses'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'general'
   // The tab lives in the URL so refreshes and language switches keep it.
   const selectTab = next => setSearchParams(current => {
     const params = new URLSearchParams(current)
@@ -579,6 +641,7 @@ export default function AdminSettings() {
         onChange: selectTab,
         items: [
           { key: 'general', label: nav.tabs.general },
+          { key: 'planned-expenses', label: nav.tabs.plannedExpenses },
           { key: 'checkin-qr', label: nav.tabs.checkinQr },
         ],
       }}
@@ -588,6 +651,12 @@ export default function AdminSettings() {
           <div className="flex min-w-0 flex-col gap-4">
             {tab === 'checkin-qr' ? (
               <AttendanceQrAccessSettings lang={lang} canManage={canManageSettings} />
+            ) : tab === 'planned-expenses' ? (
+              <>
+                <Section title={nav.plannedFixed}>{fixedCostRows}</Section>
+                {saveBar}
+                <PlannedExpenseSettings lang={lang} onOpenAnalysis={() => navigate('/admin/financial-analysis')} />
+              </>
             ) : (
             <>
             <h2 className="ws-heading mt-1">{nav.groups.restaurant}</h2>
@@ -653,38 +722,6 @@ export default function AdminSettings() {
 
             {(
               <Section title={nav.sections.costs}>
-              <SettingRow icon={Home} label={l.monthlyRent} sub={l.monthlyRentSub}>
-                <div className="relative">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={formatMoneyInput(monthlyRentUzs)}
-                    onChange={event => setMonthlyRentUzs(normalizeMoneyInput(event.target.value))}
-                    disabled={!canManageSettings}
-                    aria-label={l.monthlyRent}
-                    autoComplete="off"
-                    className="ws-input !w-full sm:!w-[220px] !pr-12 text-right font-medium tabular-nums"
-                    placeholder="0"
-                  />
-                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#68655f]">UZS</span>
-                </div>
-              </SettingRow>
-              <SettingRow icon={Zap} label={l.monthlyUtilities} sub={l.monthlyUtilitiesSub}>
-                <div className="relative">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={formatMoneyInput(monthlyUtilitiesUzs)}
-                    onChange={event => setMonthlyUtilitiesUzs(normalizeMoneyInput(event.target.value))}
-                    disabled={!canManageSettings}
-                    aria-label={l.monthlyUtilities}
-                    autoComplete="off"
-                    className="ws-input !w-full sm:!w-[220px] !pr-12 text-right font-medium tabular-nums"
-                    placeholder="0"
-                  />
-                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#68655f]">UZS</span>
-                </div>
-              </SettingRow>
               <SettingRow icon={UtensilsCrossed} label={l.averageDailyEmployeeMeal} sub={l.averageDailyEmployeeMealSub}>
                 <div className="relative">
                   <input
@@ -847,26 +884,7 @@ export default function AdminSettings() {
               </Section>
             )}
 
-            {(
-              <>
-            {/* Save button: the typed fields only */}
-            {canManageSettings && <p className="ws-caption">{l.saveHint}</p>}
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={saving || !canManageSettings || (!hasChanges && !saved)}
-              className={`ws-btn ws-btn-primary w-full ${saved ? '!bg-[#1d7a52]' : ''}`}
-            >
-              {saved ? <Check size={16} aria-hidden="true" /> : savingTyped ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Shield size={16} aria-hidden="true" />}
-              {saved ? l.saved : savingTyped ? l.saving : l.save}
-            </button>
-            {saveFailed && (
-              <p role="alert" className="ws-notice ws-tone-negative">
-                {l.saveError}
-              </p>
-            )}
-              </>
-            )}
+            {saveBar}
             </>
             )}
           </div>

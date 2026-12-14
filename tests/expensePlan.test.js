@@ -419,3 +419,28 @@ test('salary paid counts only payments made in the selected month, whatever olde
   // December, still running on the 14th, takes only December's payment.
   assert.equal(buildSalaryPlanPeople({ ...input, monthStart: '2026-12-01' }).people.find(person => person.name === 'Owed from October').paid, 4000000)
 })
+
+test('Settings has a Planned expenses tab: rent, utilities and the category plans in one place', () => {
+  const settings = readPageSource('src/pages/AdminSettings.jsx')
+  const tab = readPageSource('src/components/PlannedExpenseSettings.jsx')
+  assert.match(settings, /\{ key: 'planned-expenses', label: nav\.tabs\.plannedExpenses \}/)
+  // The tab lives in the URL, so Plan and actual can link straight to it.
+  assert.match(settings, /\['checkin-qr', 'planned-expenses'\]\.includes\(searchParams\.get\('tab'\)\)/)
+  assert.match(readPageSource('src/pages/AccountingAnalysis.jsx'), /navigate\('\/admin\/settings\?tab=planned-expenses'\)/)
+  assert.match(settings, /tab === 'planned-expenses' \? \([\s\S]*?\{fixedCostRows\}[\s\S]*?\{saveBar\}[\s\S]*?<PlannedExpenseSettings/)
+  // Rent and utilities are edited once, on that tab.
+  assert.equal(settings.split('<SettingRow icon={Home} label={l.monthlyRent}').length, 2)
+  assert.equal(settings.split('<SettingRow icon={Zap} label={l.monthlyUtilities}').length, 2)
+  // Plans use the shared helpers and reconcile an unknown save before calling it saved.
+  assert.match(tab, /loadExpensePlans\(monthStart\)/)
+  assert.match(tab, /saveExpensePlan\(monthStart, category, amount\)/)
+  assert.match(tab, /saved = await loadExpensePlans\(monthStart\)\.catch\(\(\) => null\)\s*if \(!saved \|\| \(saved\.byCategory\[category\] \|\| 0\) !== amount\) throw error/)
+  // A pressed Save shows a spinner and "Saving…"; loading is a content-shaped shimmer.
+  for (const source of [tab, readPageSource('src/components/analysis/AnalysisPlan.jsx')]) {
+    assert.match(source, /aria-busy=\{(?:state\.)?status === 'saving' \|\| undefined\}/)
+    assert.match(source, /<Loader2 size=\{16\} className="animate-spin"/)
+  }
+  assert.match(tab, /status === 'saving' \? l\.saving/)
+  assert.match(tab, /<Shimmer /)
+  assert.doesNotMatch(tab, /alert\(|window\.confirm/)
+})

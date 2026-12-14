@@ -76,6 +76,7 @@
     "src/components/NewEmployeeDialog.jsx",
     "src/components/OperationalState.jsx",
     "src/components/PageShimmer.jsx",
+    "src/components/PlannedExpenseSettings.jsx",
     "src/components/PaidPaymentSplitEditor.jsx",
     "src/components/ProductContributionCard.jsx",
     "src/components/PublicSiteMenu.jsx",
