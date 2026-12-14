@@ -184,3 +184,54 @@ test('the Financial analysis page draws the position from the shared helper', ()
   const plan = readFileSync(new URL('../src/lib/expensePlan.js', import.meta.url), 'utf8')
   assert.match(plan, /export async function loadAllInvestorSupport\(today, options = \{\}\) \{[\s\S]*?collectPagedRows\(\(from, to\) => dbClient\.from\('expenses'\)[\s\S]*?\.eq\('entry_type', 'income'\)\.eq\('category', 'investor_support'\)\s*\.order\('id'\)\.range\(from, to\)\)/)
 })
+
+test('month by month walks the cash back from today and adds up to the all-time remainder', async () => {
+  const { buildPositionMonths } = await import('../src/lib/financialPosition.js')
+  const profitRows = [
+    { key: '2026-06', dateFrom: '2026-06-01', dateTo: '2026-06-30', income: 100, investorSupport: 50, spent: 170 },
+    { key: '2026-07', dateFrom: '2026-07-01', dateTo: '2026-07-31', income: 300, investorSupport: 0, spent: 200 },
+    { key: '2026-08', dateFrom: '2026-08-01', dateTo: '2026-08-14', income: 90, investorSupport: 10, spent: 40 },
+  ]
+  const spendingRows = [
+    { monthStart: '2026-06-01', category: 'rent', amount: 60 },
+    { monthStart: '2026-06-01', category: 'salary_cook', amount: 30 },
+    { monthStart: '2026-06-01', category: 'salary_waiter', amount: 20 },
+    { monthStart: '2026-06-01', category: 'charcoal', amount: 60 },
+    { monthStart: '2026-07-01', category: 'utilities', amount: 15 },
+  ]
+  // June closed with a loss the owner covered (+20 to the cash), July with a profit taken out (-70).
+  const closes = [{ monthStart: '2026-06-01', settledAmount: -20 }, { monthStart: '2026-07-01', settledAmount: 70 }]
+  const result = buildPositionMonths({ profitRows, spendingRows, closes, salaryProfiles: [], allTimeBalance: 90, today: '2026-08-14' })
+  assert.deepEqual(result.months.map(month => month.net), [-20, 100, 60])
+  assert.deepEqual(result.months.map(month => month.ownerSettled), [20, -70, 0])
+  assert.deepEqual(result.months.map(month => month.cashEnd), [0, 30, 90])
+  assert.equal(result.cashBefore, 0)
+  assert.deepEqual(result.months.map(month => month.current), [false, false, true])
+  const june = result.months[0]
+  assert.deepEqual([june.salaries, june.rent, june.utilities, june.otherSpent], [50, 60, 0, 60])
+  assert.equal(june.salaries + june.rent + june.utilities + june.otherSpent, june.spent)
+  assert.deepEqual(result.totals, { income: 490, investor: 60, spent: 410, salaries: 50, rent: 60, utilities: 15, otherSpent: 285, net: 140, ownerSettled: -50, cashEnd: 90, salaryOwed: 0 })
+
+  // What could not be read stays unknown instead of zero.
+  const blind = buildPositionMonths({ profitRows, allTimeBalance: 90, today: '2026-08-14' })
+  assert.equal(blind.months[0].rent, null)
+  assert.equal(blind.months[0].ownerSettled, null)
+  assert.equal(blind.months[0].cashEnd, null)
+  assert.equal(blind.months[0].salaryOwed, null)
+  assert.equal(blind.totals.cashEnd, 90)
+  assert.equal(buildPositionMonths({ profitRows: [] }), null)
+})
+
+test('month by month is drawn as a sideways-scrolling table fed by the helper', () => {
+  const card = readFileSync(new URL('../src/components/analysis/AnalysisPositionMonths.jsx', import.meta.url), 'utf8')
+  const page = readFileSync(new URL('../src/pages/AccountingAnalysis.jsx', import.meta.url), 'utf8')
+  assert.match(card, /export function PositionMonthsCard\(/)
+  assert.match(card, /className="overflow-x-auto /)
+  assert.match(card, /sticky left-0/)
+  assert.match(card, /scrollLeft = scroller\.current\.scrollWidth/)
+  // The card only draws: the month math stays in the helper.
+  assert.doesNotMatch(card, /getSalary|\.reduce\(|payments/)
+  assert.match(page, /buildPositionMonths\(\{\s+profitRows,/)
+  assert.match(page, /closes: ownerProfit\.data \? ownerProfit\.data\.closes : null/)
+  assert.match(page, /<PositionMonthsCard data=\{positionMonths\}/)
+})

@@ -106,6 +106,7 @@
     "src/components/analysis/AnalysisPlanDetail.jsx",
     "src/components/analysis/AnalysisDebts.jsx",
     "src/components/analysis/AnalysisPosition.jsx",
+    "src/components/analysis/AnalysisPositionMonths.jsx",
     "src/components/analysis/analysisPrimitives.jsx",
     "src/components/charts/BarChart.jsx",
     "src/components/charts/ChartKit.jsx",

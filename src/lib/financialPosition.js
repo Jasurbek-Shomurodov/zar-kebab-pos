@@ -4,6 +4,7 @@ import {
   getSalaryDue,
   getTotalSalaryDue,
 } from './expenses.js'
+import { spendingGroupOfCategory } from './accountingAnalysis.js'
 
 // Where the cafe stands today (Financial analysis › Overall). Nothing new is measured
 // here: it lines up figures the app already has so the gaps are visible.
@@ -123,4 +124,94 @@ export function buildPositionSteps(position) {
     { key: 'investor', kind: 'debt', amount: minus(position.investor?.remaining ?? null) },
     { key: 'position', kind: 'total', amount: position.position },
   ].filter(step => step.kind !== 'debt' || step.amount == null || step.amount !== 0 || step.key === 'salaryOwed')
+}
+
+// Month by month (Financial analysis › Overall): the same story as the ladder
+// above, one column per month since the cafe opened.
+//   income      cafe income + other income of the month
+//   investor    investor support recorded in the month
+//   spent       everything paid in the month; salaries, rent and utilities
+//               are shown apart when the per-category read is available
+//   net         income + investor − spent: what the month added to the cash
+//   ownerSettled what a closed month settled with the owner (migration 257):
+//               a profit taken out is minus, a covered loss is plus. It is
+//               part of the all-time remainder, so the months add up to it
+//   cashEnd     money on hand at the month's end, walked back from today's
+//               all-time remainder through each month's net and settlement
+//   salaryOwed  salary earned and not yet paid at the month's end (today for
+//               the running month), from the payroll ledger
+// `profitRows` come from buildMonthlyProfitRows, `spendingRows` from the
+// monthly breakdown (migration 261). Unknown figures stay null, never zero.
+export function buildPositionMonths({
+  profitRows = [],
+  spendingRows = null,
+  salaryProfiles = null,
+  // Closed months (ownerProfit.js closes). null = could not be read.
+  closes = null,
+  allTimeBalance = null,
+  today = null,
+} = {}) {
+  const rows = profitRows || []
+  if (!rows.length) return null
+  const paidByMonth = new Map()
+  for (const row of spendingRows || []) {
+    const group = spendingGroupOfCategory(row?.category) === 'salaries' ? 'salaries' : String(row?.category || '')
+    if (group !== 'salaries' && group !== 'rent' && group !== 'utilities') continue
+    const month = paidByMonth.get(row.monthStart) || { salaries: 0, rent: 0, utilities: 0 }
+    month[group] += whole(row.amount)
+    paidByMonth.set(row.monthStart, month)
+  }
+  const categoriesKnown = Array.isArray(spendingRows)
+  const closesKnown = Array.isArray(closes)
+  const settledByMonth = new Map((closes || []).map(close => [close.monthStart, whole(close.settledAmount)]))
+  const salaryKnown = Array.isArray(salaryProfiles)
+  const months = rows.map(row => {
+    const income = whole(row.income)
+    const investor = whole(row.investorSupport)
+    const spent = whole(row.spent)
+    const paid = categoriesKnown ? paidByMonth.get(row.dateFrom) || { salaries: 0, rent: 0, utilities: 0 } : null
+    return {
+      key: row.key,
+      monthStart: row.dateFrom,
+      dateTo: row.dateTo,
+      current: Boolean(today && today >= row.dateFrom && today <= row.dateTo && row.dateTo === today),
+      income,
+      investor,
+      spent,
+      salaries: paid ? paid.salaries : null,
+      rent: paid ? paid.rent : null,
+      utilities: paid ? paid.utilities : null,
+      otherSpent: paid ? spent - paid.salaries - paid.rent - paid.utilities : null,
+      net: income + investor - spent,
+      // Shown as the effect on the cash: the owner taking profit lowers it.
+      ownerSettled: closesKnown ? -(settledByMonth.get(row.dateFrom) || 0) || 0 : null,
+      cashEnd: null,
+      salaryOwed: salaryKnown ? getTotalSalaryDue(salaryProfiles, row.dateTo) : null,
+    }
+  })
+  // Walk the cash back from today: each month's end is the next month's end minus that month's net.
+  let cash = allTimeBalance == null || !closesKnown ? null : whole(allTimeBalance)
+  for (let index = months.length - 1; index >= 0; index -= 1) {
+    months[index].cashEnd = cash
+    if (cash != null) cash -= months[index].net + months[index].ownerSettled
+  }
+  const sum = key => months.reduce((total, month) => (total == null || month[key] == null ? null : total + month[key]), 0)
+  return {
+    months,
+    // Money on hand before the first shown month: zero when the list starts at the opening.
+    cashBefore: cash,
+    totals: {
+      income: sum('income'),
+      investor: sum('investor'),
+      spent: sum('spent'),
+      salaries: sum('salaries'),
+      rent: sum('rent'),
+      utilities: sum('utilities'),
+      otherSpent: sum('otherSpent'),
+      net: sum('net'),
+      ownerSettled: sum('ownerSettled'),
+      cashEnd: allTimeBalance == null ? null : whole(allTimeBalance),
+      salaryOwed: months.at(-1).salaryOwed,
+    },
+  }
 }

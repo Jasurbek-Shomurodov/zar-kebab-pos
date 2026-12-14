@@ -113,7 +113,8 @@ import { MoneyFlowCard, LargestPayments, DayFlowDialog } from '../components/ana
 import { PlanVsActualCard } from '../components/analysis/AnalysisPlan'
 import { InvestorSupportAllTimeDialog, InvestorSupportDialog } from '../components/analysis/AnalysisPlanDetail'
 import { PositionCard } from '../components/analysis/AnalysisPosition'
-import { buildFinancialPosition } from '../lib/financialPosition'
+import { PositionMonthsCard } from '../components/analysis/AnalysisPositionMonths'
+import { buildFinancialPosition, buildPositionMonths } from '../lib/financialPosition'
 import {
   closeBusinessDebt,
   debtMatchesSaved,
@@ -553,6 +554,16 @@ export default function AccountingAnalysis() {
     setDebts(current => ({ ...current, status: 'ready', data: saved }))
   }, [])
   const positionLoading = loading || positionMonthNow.status === 'loading' || growth.cashflowStatus === 'loading' || debtsNow.status === 'loading'
+  // Month by month under the ladder: the months the cash flow already loaded,
+  // the per-category payments of the breakdown and the payroll ledger.
+  const positionMonths = useMemo(() => (positionLoading ? null : buildPositionMonths({
+    profitRows,
+    spendingRows: breakdown.data ? breakdown.data.spending : null,
+    salaryProfiles: positionMonthNow.data ? positionMonthNow.data.salaryProfiles : null,
+    closes: ownerProfit.data ? ownerProfit.data.closes : null,
+    allTimeBalance: data?.allTimeBalance ?? null,
+    today: todayDate,
+  })), [positionLoading, profitRows, breakdown.data, ownerProfit.data, positionMonthNow.data, data?.allTimeBalance, todayDate])
   const financialPosition = useMemo(() => (positionLoading ? null : buildFinancialPosition({
     today: todayDate,
     salaryProfiles: positionMonthNow.data ? positionMonthNow.data.salaryProfiles : null,
@@ -809,6 +820,7 @@ export default function AccountingAnalysis() {
             onRetryDebts={() => setReloadKey(key => key + 1)}
             onOpenInvestor={() => setInvestorAllTimeOpen(true)}
           />
+          <PositionMonthsCard data={positionMonths} loading={positionLoading || breakdownStatus === 'loading' || ownerProfit.status === 'loading' || ownerProfit.status === 'idle'} l={l} lang={lang} />
           {investorAllTimeOpen && (
             <InvestorSupportAllTimeDialog
               today={todayDate}
