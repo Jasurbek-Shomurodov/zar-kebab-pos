@@ -111,6 +111,7 @@ import {
 } from '../components/analysis/AnalysisIncome'
 import { MoneyFlowCard, LargestPayments, DayFlowDialog } from '../components/analysis/AnalysisMoneyFlow'
 import { PlanVsActualCard } from '../components/analysis/AnalysisPlan'
+import { InvestorSupportAllTimeDialog, InvestorSupportDialog } from '../components/analysis/AnalysisPlanDetail'
 import { PositionCard } from '../components/analysis/AnalysisPosition'
 import { buildFinancialPosition } from '../lib/financialPosition'
 import {
@@ -123,6 +124,7 @@ import {
 } from '../lib/businessDebts'
 import {
   buildExpensePlan,
+  buildInvestorSupport,
   isMissingExpensePlansRpc,
   loadExpensePlanMonth,
   loadExpensePlans,
@@ -130,7 +132,7 @@ import {
   saveExpensePlan,
 } from '../lib/expensePlan'
 
-const EXPENSE_COLUMNS = 'id, entry_type, expense_date, category, payment_method, amount, vendor, description, created_at'
+const EXPENSE_COLUMNS = 'id, entry_type, expense_date, category, payment_method, amount, vendor, description, created_by_name, created_at'
 const MEAL_COLUMNS = 'business_date, average_daily_amount, present_employee_count, total_amount, source_type, finalized_at, created_at'
 // Runs at most `limit` loads at once so a month of daily buckets does not flood the API.
 function mapWithLimit(items, limit, load) {
@@ -202,6 +204,8 @@ export default function AccountingAnalysis() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [selectedKpi, setSelectedKpi] = useState(null)
+  const [investorOpen, setInvestorOpen] = useState(false)
+  const [investorAllTimeOpen, setInvestorAllTimeOpen] = useState(false)
   const [selectedDay, setSelectedDay] = useState(null)
   const requestRef = useRef(0)
   const previousPeriod = useMemo(() => getPreviousAnalysisMonthPeriod(dateFrom, dateTo), [dateFrom, dateTo])
@@ -648,6 +652,14 @@ export default function AccountingAnalysis() {
   const indicators = analysis?.indicators
   const previousIndicators = analysis?.previousIndicators
   const accountingSummary = analysis?.summary
+  // Behind the Investor support tile: the period's entries, with who gave each.
+  // A period inside the plan's month reads that month's rows, which also carry
+  // who recorded each entry; a longer period has the entries without that name.
+  const rangeInvestorSupport = useMemo(() => {
+    if (!analysis) return null
+    const monthRows = planReady && dateFrom >= planMonth && dateTo <= planMonthData.data.monthEnd ? planMonthData.data.expenses : null
+    return buildInvestorSupport({ dateFrom, dateTo, expenses: monthRows || analysis.entries })
+  }, [analysis, dateFrom, dateTo, planReady, planMonth, planMonthData.data])
   const cafeIncome = accountingSummary?.cafeIncome || 0
   const loyaltyIncome = accountingSummary?.loyaltyIncome || 0
   const netProfit = accountingSummary?.netProfit || 0
@@ -795,7 +807,17 @@ export default function AccountingAnalysis() {
             onSaveDebt={saveDebt}
             onCloseDebt={closeDebt}
             onRetryDebts={() => setReloadKey(key => key + 1)}
+            onOpenInvestor={() => setInvestorAllTimeOpen(true)}
           />
+          {investorAllTimeOpen && (
+            <InvestorSupportAllTimeDialog
+              today={todayDate}
+              l={l}
+              lang={lang}
+              onOpenHistory={() => openHistory('investor_support', 'income')}
+              onClose={() => setInvestorAllTimeOpen(false)}
+            />
+          )}
           <section aria-labelledby="analysis-growth-heading">
             <SectionHeading id="analysis-growth-heading" title={l.growthTitle} description={l.growthSub} />
             <div className="mb-5">
@@ -865,12 +887,23 @@ export default function AccountingAnalysis() {
                 sub={loading ? '' : otherIncomeTotal > 0 ? <>{l.otherIncomeSub}: <Money value={otherIncomeTotal} /></> : l.investorSupportSub}
                 tone="purple"
                 detailHint={l.tapForDetails}
-                onClick={loading ? null : () => setSelectedKpi(kpiDetails.investor)}
+                onClick={loading ? null : () => setInvestorOpen(true)}
               />
             </div>
             <SalesRow lang={lang} sales={loading ? null : analysis?.sales} previous={analysis?.previousSales} l={l} />
             {costAnomalies && <div className="mt-3"><CostAnomaliesNotice anomalies={costAnomalies} lang={lang} /></div>}
           </section>
+
+          {investorOpen && rangeInvestorSupport && (
+            <InvestorSupportDialog
+              support={rangeInvestorSupport}
+              period={periodLabel}
+              l={l}
+              lang={lang}
+              onOpenHistory={() => openHistory('investor_support', 'income')}
+              onClose={() => setInvestorOpen(false)}
+            />
+          )}
 
           {selectedKpi && (
             <KpiExplanationDialog

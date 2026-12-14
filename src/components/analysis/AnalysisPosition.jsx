@@ -1,6 +1,7 @@
 // Financial analysis › Overall › Where we stand today: money on hand, what is owed now
 // and the investor money not paid back, as a ladder of differences. The math
 // lives in src/lib/financialPosition.js; this file only draws it.
+import { ChevronRight } from 'lucide-react'
 import { Shimmer } from '../PageShimmer'
 import { buildPositionSteps } from '../../lib/financialPosition'
 import { formatCurrency } from '../../lib/formatCurrency'
@@ -37,13 +38,18 @@ function PlusMinusBadge({ value, l }) {
   return <span className={`ws-badge ${value < 0 ? 'ws-tone-negative' : 'ws-tone-positive'}`}>{value < 0 ? l.posInMinus : l.posInPlus}</span>
 }
 
-function Tile({ label, value, sub, tone, badge }) {
+// With `onOpen` the whole tile is a button that opens the detail behind it.
+function Tile({ label, value, sub, tone, badge, onOpen = null, openLabel = '' }) {
+  const Box = onOpen ? 'button' : 'div'
   return (
-    <div className="min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3">
-      <span className="ws-caption flex flex-wrap items-center gap-x-2 gap-y-1">{label}{badge}</span>
+    <Box
+      {...(onOpen ? { type: 'button', onClick: onOpen, 'aria-haspopup': 'dialog', title: openLabel } : {})}
+      className={`min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3 text-left ${onOpen ? 'transition-colors hover:bg-[#ebe8e5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cc4a00]' : ''}`}
+    >
+      <span className="ws-caption flex flex-wrap items-center gap-x-2 gap-y-1">{label}{badge}{onOpen && <ChevronRight size={14} className="flex-shrink-0" aria-hidden="true" />}</span>
       <span className={`mt-1 block whitespace-nowrap text-lg font-semibold leading-tight tracking-[-.01em] tabular-nums ${tone || 'text-[#22201d]'}`}>{value}</span>
       {sub && <span className="ws-caption mt-1 block leading-snug tabular-nums">{sub}</span>}
-    </div>
+    </Box>
   )
 }
 
@@ -101,8 +107,10 @@ function SalaryPeople({ people, l }) {
   )
 }
 
-export function PositionCard({ position, loading, l, lang, debts, debtsStatus, onSaveDebt, onCloseDebt, onRetryDebts }) {
-  const steps = buildPositionSteps(position)
+export function PositionCard({ position, loading, l, lang, debts, debtsStatus, onSaveDebt, onCloseDebt, onRetryDebts, onOpenInvestor = null }) {
+  // The ladder ends at what is left after the debts; the investor's money is shown
+  // as its own clear figure (owner's ask, 14 Dec 2026), not netted into a position.
+  const steps = buildPositionSteps(position).filter(step => step.key !== 'position')
   const scale = Math.max(1, ...steps.map(step => Math.abs(step.amount || 0)))
   const subFor = step => {
     if (step.key === 'cash') return l.posCashSub
@@ -130,7 +138,13 @@ export function PositionCard({ position, loading, l, lang, debts, debtsStatus, o
               <Tile label={l.posCash} value={signed(position.cash)} tone={position.cash != null && position.cash < 0 ? 'text-[#c4262c]' : ''} />
               <Tile label={l.posDebts} value={position.debts == null ? '—' : formatCurrency(position.debts)} sub={l.posDebtsSub} tone={position.debts > 0 ? 'text-[#9a5a00]' : ''} />
               <Tile label={l.posAfterDebts} value={signed(position.afterDebts)} tone={toneOf(position.afterDebts)} badge={<PlusMinusBadge value={position.afterDebts} l={l} />} />
-              <Tile label={l.posPosition} value={signed(position.position)} tone={toneOf(position.position)} badge={<PlusMinusBadge value={position.position} l={l} />} />
+              <Tile
+                label={l.posInvested}
+                value={position.investor ? formatCurrency(position.investor.invested) : '—'}
+                sub={position.investor ? fillText(l.posInvestedSub, { remaining: formatCurrency(position.investor.remaining), earned: formatCurrency(position.investor.earnedBack) }) : ''}
+                onOpen={position.investor?.invested > 0 ? onOpenInvestor : null}
+                openLabel={l.posInvestedOpen}
+              />
             </div>
 
             <div className="mt-5 overflow-x-auto">
@@ -150,7 +164,13 @@ export function PositionCard({ position, loading, l, lang, debts, debtsStatus, o
                     return (
                       <tr key={step.key} className={total ? 'border-y border-[#e4e1de] bg-[#f6f5f3]' : 'ws-row'}>
                         <th scope="row" className="px-3 py-2.5 font-normal">
-                          <span className={`block text-[#22201d] ${total ? 'font-semibold' : 'font-medium'}`}>{l[STEP_LABEL[step.key]]}</span>
+                          {step.key === 'investor' && onOpenInvestor ? (
+                            <button type="button" onClick={onOpenInvestor} aria-haspopup="dialog" title={l.posInvestedOpen} className="inline-flex items-center gap-1 text-left font-medium text-[#22201d] hover:underline">
+                              {l[STEP_LABEL[step.key]]}<ChevronRight size={14} className="flex-shrink-0 text-[#68655f]" aria-hidden="true" />
+                            </button>
+                          ) : (
+                            <span className={`block text-[#22201d] ${total ? 'font-semibold' : 'font-medium'}`}>{l[STEP_LABEL[step.key]]}</span>
+                          )}
                           {sub && <span className="ws-caption block tabular-nums">{sub}</span>}
                         </th>
                         <td aria-hidden="true" className="hidden px-3 py-2.5 sm:table-cell">

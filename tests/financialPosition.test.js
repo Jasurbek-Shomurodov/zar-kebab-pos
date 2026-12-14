@@ -172,4 +172,15 @@ test('the Financial analysis page draws the position from the shared helper', ()
   assert.doesNotMatch(card, /getSalary|\.reduce\(|payments/)
   assert.match(card, /PositionShimmer/)
   assert.doesNotMatch(card, /animate-spin|alert\(|confirm\(|console\.log/)
+  // Owner's ask (14 Dec 2026): the card shows how much was invested, not a
+  // position netted with the investment, and the figure opens who invested and when.
+  assert.match(card, /buildPositionSteps\(position\)\.filter\(step => step\.key !== 'position'\)/)
+  assert.match(card, /label=\{l\.posInvested\}\s+value=\{position\.investor \? formatCurrency\(position\.investor\.invested\) : '—'\}/)
+  assert.doesNotMatch(card, /<Tile label=\{l\.posPosition\}/)
+  assert.match(card, /step\.key === 'investor' && onOpenInvestor \? \(\s*<button type="button" onClick=\{onOpenInvestor\}/)
+  assert.match(page, /onOpenInvestor=\{\(\) => setInvestorAllTimeOpen\(true\)\}/)
+  assert.match(page, /<InvestorSupportAllTimeDialog\s+today=\{todayDate\}/)
+  // Every entry since opening, paged past the 1000-row cap.
+  const plan = readFileSync(new URL('../src/lib/expensePlan.js', import.meta.url), 'utf8')
+  assert.match(plan, /export async function loadAllInvestorSupport\(today, options = \{\}\) \{[\s\S]*?collectPagedRows\(\(from, to\) => dbClient\.from\('expenses'\)[\s\S]*?\.eq\('entry_type', 'income'\)\.eq\('category', 'investor_support'\)\s*\.order\('id'\)\.range\(from, to\)\)/)
 })

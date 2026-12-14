@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js'
+import { collectPagedRows } from './orderHistory.js'
 import { loadMonthlyEstimateBundle } from './accountingSummary.js'
 import { composeSalaryProfiles, SALARY_GROUP_CATEGORY } from './accountingAnalysis.js'
 import {
@@ -342,27 +343,62 @@ export function buildPlanCategoryPayments({ monthStart, today, expenses = [], ca
     .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount)
 }
 
-// Investor help received in the plan's month: income entries recorded as
-// investor support, newest first. It is money in, so it is shown beside the
-// plan and never counted as spending or as cafe income.
-export function buildPlanInvestorSupport({ monthStart, today, expenses = [] }) {
-  const { cutoff } = planWindow(monthStart, today)
+// Investor help received between two dates: income entries recorded as
+// investor support, newest first, each with who gave it (the entry's "from"
+// field), the note, and who typed it in and when. It is money in, so it is
+// never counted as spending or as cafe income.
+export function buildInvestorSupport({ dateFrom, dateTo, expenses = [] }) {
   const entries = (expenses || [])
     .filter(row => {
       const date = String(row?.expense_date || '').slice(0, 10)
-      return normalizeExpenseEntryType(row?.entry_type) === 'income' && row?.category === 'investor_support' && date >= monthStart && date <= cutoff
+      return normalizeExpenseEntryType(row?.entry_type) === 'income' && row?.category === 'investor_support' && date >= dateFrom && date <= dateTo
     })
     .map(row => ({
       id: String(row.id),
       date: String(row.expense_date || '').slice(0, 10),
-      vendor: row.vendor || '',
-      description: row.description || '',
+      vendor: String(row.vendor || '').trim(),
+      description: String(row.description || '').trim(),
       method: row.payment_method || 'cash',
       amount: normalizeExpenseAmount(row.amount),
+      recordedBy: String(row.created_by_name || '').trim(),
+      recordedAt: row.created_at || '',
     }))
     .filter(row => row.amount > 0)
     .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount)
   return { entries, total: entries.reduce((sum, row) => sum + row.amount, 0) }
+}
+
+// The same entries for the plan's month (to today in a running month).
+export function buildPlanInvestorSupport({ monthStart, today, expenses = [] }) {
+  const { cutoff } = planWindow(monthStart, today)
+  return buildInvestorSupport({ dateFrom: monthStart, dateTo: cutoff, expenses })
+}
+
+// Every investor help entry since opening, for the popup behind "Total
+// invested". Paged, because PostgREST caps a select at 1000 rows.
+export async function loadAllInvestorSupport(today, options = {}) {
+  const dbClient = options.dbClient || supabase
+  const rows = await collectPagedRows((from, to) => dbClient.from('expenses')
+    .select('id, entry_type, expense_date, category, payment_method, amount, vendor, description, created_by_name, created_at')
+    .eq('entry_type', 'income').eq('category', 'investor_support')
+    .order('id').range(from, to))
+  return buildInvestorSupport({ dateFrom: '0000-01-01', dateTo: String(today).slice(0, 10), expenses: rows })
+}
+
+// Who gave how much: the entries grouped by their "from" field as it was
+// typed (an empty one is its own group), largest first, with each share.
+export function groupInvestorSupportByGiver(entries = []) {
+  const total = entries.reduce((sum, row) => sum + row.amount, 0)
+  const groups = new Map()
+  for (const row of entries) {
+    const group = groups.get(row.vendor) || { name: row.vendor, amount: 0, count: 0 }
+    group.amount += row.amount
+    group.count += 1
+    groups.set(row.vendor, group)
+  }
+  return [...groups.values()]
+    .map(group => ({ ...group, sharePct: total > 0 ? Math.round((group.amount / total) * 1000) / 10 : 0 }))
+    .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name))
 }
 
 // The chart view of Plan and actual: rows that have a plan, most left to pay

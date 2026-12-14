@@ -1,14 +1,15 @@
 // Financial analysis › Plan and actual: the popup behind a row. Salaries opens
 // into employees (planned, paid, left, with a paid bar each); every other row
 // opens into the month's payments. The math lives in src/lib/expensePlan.js.
-import { Fragment, useId, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { ExternalLink, HelpCircle } from 'lucide-react'
 import WorkspaceDialog from '../WorkspaceDialog'
+import { Shimmer } from '../PageShimmer'
 import { SALARY_GROUP_CATEGORY } from '../../lib/accountingAnalysis'
-import { buildPlanCategoryPayments, buildPlanInvestorSupport, buildSalaryPlanPeople } from '../../lib/expensePlan'
+import { buildPlanCategoryPayments, buildPlanInvestorSupport, buildSalaryPlanPeople, groupInvestorSupportByGiver, loadAllInvestorSupport } from '../../lib/expensePlan'
 import { expenseDescriptionLabel, expensePaymentMethodLabel } from '../../lib/expenses'
 import { formatCurrency } from '../../lib/formatCurrency'
-import { formatLongDate, formatMonthYear } from '../../lib/dateFormat'
+import { formatLongDate, formatLongDateTime, formatMonthYear } from '../../lib/dateFormat'
 import { Segmented, fillText, formatPct } from './analysisPrimitives'
 
 const STATUS_TONE = { paid: 'text-[#1d7a52]', partial: 'text-[#9a5a00]', unpaid: 'text-[#c4262c]', none: 'text-[#68655f]' }
@@ -238,17 +239,28 @@ export function PlanRowDialog({ row, monthStart, today, salaryProfiles, expenses
   )
 }
 
-// Investor help received in the month: every entry with its date and amount.
-export function PlanInvestorDialog({ monthStart, today, expenses, l, lang, onOpenHistory, onClose }) {
-  const support = useMemo(() => buildPlanInvestorSupport({ monthStart, today, expenses }), [monthStart, today, expenses])
-  const month = formatMonthYear(monthStart, lang, monthStart)
+// Investor help in a period: who gave how much, then every entry with its
+// date, giver, amount, how it was paid, the note, and who recorded it.
+// `support` comes from buildInvestorSupport / buildPlanInvestorSupport; while
+// it is still loading (status 'loading') or could not be read ('failed') the
+// popup shows a shimmer or a retry instead.
+const NO_ENTRIES = []
+export function InvestorSupportDialog({ support, status = 'ready', onRetry, period, l, lang, onOpenHistory, onClose }) {
+  const ready = status === 'ready' && support
+  const entries = ready ? support.entries : NO_ENTRIES
+  const givers = useMemo(() => groupInvestorSupportByGiver(entries), [entries])
+  const tiles = [
+    [l.planInvestorTotal, ready ? formatCurrency(support.total) : '—'],
+    [l.planInvestorEntries, ready ? String(entries.length) : '—'],
+    [l.planInvestorGivers, ready ? String(givers.length) : '—'],
+  ]
   return (
     <WorkspaceDialog
       title={l.investorSupport}
-      description={fillText(l.planInvestorSub, { month })}
+      description={fillText(l.planInvestorSub, { month: period })}
       onClose={onClose}
       closeLabel={l.close}
-      size="lg"
+      size="3xl"
       bodyClassName="space-y-5"
       footer={onOpenHistory ? (
         <button type="button" onClick={onOpenHistory} className="ws-btn ws-btn-outline">
@@ -256,11 +268,113 @@ export function PlanInvestorDialog({ monthStart, today, expenses, l, lang, onOpe
         </button>
       ) : null}
     >
-      <div className="rounded-[10px] bg-[#f6f5f3] px-4 py-3">
-        <span className="ws-caption block">{l.planInvestorTotal}</span>
-        <span className="mt-1 block whitespace-nowrap text-lg font-semibold tabular-nums text-[#22201d]">{formatCurrency(support.total)}</span>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2 sm:gap-3">
+        {tiles.map(([label, value]) => (
+          <div key={label} className="min-w-0 rounded-[10px] bg-[#f6f5f3] px-4 py-3">
+            <span className="ws-caption block truncate">{label}</span>
+            <span className="mt-1 block whitespace-nowrap text-base font-semibold tabular-nums text-[#22201d] sm:text-lg">{value}</span>
+          </div>
+        ))}
       </div>
-      <Payments payments={support.entries} heading={l.planInvestorEntries} emptyText={l.planInvestorNone} lang={lang} />
+      <p className="ws-caption">{l.planInvestorRule}</p>
+      {status === 'loading' ? (
+        <div role="status" aria-busy="true" className="space-y-3">
+          <span className="sr-only">{l.posLoading}</span>
+          {[0, 1, 2, 3, 4].map(index => (
+            <div key={index} className="flex items-center gap-4">
+              <Shimmer className="h-5 w-28 rounded-md" />
+              <Shimmer className="h-5 min-w-0 flex-1 rounded-md" />
+              <Shimmer className="h-5 w-32 rounded-md" />
+            </div>
+          ))}
+        </div>
+      ) : status === 'failed' ? (
+        <div role="alert" className="ws-notice ws-tone-negative flex flex-wrap items-center justify-between gap-3">
+          <span>{l.planInvestorLoadFailed}</span>
+          {onRetry && <button type="button" onClick={onRetry} className="ws-btn ws-btn-outline ws-btn-sm">{l.retry}</button>}
+        </div>
+      ) : !support.entries.length ? (
+        <p className="py-6 text-center text-sm font-medium text-[#68655f]">{l.planInvestorNone}</p>
+      ) : (
+        <>
+          <div>
+            <h3 className="text-sm font-semibold text-[#22201d]">{l.planInvestorByGiver}</h3>
+            <ol className="mt-2 divide-y divide-[#efece9]">
+              {givers.map(giver => (
+                <li key={giver.name} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-semibold text-[#22201d]">{giver.name || l.planInvestorNoName}</span>
+                    <span className="block text-xs text-[#68655f]">{fillText(l.planInvestorCount, { count: giver.count })} · {formatPct(giver.sharePct, lang)}</span>
+                  </span>
+                  <span className="whitespace-nowrap text-right text-[13px] font-semibold tabular-nums text-[#22201d]">{formatCurrency(giver.amount)}</span>
+                  <span className="col-span-2 h-1 overflow-hidden rounded-full bg-[#efece9]" aria-hidden="true"><span className="block h-full rounded-full bg-[#2a78d6]" style={{ width: `${giver.sharePct}%` }} /></span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="overflow-x-auto lg:overflow-visible">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="ws-table-head lg:sticky lg:top-[-16px] lg:z-10">
+                <tr>
+                  <HeadCell label={l.planInvestorDate} help={l.planInvestorHelpDate} />
+                  <HeadCell label={l.planInvestorFrom} help={l.planInvestorHelpFrom} />
+                  <HeadCell label={l.planInvestorAmount} help={l.planInvestorHelpAmount} align="right" />
+                  <HeadCell label={l.planInvestorMethod} help={l.planInvestorHelpMethod} />
+                  <HeadCell label={l.planInvestorNote} help={l.planInvestorHelpNote} />
+                  <HeadCell label={l.planInvestorRecorded} help={l.planInvestorHelpRecorded} edge />
+                </tr>
+              </thead>
+              <tbody>
+                {support.entries.map(entry => (
+                  <tr key={entry.id} className="ws-row align-top">
+                    <th scope="row" className="whitespace-nowrap px-3 py-2.5 font-semibold text-[#22201d]">{formatLongDate(entry.date, lang, entry.date)}</th>
+                    <td className="px-3 py-2.5 text-[#22201d]">{entry.vendor || <span className="text-[#68655f]">{l.planInvestorNoName}</span>}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(entry.amount)}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-[#68655f]">{expensePaymentMethodLabel(entry.method, lang)}</td>
+                    <td className="max-w-[18rem] whitespace-pre-line px-3 py-2.5 text-[#68655f] [overflow-wrap:anywhere]">{expenseDescriptionLabel(entry.description, lang) || '—'}</td>
+                    <td className="px-3 py-2.5 text-xs text-[#68655f]">
+                      {entry.recordedBy && <span className="block whitespace-nowrap font-medium text-[#22201d]">{entry.recordedBy}</span>}
+                      {entry.recordedAt && <span className="block whitespace-nowrap tabular-nums">{formatLongDateTime(entry.recordedAt, lang, '')}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-[#e4e1de]">
+                  <th scope="row" colSpan={2} className="px-3 py-3 font-semibold text-[#22201d]">{l.planTotal}</th>
+                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(support.total)}</td>
+                  <td colSpan={3} />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </>
+      )}
     </WorkspaceDialog>
   )
+}
+
+// Everything the investor put in since opening, opened from "Total invested"
+// on Overall. Loaded when the popup opens.
+export function InvestorSupportAllTimeDialog({ today, l, lang, onOpenHistory, onClose }) {
+  const [state, setState] = useState({ status: 'loading', support: null })
+  const load = useCallback(() => {
+    let active = true
+    setState({ status: 'loading', support: null })
+    loadAllInvestorSupport(today)
+      .then(support => { if (active) setState({ status: 'ready', support }) })
+      .catch(error => {
+        console.error('[analysis] investor help was not loaded:', error)
+        if (active) setState({ status: 'failed', support: null })
+      })
+    return () => { active = false }
+  }, [today])
+  useEffect(() => load(), [load])
+  return <InvestorSupportDialog support={state.support} status={state.status} onRetry={load} period={l.planInvestorAllTime} l={l} lang={lang} onOpenHistory={onOpenHistory} onClose={onClose} />
+}
+
+// The month's investor help, opened from the Plan and actual tile.
+export function PlanInvestorDialog({ monthStart, today, expenses, l, lang, onOpenHistory, onClose }) {
+  const support = useMemo(() => buildPlanInvestorSupport({ monthStart, today, expenses }), [monthStart, today, expenses])
+  return <InvestorSupportDialog support={support} period={formatMonthYear(monthStart, lang, monthStart)} l={l} lang={lang} onOpenHistory={onOpenHistory} onClose={onClose} />
 }

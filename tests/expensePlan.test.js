@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs'
 import {
   PLAN_EDITABLE_CATEGORIES,
   buildExpensePlan,
+  buildInvestorSupport,
   buildPlanInvestorSupport,
+  groupInvestorSupportByGiver,
   buildPlanProgress,
   buildPlanCategoryPayments,
   buildSalaryPlanPeople,
@@ -351,6 +353,33 @@ test('investor help of the month is listed beside the plan and never counted as 
   // A running month stops at today.
   assert.equal(buildPlanInvestorSupport({ ...input, monthStart: '2026-12-01', expenses: [...input.expenses, income('investor_support', 2000000, '2026-12-20', 'i6')] }).total, 7000000)
   assert.deepEqual(buildPlanInvestorSupport({ monthStart: '2026-11-01', today: '2026-12-14' }), { entries: [], total: 0 })
+  // Behind the popup: who gave, when, how, the note, and who recorded it (owner's ask, 14 Dec 2026).
+  const rows = [
+    { id: 'g1', entry_type: 'income', category: 'investor_support', expense_date: '2026-12-03', amount: 12470800, payment_method: 'cash', vendor: ' Game club ', description: 'for salaries', created_by_name: 'Owner', created_at: '2026-12-03T13:46:00Z' },
+    { id: 'g2', entry_type: 'income', category: 'investor_support', expense_date: '2026-12-11', amount: 6000000, payment_method: 'terminal', vendor: 'Game club', description: '', created_by_name: 'Accountant', created_at: '2026-12-11T15:04:00Z' },
+    { id: 'g3', entry_type: 'income', category: 'investor_support', expense_date: '2026-12-12', amount: 1529200, payment_method: 'card', vendor: '' },
+    { id: 'g4', entry_type: 'income', category: 'investor_support', expense_date: '2026-11-30', amount: 900000, vendor: 'Earlier' },
+    { id: 'g5', entry_type: 'expense', category: 'investor_support', expense_date: '2026-12-05', amount: 400000, vendor: 'Not income' },
+  ]
+  const range = buildInvestorSupport({ dateFrom: '2026-12-01', dateTo: '2026-12-14', expenses: rows })
+  assert.deepEqual(range.entries.map(entry => entry.id), ['g3', 'g2', 'g1'])
+  assert.equal(range.total, 20000000)
+  assert.deepEqual(range.entries[2], { id: 'g1', date: '2026-12-03', vendor: 'Game club', description: 'for salaries', method: 'cash', amount: 12470800, recordedBy: 'Owner', recordedAt: '2026-12-03T13:46:00Z' })
+  assert.deepEqual(groupInvestorSupportByGiver(range.entries), [
+    { name: 'Game club', amount: 18470800, count: 2, sharePct: 92.4 },
+    { name: '', amount: 1529200, count: 1, sharePct: 7.6 },
+  ])
+  assert.deepEqual(groupInvestorSupportByGiver([]), [])
+  // Both investor tiles open the same table popup; neither opens a plain explanation.
+  const detail = readPageSource('src/components/analysis/AnalysisPlanDetail.jsx')
+  const page = readPageSource('src/pages/AccountingAnalysis.jsx')
+  assert.match(detail, /export function PlanInvestorDialog[\s\S]*?<InvestorSupportDialog support=\{support\}/)
+  assert.match(page, /buildInvestorSupport\(\{ dateFrom, dateTo, expenses: monthRows \|\| analysis\.entries \}\)/)
+  assert.match(page, /label=\{l\.investorSupport\}[\s\S]{0,400}?onClick=\{loading \? null : \(\) => setInvestorOpen\(true\)\}/)
+  for (const key of ['planInvestorFrom', 'planInvestorDate', 'planInvestorAmount', 'planInvestorMethod', 'planInvestorNote', 'planInvestorRecorded']) {
+    assert.match(detail, new RegExp(`label=\\{l\\.${key}\\}`))
+  }
+  assert.match(page, /const EXPENSE_COLUMNS = '[^']*created_by_name[^']*'/)
 })
 
 test('an employee who joined or left mid-month has only those days as the month\'s salary', () => {
