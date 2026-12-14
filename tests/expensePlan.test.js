@@ -61,10 +61,11 @@ test('plan and actual lists salary, rent, utilities and bazaar first, then other
   assert.deepEqual(plan.rows.map(row => row.key), ['salaries', 'rent', 'utilities', 'products_bazaar', 'marketing', 'repair'])
 
   const byKey = Object.fromEntries(plan.rows.map(row => [row.key, row]))
-  // Salary uses the payroll helper: nothing recalculated here.
+  // Salary: what the month's payroll says was earned, against the salary paid
+  // during the same month (the cook's 1 000 000 on the 10th).
   assert.equal(byKey.salaries.planned, salary.expectedSalaryCost)
-  assert.equal(byKey.salaries.actual, salary.appliedPayments)
-  assert.equal(byKey.salaries.remaining, salary.remainingSalary)
+  assert.equal(byKey.salaries.actual, 1000000)
+  assert.equal(byKey.salaries.remaining, salary.expectedSalaryCost - 1000000)
   assert.equal(byKey.salaries.editable, false)
   assert.deepEqual([byKey.rent.planned, byKey.rent.actual, byKey.rent.remaining, byKey.rent.usedPct], [20000000, 20000000, 0, 100])
   // Over plan: nothing left, the excess is reported, never a negative remainder.
@@ -75,7 +76,7 @@ test('plan and actual lists salary, rent, utilities and bazaar first, then other
   assert.deepEqual([byKey.repair.planned, byKey.repair.remaining, byKey.repair.usedPct, byKey.repair.actual], [null, null, null, 700000])
 
   assert.equal(plan.totals.planned, salary.expectedSalaryCost + 20000000 + 3000000 + 40000000 + 2000000)
-  assert.equal(plan.totals.actual, salary.appliedPayments + 20000000 + 3500000 + 30000000 + 700000)
+  assert.equal(plan.totals.actual, 1000000 + 20000000 + 3500000 + 30000000 + 700000)
   assert.equal(plan.totals.unplanned, 700000)
   assert.equal(plan.totals.overBy, 500000)
   // Staff meals are information (296) and December rows belong to December.
@@ -257,7 +258,7 @@ test('the Salaries row opens into employees whose figures add up to the row', ()
   // The popup never disagrees with the row it opens from.
   assert.equal(detail.totals.planned, row.planned)
   // Salary typed into Accounting by hand has no employee: it counts as paid on the row only.
-  assert.equal(detail.totals.remaining - detail.recordedSalary, row.remaining)
+  assert.equal(detail.totals.remaining, row.remaining)
   assert.equal(detail.recordedSalary, 400000)
   assert.equal(detail.totals.paid + detail.recordedSalary, row.actual)
 
@@ -275,7 +276,7 @@ test('salary detail of a running month stops at today', () => {
   const detail = buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13', salaryProfiles: [], expenses: [expense('salary_hall', 100000, '2026-12-14', { id: 'x' }), expense('salary_hall', 50000, '2026-12-13', { id: 'y' })] })
   assert.deepEqual(detail.people, [])
   assert.equal(detail.recordedSalary, 50000)
-  assert.deepEqual(buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13' }).totals, { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0 })
+  assert.deepEqual(buildSalaryPlanPeople({ monthStart: '2026-12-01', today: '2026-12-13' }).totals, { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0, extra: 0 })
 })
 
 test('Plan and actual rows open a popup that only draws the shared figures', () => {
@@ -368,4 +369,43 @@ test('an employee who joined or left mid-month has only those days as the month\
   assert.equal(byName['Left on the 15th'].salary, 4500000)
   assert.equal(byName['Monthly, joined on the 16th'].salary, 4500000)
   assert.equal(buildExpensePlan(input).rows[0].planned, 13500000)
+})
+
+test('salary paid counts only payments made in the selected month, whatever older debt they settled', () => {
+  // The owner's rule (14 Dec 2026). An employee owed October salary is paid
+  // 5 000 000 in November: November shows 5 000 000 paid, not 0, and money
+  // paid in October or December stays in those months.
+  const owedFromOctober = {
+    id: 'a', employee_name: 'Owed from October', joined_at: '2026-10-01',
+    rates: [{ id: 'ra', salary_profile_id: 'a', effective_from: '2026-10-01', amount: 300000, daily_amount: 300000, rate_unit: 'daily' }],
+    payments: [
+      { id: 'p0', salary_profile_id: 'a', paid_date: '2026-10-20', amount: 1000000 },
+      { id: 'p1', salary_profile_id: 'a', paid_date: '2026-11-10', amount: 2000000 },
+      { id: 'p2', salary_profile_id: 'a', paid_date: '2026-11-25', amount: 3000000 },
+      { id: 'p3', salary_profile_id: 'a', paid_date: '2026-12-05', amount: 4000000 },
+    ],
+    bonuses: [], fines: [], absences: [],
+  }
+  // Paid more in November than the month's salary: the rest is an advance or older salary.
+  const paidAhead = { ...owedFromOctober, id: 'b', employee_name: 'Paid ahead', joined_at: '2026-11-21',
+    rates: [{ id: 'rb', salary_profile_id: 'b', effective_from: '2026-11-21', amount: 100000, daily_amount: 100000, rate_unit: 'daily' }],
+    payments: [{ id: 'p9', salary_profile_id: 'b', paid_date: '2026-11-30', amount: 1500000 }] }
+  const input = { monthStart: '2026-11-01', today: '2026-12-14', salaryProfiles: [owedFromOctober, paidAhead] }
+  const detail = buildSalaryPlanPeople(input)
+  const byName = Object.fromEntries(detail.people.map(person => [person.name, person]))
+  assert.deepEqual(
+    [byName['Owed from October'].planned, byName['Owed from October'].paid, byName['Owed from October'].remaining, byName['Owed from October'].extra, byName['Owed from October'].status],
+    [9000000, 5000000, 4000000, 0, 'partial'],
+  )
+  assert.deepEqual(
+    [byName['Paid ahead'].planned, byName['Paid ahead'].paid, byName['Paid ahead'].remaining, byName['Paid ahead'].extra, byName['Paid ahead'].paidPct, byName['Paid ahead'].status],
+    [1000000, 1500000, 0, 500000, 100, 'paid'],
+  )
+  const plan = buildExpensePlan(input)
+  const row = plan.rows[0]
+  // One employee paid ahead never hides what another is still owed.
+  assert.deepEqual([row.planned, row.actual, row.remaining, row.overBy, row.usedPct], [10000000, 6500000, 4000000, 0, 60])
+  assert.equal(plan.salaryPaidBeyondMonth, 500000)
+  // December, still running on the 14th, takes only December's payment.
+  assert.equal(buildSalaryPlanPeople({ ...input, monthStart: '2026-12-01' }).people.find(person => person.name === 'Owed from October').paid, 4000000)
 })

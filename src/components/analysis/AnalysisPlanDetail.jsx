@@ -52,6 +52,7 @@ function changes(person, l) {
     person.absenceCut > 0 && fillText(l.planDetailAbsent, { days: person.absentDays, amount: formatCurrency(person.absenceCut) }),
     person.bonuses > 0 && fillText(l.planDetailBonus, { amount: formatCurrency(person.bonuses) }),
     person.fines > 0 && fillText(l.planDetailFine, { amount: formatCurrency(person.fines) }),
+    person.extra > 0 && fillText(l.planDetailExtra, { amount: formatCurrency(person.extra) }),
   ].filter(Boolean).join(' · ')
 }
 
@@ -63,7 +64,7 @@ function SalaryPeople({ detail, l, lang }) {
   if (!detail.people.length) return <p className="py-6 text-center text-sm font-medium text-[#68655f]">{l.planDetailNoPeople}</p>
   return (
     <div>
-      <p className="ws-caption">{l.planDetailFormula}</p>
+      <p className="ws-caption">{l.planDetailFormula} {l.planDetailPaidRule}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="ws-caption tabular-nums">{fillText(l.planDetailCounts, detail.counts)}</p>
         <Segmented

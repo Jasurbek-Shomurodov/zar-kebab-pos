@@ -366,8 +366,8 @@ export function PlanVsActualCard({
                 : <PlanTable plan={plan} l={l} lang={lang} categoryName={categoryName} sourceNote={sourceNote} canEdit={canEdit} onEdit={editRow} onOpenSettings={onOpenSettings} onOpenRow={setOpenKey} />}
             </div>
 
-            {plan.salaryPaidOutsideMonth > 0 && (
-              <p className="ws-caption mt-3">{fillText(l.planSalaryOutside, { amount: formatCurrency(plan.salaryPaidOutsideMonth) })}</p>
+            {plan.salaryPaidBeyondMonth > 0 && (
+              <p className="ws-caption mt-3">{fillText(l.planSalaryOutside, { amount: formatCurrency(plan.salaryPaidBeyondMonth) })}</p>
             )}
 
             {plansStatus === 'missing' && <p className="ws-caption mt-4">{l.planMigration}</p>}

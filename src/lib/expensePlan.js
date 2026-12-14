@@ -3,6 +3,7 @@ import { loadMonthlyEstimateBundle } from './accountingSummary.js'
 import { composeSalaryProfiles, SALARY_GROUP_CATEGORY } from './accountingAnalysis.js'
 import {
   buildSalaryBonusExpenseRows,
+  buildSalaryPaymentExpenseRows,
   getSalaryAccruedAmount,
   getSalaryMonthEndDate,
   getSelectedMonthSalaryOperatingSummary,
@@ -15,8 +16,9 @@ import {
 // exist: payroll (the month's salary cost, the same figure Monthly estimate
 // uses), and rent and utilities from Settings. Every other category takes its
 // plan from monthly_expense_plans (migration 300). Actuals are the month's
-// recorded spending; salary counts only what was paid toward this month, so
-// an advance or an old debt never reads as this month's plan being used up.
+// recorded spending. Salary uses only the selected month on both sides (the
+// owner's rule, 14 Dec 2026): what each employee earned in the month against
+// the salary paid to them during it, whatever older debt that money settled.
 
 // Categories whose plan the owner types in. Must match migration 300.
 export const PLAN_EDITABLE_CATEGORIES = [
@@ -138,6 +140,24 @@ function isRecordedSalaryCategory(key) {
   return String(key || '').startsWith('salary_') && key !== 'salary_one_time'
 }
 
+// The Salaries row from the employees behind it. Left to pay is the sum of what
+// each employee is still short for the month: one employee paid more than they
+// earned never hides what another is owed, so it is not planned minus paid.
+function salaryPlanRow(salary, recordedSalary) {
+  const planned = salary.totals.planned
+  const hasPlan = planned > 0
+  return {
+    key: SALARY_GROUP_CATEGORY,
+    source: 'payroll',
+    editable: false,
+    planned: hasPlan ? planned : null,
+    actual: salary.totals.paid + recordedSalary,
+    remaining: hasPlan ? salary.totals.remaining : null,
+    overBy: 0,
+    usedPct: hasPlan ? Math.round(((planned - salary.totals.remaining) / planned) * 1000) / 10 : null,
+  }
+}
+
 export function buildExpensePlan({
   monthStart,
   today,
@@ -150,8 +170,7 @@ export function buildExpensePlan({
   const { monthEnd, status, cutoff } = planWindow(monthStart, today)
   const manual = planExpenses(expenses, monthStart, cutoff)
   const byCategory = { ...summarizeExpenses(manual).byCategory }
-  const salary = getSelectedMonthSalaryOperatingSummary(salaryProfiles, cutoff)
-  const bonusTotal = summarizeExpenses(buildSalaryBonusExpenseRows(salaryProfiles, monthStart, cutoff)).total
+  const salary = buildSalaryPlanPeople({ monthStart, today, salaryProfiles, expenses })
   // Hand-recorded salary rows (not one-time) are salary money too, outside the payroll plan.
   let recordedSalary = 0
   for (const key of Object.keys(byCategory)) {
@@ -163,7 +182,7 @@ export function buildExpensePlan({
 
   const planFor = key => (plans?.byCategory?.[key] > 0 ? plans.byCategory[key] : null)
   const rows = [
-    planRow(SALARY_GROUP_CATEGORY, 'payroll', salary.expectedSalaryCost + bonusTotal, salary.appliedPayments + bonusTotal + recordedSalary, false),
+    salaryPlanRow(salary, recordedSalary),
     planRow('rent', 'settings', normalizeExpenseAmount(monthlyRentUzs), byCategory.rent || 0, false),
     planRow('utilities', 'settings', normalizeExpenseAmount(monthlyUtilitiesUzs), byCategory.utilities || 0, false),
     planRow('products_bazaar', 'plan', planFor('products_bazaar'), byCategory.products_bazaar || 0, true),
@@ -197,8 +216,9 @@ export function buildExpensePlan({
     totals,
     // Categories that can still get a plan and are not in the table yet.
     addable: PLAN_EDITABLE_CATEGORIES.filter(key => !shown.has(key)),
-    // Salary paid this month for earlier months or ahead of it: real cash, outside this month's plan.
-    salaryPaidOutsideMonth: salary.excludedPayments,
+    // Salary paid in the month beyond what those employees earned in it
+    // (advances, earlier months' salary). It is part of the row's paid amount.
+    salaryPaidBeyondMonth: salary.totals.extra,
   }
 }
 
@@ -209,7 +229,8 @@ export function buildExpensePlan({
 // actually owed for the month, `planned`, is that salary minus the days marked
 // absent, plus bonuses, minus fines, so
 //   planned = salary - absenceCut + bonuses - fines
-// holds for every employee, and planned and paid add up to the row (paid
+// holds for every employee. `paid` is the salary paid to them during the same
+// month and nothing else. Planned, paid and left add up to the row (paid
 // together with `recordedSalary`: salary typed into Accounting by hand, which
 // has no employee).
 export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], expenses = [] }) {
@@ -219,7 +240,9 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
       const summary = getSelectedMonthSalaryOperatingSummary([profile], cutoff)
       const bonuses = summary.accruedBonuses + summarizeExpenses(buildSalaryBonusExpenseRows([profile], monthStart, cutoff)).total
       const planned = summary.expectedSalaryCost + bonuses - summary.accruedBonuses
-      const paid = summary.appliedPayments + bonuses - summary.accruedBonuses
+      // Paid: salary payments dated in the month (to today in a running
+      // month), plus bonuses handed over in cash, which are paid as they are given.
+      const paid = summarizeExpenses(buildSalaryPaymentExpenseRows([profile], monthStart, cutoff)).total + bonuses - summary.accruedBonuses
       const salary = getSalaryAccruedAmount({ ...profile, absences: [] }, monthStart, monthEnd)
       const absenceCut = salary - summary.projectedSalary
       const absentDays = new Set((profile?.absences || [])
@@ -238,11 +261,13 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
         planned,
         paid,
         remaining,
-        paidPct: planned > 0 ? Math.round((paid / planned) * 1000) / 10 : null,
+        // Paid in the month above what was earned in it: an advance or older salary.
+        extra: Math.max(0, paid - planned),
+        paidPct: planned > 0 ? Math.round((Math.min(paid, planned) / planned) * 1000) / 10 : null,
         status: remaining <= 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
       }
     })
-    .filter(row => row.planned > 0 || row.salary > 0)
+    .filter(row => row.planned > 0 || row.salary > 0 || row.paid > 0)
     .sort((a, b) => b.remaining - a.remaining || b.planned - a.planned || a.name.localeCompare(b.name))
   const recordedSalary = planExpenses(expenses, monthStart, cutoff)
     .filter(row => isRecordedSalaryCategory(row?.category))
@@ -255,7 +280,8 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
     planned: sum.planned + row.planned,
     paid: sum.paid + row.paid,
     remaining: sum.remaining + row.remaining,
-  }), { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0 })
+    extra: sum.extra + row.extra,
+  }), { salary: 0, absenceCut: 0, bonuses: 0, fines: 0, planned: 0, paid: 0, remaining: 0, extra: 0 })
   return {
     people,
     totals,
