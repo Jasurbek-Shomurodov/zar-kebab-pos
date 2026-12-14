@@ -43,11 +43,19 @@ test('npm install turns the hooks on, and the hook runs the same audit and test 
   assert.match(hook, /TZ=Asia\/Tashkent npm run --silent test:coverage/);
 });
 
+// Inside a real pre-push hook git exports GIT_DIR (and friends) pointing at this repository;
+// inherited by the throwaway repository's git commands they would write into the real
+// .git/config (core.bare, user.name). Drop every GIT_* variable so only the temp repo is touched.
+export function isolatedGitEnv(env = process.env) {
+  return Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith('GIT_')));
+}
+
 // Runs the real hook in a throwaway repository whose audit and npm are stand-ins that
 // record what was called, so the test never starts the suite it belongs to.
 function runHook({ files, audit = 0, tests = 0 }) {
   const dir = mkdtempSync(join(tmpdir(), 'pre-push-'));
-  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+  const gitEnv = isolatedGitEnv();
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', env: gitEnv }).trim();
   git('init', '-q', '-b', 'main');
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'Test');
@@ -75,7 +83,7 @@ function runHook({ files, audit = 0, tests = 0 }) {
     cwd: dir,
     input: `refs/heads/main ${head} refs/heads/main ${base}\n`,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}` },
+    env: { ...gitEnv, PATH: `${join(dir, 'bin')}:${process.env.PATH}` },
   });
   let calls = '';
   try { calls = readFileSync(join(dir, 'calls.log'), 'utf8'); } catch { /* nothing ran */ }
@@ -103,4 +111,19 @@ test('a failing audit or a failing test refuses the push', () => {
   assert.equal(tested.status, 1);
   assert.match(tested.stderr, /✖ a failing test/);
   assert.match(tested.stderr, /push aborted/);
+});
+
+test('the throwaway hook repository ignores the GIT_* variables a real pre-push exports', () => {
+  const env = isolatedGitEnv({ GIT_DIR: '/repo/.git', GIT_WORK_TREE: '/repo', GIT_INDEX_FILE: '/repo/.git/index', PATH: '/bin', HOME: '/home' });
+  assert.deepEqual(env, { PATH: '/bin', HOME: '/home' });
+  // Run under a hook-style GIT_DIR pointing at a decoy repository (never this checkout's own
+  // .git): the decoy's config must come out unchanged.
+  const decoy = mkdtempSync(join(tmpdir(), 'pre-push-decoy-'));
+  execFileSync('git', ['init', '-q', decoy], { env: isolatedGitEnv() });
+  const decoyConfig = join(decoy, '.git', 'config');
+  const before = readFileSync(decoyConfig, 'utf8');
+  const saved = process.env.GIT_DIR;
+  process.env.GIT_DIR = join(decoy, '.git');
+  try { runHook({ files: ['README.md'] }); } finally { if (saved === undefined) delete process.env.GIT_DIR; else process.env.GIT_DIR = saved; }
+  assert.equal(readFileSync(decoyConfig, 'utf8'), before);
 });
