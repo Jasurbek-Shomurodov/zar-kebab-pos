@@ -163,6 +163,18 @@
           "name": "BBQ",
           "description": "350 g — Three charcoal-grilled lamb chops, marinated in signature spices. Tender, juicy, and served with authentic BBQ flavor.",
           "price": 198000
+        },
+        {
+          "id": "i1793342039986",
+          "name": "Meat Roll Kebab",
+          "description": "160 g — Tender, juicy meat rolled into a circle shape, skewered and grilled to golden perfection. Infused with aromatic spices and a delicious smoky flavor, every bite offers a…",
+          "price": 48000
+        },
+        {
+          "id": "i1793342318153",
+          "name": "Beef Napoleon Shashlik",
+          "description": "160 g — Tender, juicy layers of beef are carefully rolled, skewered, and grilled to golden perfection. Infused with aromatic spices and a rich smoky flavor, this delicious kebab…",
+          "price": 48000
         }
       ]
     },
@@ -357,6 +369,12 @@
           "name": "New Year's salad",
           "description": "Cherry tomatoes greens onions",
           "price": 42000
+        },
+        {
+          "id": "i1797230412972",
+          "name": "Salty salad",
+          "description": "Saur karam sour cucumber 120gr",
+          "price": 20000
         }
       ]
     },
@@ -398,6 +416,12 @@
           "name": "Dumplings",
           "description": "Delicate dumplings made from thin dough and filled with juicy seasoned minced meat. Served with warm broth or suzma sauce for a tender and satisfying taste.",
           "price": 54000
+        },
+        {
+          "id": "i1782228284663",
+          "name": "Beef Kofta",
+          "description": "Juicy beef kofte shashlik made from tender minced beef. Served with French fries, rice, fresh cabbage salad, and signature sauce.",
+          "price": 72000
         },
         {
           "id": "i1783606193671",
@@ -955,6 +979,11 @@
           "id": "i1796959700459-option_1796959970848",
           "name": "Fruit cake (30 cm)",
           "price": 360000
+        },
+        {
+          "id": "i1797246380147",
+          "name": "Walnut bun",
+          "price": 8000
         }
       ]
     },
@@ -1051,7 +1080,7 @@
         {
           "id": "i1781547264124",
           "name": "Assorted snack boxes",
-          "price": 78000
+          "price": 90000
         },
         {
           "id": "i1781547437010",
@@ -1061,7 +1090,7 @@
         {
           "id": "i1781547583722",
           "name": "Tuborg",
-          "price": 36000
+          "price": 46000
         },
         {
           "id": "i1787757681085",
@@ -1071,7 +1100,7 @@
         {
           "id": "i1787471758083-option_1794331871854",
           "name": "Xortisa (500 ml)",
-          "price": 114000
+          "price": 132000
         },
         {
           "id": "i1787471758083-option_1794368508317",
