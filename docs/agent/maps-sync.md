@@ -10,7 +10,7 @@ Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no writ
 - Script: `scripts/maps-menu-sync.mjs` (`npm run maps:menu`; alias `yandex:menu`); entrance check `scripts/maps-location.mjs`; report image `api/telegram/_lib/mapsMenuSyncImage.js`
 - Tests (`tests/`): `yandexMenuFeed`, `twoGisMenu`, `tripAdvisorMenu`, `mapsMenuSyncScript`, `mapsLocation`, `mapsReport` (`.test.js`)
 - Last uploads: `deliverables/yandex-menu-regular.yml`, `deliverables/2gis-menu.csv`, `deliverables/tripadvisor-menu.pdf` (+ `.json` baseline)
-- Task `~/.claude/scheduled-tasks/yandex-menu-sync` (11:00) runs `maps/<map>.md` per map: menu, reviews, report; then commit. `yandex-5-star-replies` (manual): Pixel only
+- Task `~/.claude/scheduled-tasks/yandex-menu-sync` (09:00) runs `maps/<map>.md` per map: menu, reviews, report; then commit. `yandex-5-star-replies` (manual): Pixel only
 
 ## Daily map reports
 
