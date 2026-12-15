@@ -76,7 +76,7 @@ async function loadPage(page, tables) {
     setEmployees: value => { employees = value },
     setSalaryProfiles: value => { employees = value },
     setEmployee: value => { employees = [value] },
-    setEntries() {}, setCheckins() {}, setLoading() {}, setError: value => { error = value },
+    setEntries() {}, setCheckins() {}, setRemoteChanges() {}, setLoading() {}, setError: value => { error = value },
     // A failed ledger read is kept apart from action errors; either one fails the load below.
     setLoadError: value => { if (value) error = value },
     getActiveKpiAccounts,

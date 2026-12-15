@@ -156,6 +156,26 @@ export function summarizeSalaryHistoryMonth(entries = [], month = '') {
   return summary
 }
 
+// QR or Remote on a date (305): a switch counts from its Tashkent date, never
+// on earlier days. The latest change on or before the date wins; before the
+// first change the employee had that change's previous mode; with no changes
+// the current flag holds.
+export function isWorkingRemotelyOn(date, changes = [], currentRemote = false) {
+  const day = normalizeEntryDate(date)
+  const sorted = (Array.isArray(changes) ? changes : [])
+    .map(change => ({ ...change, effective_date: normalizeEntryDate(change?.effective_date) }))
+    .filter(change => change.effective_date)
+    .sort((a, b) => a.effective_date.localeCompare(b.effective_date))
+  if (!day || !sorted.length) return currentRemote === true
+  let latest = null
+  for (const change of sorted) {
+    if (change.effective_date <= day) latest = change
+    else break
+  }
+  if (latest) return latest.works_remotely === true
+  return sorted[0].works_remotely_before === true
+}
+
 // Whether the employee worked a day: an absence record says no; a QR check-in
 // says yes. From the attendance start date an on-site employee with neither is
 // "no check-in" once the day is over. Before that, every employed day without an
@@ -202,6 +222,9 @@ export function buildSalaryHistoryCalendar(month, entries = [], today = '', empl
     const date = formatUtcDate(dateValue)
     const dayEntries = entriesByDate.get(date) || []
     const checkin = employment?.checkins?.get?.(date) || null
+    const worksRemotely = Array.isArray(employment?.remoteChanges)
+      ? isWorkingRemotelyOn(date, employment.remoteChanges, employment.worksRemotely)
+      : employment?.worksRemotely === true
     return {
       date,
       day: dateValue.getUTCDate(),
@@ -213,6 +236,7 @@ export function buildSalaryHistoryCalendar(month, entries = [], today = '', empl
       workStatus: employment
         ? getSalaryHistoryWorkStatus(date, {
           ...employment,
+          worksRemotely,
           today,
           checkin,
           absent: dayEntries.some(entry => entry.entryType === 'absence'),

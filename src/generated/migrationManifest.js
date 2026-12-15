@@ -1224,6 +1224,10 @@ export default {
   {
    "filename": "304_keep_tech_card_parts_active.sql",
    "sha256": "e6605be3bacaa49525e770ba0048e4dc9e882a1fe1c552f8f76dbf90b218842d"
+  },
+  {
+   "filename": "305_employee_work_mode_history.sql",
+   "sha256": "c7caf2a04be9d202d7d668ca9a1c758397e217ee5d89398584a70978cf2790e4"
   }
  ],
  "functions": [
@@ -1714,8 +1718,8 @@ export default {
   },
   {
    "name": "employee_kpi_start_time",
-   "filename": "254_kpi_starts_at_checkin.sql",
-   "md5": "0376767e9f37489be758086eedafc0b9"
+   "filename": "305_employee_work_mode_history.sql",
+   "md5": "c55a2756f300e1860d15ca1b9472189f"
   },
   {
    "name": "get_app_migration_health",
@@ -1804,8 +1808,8 @@ export default {
   },
   {
    "name": "record_missing_checkin_absences",
-   "filename": "269_missing_checkin_absences.sql",
-   "md5": "fd919536bdff7ce21db99287497ccf82"
+   "filename": "305_employee_work_mode_history.sql",
+   "md5": "8be6c4009eda8986adae962bae75f18e"
   },
   {
    "name": "menu_item_variant_prices",
@@ -2056,6 +2060,16 @@ export default {
    "name": "reject_archiving_ingredient_in_tech_card",
    "filename": "304_keep_tech_card_parts_active.sql",
    "md5": "a5bb9dcc335b73ca4bdde7897b2be9ef"
+  },
+  {
+   "name": "employee_works_remotely_on",
+   "filename": "305_employee_work_mode_history.sql",
+   "md5": "b7f2fece4f71547d6beb2c1461933d2c"
+  },
+  {
+   "name": "record_employee_work_mode_change",
+   "filename": "305_employee_work_mode_history.sql",
+   "md5": "0dcda3bcc71d7f80d0c5bb43960d856f"
   }
  ]
 }

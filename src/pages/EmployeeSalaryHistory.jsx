@@ -294,6 +294,7 @@ export default function EmployeeSalaryHistory() {
   const [employee, setEmployee] = useState(null)
   const [entries, setEntries] = useState([])
   const [checkins, setCheckins] = useState(() => new Map())
+  const [remoteChanges, setRemoteChanges] = useState(null)
   const [loading, setLoading] = useState(true)
   // Codes, translated at render: a language switch re-labels them and raw database text stays in the console.
   const [error, setError] = useState('')
@@ -309,7 +310,7 @@ export default function EmployeeSalaryHistory() {
     setError('')
     setLoadError('')
     try {
-      const [employeeRes, rateRes, paymentRes, bonusRes, fineRes, absenceRes, kpiResultRes, checkinRes] = await Promise.all([
+      const [employeeRes, rateRes, paymentRes, bonusRes, fineRes, absenceRes, kpiResultRes, checkinRes, workModeRes] = await Promise.all([
         supabase.from('employee_salary_profiles').select('*').eq('id', employeeId).maybeSingle(),
         loadSalaryRows(() => supabase.from('employee_salary_rates').select('*').eq('salary_profile_id', employeeId)),
         loadSalaryRows(() => supabase.from('employee_salary_payments').select('*').eq('salary_profile_id', employeeId)),
@@ -321,6 +322,9 @@ export default function EmployeeSalaryHistory() {
           .eq('salary_profile_id', employeeId)),
         loadSalaryRows(() => supabase.from('employee_attendance_checkins')
           .select('id, business_date, checked_in_at, minutes_late, arrival_status')
+          .eq('salary_profile_id', employeeId)),
+        loadSalaryRows(() => supabase.from('employee_work_mode_changes')
+          .select('id, effective_date, works_remotely_before, works_remotely')
           .eq('salary_profile_id', employeeId)),
       ])
       const ledgerError = getSalaryLedgerLoadError([employeeRes, rateRes, paymentRes, bonusRes, absenceRes], fineRes)
@@ -342,6 +346,8 @@ export default function EmployeeSalaryHistory() {
       })
       // Check-ins are optional before migration 243; the calendar then falls back to absences only.
       setCheckins(new Map((checkinRes.error ? [] : checkinRes.data || []).map(row => [row.business_date, row])))
+      // QR/Remote switches count from their date (305); before it, the current flag applies to every day.
+      setRemoteChanges(workModeRes.error ? null : workModeRes.data || [])
       setEntries(buildSalaryHistoryEntries({
         payments: paymentRes.data || [],
         bonuses: bonusRes.data || [],
@@ -368,9 +374,10 @@ export default function EmployeeSalaryHistory() {
       joinedAt: employee.joined_at,
       endedAt: employee.ended_at,
       worksRemotely: employee.works_remotely === true,
+      remoteChanges,
       checkins,
     } : null),
-    [visibleMonth, entries, today, employee, checkins]
+    [visibleMonth, entries, today, employee, checkins, remoteChanges]
   )
   const workStatusCounts = useMemo(() => {
     const counts = { worked: 0, absent: 0, noCheckin: 0 }

@@ -497,7 +497,7 @@ test('settings health fails when a migration only rewrote a function and was nev
   const check = result.checks.find(item => item.name === 'migration_definitions')
   assert.equal(result.ok, false)
   assert.equal(check.messageKey, 'migrationIssues')
-  assert.ok(check.items.some(item => /254_kpi_starts_at_checkin\.sql: employee_kpi_start_time/.test(item)))
+  assert.ok(check.items.some(item => /305_employee_work_mode_history\.sql: employee_kpi_start_time/.test(item)))
 })
 
 test('settings health fails for migrations without a receipt', async () => {

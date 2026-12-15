@@ -98,6 +98,12 @@
       "symbol": "record_missing_checkin_absences"
     },
     {
+      "name": "remote or QR mode counts from the switch date",
+      "aliases": ["remote change applied to previous days", "work mode history", "masofaviy oldingi kunlar", "удалённо задним числом"],
+      "path": "migrations/305_employee_work_mode_history.sql",
+      "symbol": "employee_works_remotely_on"
+    },
+    {
       "name": "late QR check-in fines",
       "aliases": ["fine for being late", "kechikish jarima", "штраф за опоздание", "late arrival 20000 50000 fine"],
       "path": "migrations/273_late_checkin_fines.sql",
