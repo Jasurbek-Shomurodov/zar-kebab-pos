@@ -72,3 +72,11 @@ test('npm run maps:report runs the script', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   assert.equal(pkg.scripts['maps:report'], 'node scripts/maps-report.mjs')
 })
+
+test('a reviews-only report (menu: null) skips the menu line and shows our whole reply', () => {
+  const reply = 'Спасибо! '.repeat(45)
+  const message = buildMapReportMessage('2gis', { menu: null, replies: [{ author: 'Евгений Т', stars: 1, text: 'Холодный кофе', reply, improve: 'температура кофе' }] }, { date })
+  assert.doesNotMatch(message, /Меню:/)
+  assert.ok(message.startsWith('🗺 <b>2GIS · 14.12.2026</b>\n\n✅ <b>Ответили на 1 отзыв</b>\n🔴 ⭐ Евгений Т'))
+  assert.ok(message.includes(`Наш ответ: ${reply.trim()}\nЧто улучшить: температура кофе`))
+})

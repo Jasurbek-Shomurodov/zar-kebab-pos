@@ -8,9 +8,9 @@
 //   --dry-run                                                      print the message, send nothing
 //
 // Input JSON (Yandex, 2GIS, TripAdvisor; every field optional):
-//   { "menu": { "status": "updated|unchanged|skipped|failed", "offers": 182, "added": 1, "removed": 0,
+//   { "menu": null (reviews only, e.g. replies posted outside the daily run) or { "status": "updated|unchanged|skipped|failed", "offers": 182, "added": 1, "removed": 0,
 //               "repriced": 2, "renamed": 0, "lines": ["+ Fanta 0.5 L 24 000"], "note": "why skipped" },
-//     "replies": [{ "author": "Anna", "stars": 5, "text": "review", "reply": "our reply" }],
+//     "replies": [{ "author": "Anna", "stars": 5, "text": "review", "reply": "our reply", "improve": "for 1–4★" }],
 //     "flagged": [{ "author": "Евгений", "stars": 2, "date": "13.12", "text": "review", "improve": "what to check" }],
 //     "blocked": "sign-in page" }
 // Google already posts its own morning digest album; its report is sent only if that album was not.
@@ -29,6 +29,8 @@ export const MAP_REPORTS = {
 
 const MAX_MESSAGE = 4000
 const MAX_TEXT = 300
+// Our reply is shown whole (the sites cap owner replies well under this).
+const MAX_REPLY = 1000
 
 export function escapeHtml(value) {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -68,7 +70,9 @@ export function menuLine(menu) {
 export function buildMapReportMessage(provider, report = {}, { date = tashkentDate() } = {}) {
   const info = MAP_REPORTS[provider]
   if (!info) throw new Error(`Unknown map "${provider}"; known: ${Object.keys(MAP_REPORTS).join(', ')}`)
-  const lines = [`🗺 <b>${escapeHtml(info.label)} · ${escapeHtml(date)}</b>`, '', menuLine(report.menu)]
+  // No menu part (a reply posted outside the daily run): the message is only the reviews.
+  const lines = [`🗺 <b>${escapeHtml(info.label)} · ${escapeHtml(date)}</b>`]
+  if (report.menu !== null) lines.push('', menuLine(report.menu))
   for (const line of (report.menu?.lines || []).slice(0, 8)) lines.push(`  ${escapeHtml(clip(line, 120))}`)
   if ((report.menu?.lines || []).length > 8) lines.push(`  …и ещё ${report.menu.lines.length - 8}`)
 
@@ -81,7 +85,8 @@ export function buildMapReportMessage(provider, report = {}, { date = tashkentDa
     for (const r of replies) {
       lines.push(`${starDot(r.stars)} ${'⭐'.repeat(Math.max(0, Math.min(5, r.stars || 0)))} ${escapeHtml(clip(r.author, 60))}`)
       if (r.text) lines.push(`«${escapeHtml(clip(r.text))}»`)
-      if (r.reply) lines.push(`Наш ответ: ${escapeHtml(clip(r.reply))}`)
+      if (r.reply) lines.push(`Наш ответ: ${escapeHtml(clip(r.reply, MAX_REPLY))}`)
+      if (r.improve) lines.push(`Что улучшить: ${escapeHtml(clip(r.improve, 200))}`)
     }
   }
   if (flagged.length) {

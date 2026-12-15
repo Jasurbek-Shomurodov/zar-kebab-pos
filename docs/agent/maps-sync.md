@@ -14,12 +14,12 @@ Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no writ
 
 ## Daily map reports
 
-`npm run maps:report -- --provider=<map> --input=<json>` (`scripts/maps-report.mjs`) sends each map its own Team (`team_events`) message daily, quiet days too: menu, replies posted, 1–4★ with what to improve. Google: from the digest row, only if its album was not sent. New map = runbook + task table row + `MAP_REPORTS` + here.
+`npm run maps:report -- --provider=<map> --input=<json>` (`scripts/maps-report.mjs`) sends each map its own Team (`team_events`) message daily, quiet days too: menu, every reply (review + ours, any rating, ad-hoc: `"menu": null`), 1–4★ with what to improve. Google: from the digest row, only if its album was not sent. New map = runbook + task table row + `MAP_REPORTS` + here.
 
 ## Cabinet pages
 
 - Yandex price list `https://yandex.ru/sprav/34684464035/p/edit/price-lists/`; reviews `…/p/edit/reviews/` (20 a page, `?page=2`); posts: О компании → Публикации
-- 2GIS `https://account.2gis.com/` → Товары и услуги
+- 2GIS `account.2gis.com` → Товары и услуги
 - TripAdvisor (location `34843209`): `https://www.tripadvisor.com/menu?locationId=34843209`
 
 ## Menu sync
@@ -40,7 +40,7 @@ Entrance: each sync (unless `--skip-location`) flags a Yandex/2GIS pin >10 m fro
 
 ## Posts, photos, videos
 
-Google: `npm run maps:content -- post|media|posts|photos|delete-post|delete-media` (`googleContent.js`); previews unless `--publish`; owner OKs first. Others: cabinet in Chrome. Google takes public media URLs (R2 `maps-content/`); Yandex posts are photo-only; 2GIS has no posts, videos 4 s–1 min.
+Google: `npm run maps:content -- post|media|posts|photos|delete-post|delete-media` (`googleContent.js`); previews unless `--publish`; owner OKs first. Others: cabinet in Chrome. Google takes public URLs (R2 `maps-content/`); Yandex posts photo-only; 2GIS no posts, videos 4 s–1 min.
 
 ## Review replies
 
@@ -60,4 +60,4 @@ House style (owner's rules):
 
 ## Posts and profile
 
-Posts: Russian, no Акция without a real offer, ending "К счёту добавляется обслуживание 15%". Earlier texts: `deliverables/yandex-posts-draft.md`. Hours, features, bill mirror Google.
+Posts: Russian, no Акция without a real offer, ending "К счёту добавляется обслуживание 15%". Earlier texts: `deliverables/yandex-posts-draft.md`. Hours, features, bill as Google.
