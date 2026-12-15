@@ -5,6 +5,7 @@
 //
 //   npm run maps:report -- --provider=yandex --input=day.json      send that map's report
 //   npm run maps:report -- --provider=google                       Google: built from today's digest row
+//   npm run maps:report -- --provider=google --input=day.json      Google with the daily task's own replies (no cron since 306)
 //   --dry-run                                                      print the message, send nothing
 //
 // Input JSON (Yandex, 2GIS, TripAdvisor; every field optional):
@@ -160,7 +161,7 @@ async function sendToTeam(message) {
 async function main() {
   const args = parseReportArgs(process.argv.slice(2))
   let report
-  if (args.provider === 'google') {
+  if (args.provider === 'google' && !args.input) {
     const supabase = await adminSupabase()
     const { googleDigestDate } = await import('../api/google-reviews/_lib/dailyDigest.js')
     const { data, error } = await supabase.from('google_business_daily_digests')

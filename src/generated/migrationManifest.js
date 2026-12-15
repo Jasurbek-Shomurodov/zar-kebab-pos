@@ -1228,6 +1228,10 @@ export default {
   {
    "filename": "305_employee_work_mode_history.sql",
    "sha256": "c7caf2a04be9d202d7d668ca9a1c758397e217ee5d89398584a70978cf2790e4"
+  },
+  {
+   "filename": "306_google_jobs_move_to_daily_maps_task.sql",
+   "sha256": "df1ac38456363d900d010bbcd9cacf0d8fdec2490112eae4ac31012c6c17956a"
   }
  ],
  "functions": [

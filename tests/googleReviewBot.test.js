@@ -465,3 +465,12 @@ test('295 moves the Google jobs and the morning reports album to 08:00 Tashkent,
   const retry = vercel.crons.find(cron => cron.path === '/api/telegram/daily-salary?task=unavailable-products')
   assert.equal(retry?.schedule, '0 4 * * *', 'the retry and watchdog run an hour after the main report')
 })
+
+test('306 stops both Google cron jobs and leaves the 08:00 reports alone', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const migration = await readFile(new URL('../migrations/306_google_jobs_move_to_daily_maps_task.sql', import.meta.url), 'utf8')
+  assert.match(migration, /jobname in \('zar-kebab-google-review-replies', 'zar-kebab-google-menu-sync'\)/)
+  assert.match(migration, /cron\.unschedule/)
+  assert.doesNotMatch(migration, /cron\.schedule\(/)
+  assert.doesNotMatch(migration, /zar-kebab-daily-reports/)
+})

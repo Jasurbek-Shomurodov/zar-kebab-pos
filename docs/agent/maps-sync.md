@@ -10,11 +10,11 @@ Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no writ
 - Script: `scripts/maps-menu-sync.mjs` (`npm run maps:menu`; alias `yandex:menu`); entrance check `scripts/maps-location.mjs`; report image `api/telegram/_lib/mapsMenuSyncImage.js`
 - Tests (`tests/`): `yandexMenuFeed`, `twoGisMenu`, `tripAdvisorMenu`, `mapsMenuSyncScript`, `mapsLocation`, `mapsReport` (`.test.js`)
 - Last uploads: `deliverables/yandex-menu-regular.yml`, `deliverables/2gis-menu.csv`, `deliverables/tripadvisor-menu.pdf` (+ `.json` baseline)
-- Task `~/.claude/scheduled-tasks/yandex-menu-sync` (09:00) runs `maps/<map>.md` per map: menu, reviews, report; then commit. `yandex-5-star-replies` (manual): Pixel only
+- Task `~/.claude/scheduled-tasks/yandex-menu-sync` (11:00; the only maps sync, no Google cron since `306`) runs `maps/<map>.md` per map: menu, reviews, report; then commit. `yandex-5-star-replies` (manual): Pixel only
 
 ## Daily map reports
 
-`npm run maps:report -- --provider=<map> --input=<json>` (`scripts/maps-report.mjs`) sends each map its own Team (`team_events`) message daily, quiet days too: menu, every reply (review + ours, any rating, ad-hoc: `"menu": null`), 1–4★ with what to improve. Google: from the digest row, only if its album was not sent. New map = runbook + task table row + `MAP_REPORTS` + here.
+`npm run maps:report -- --provider=<map> --input=<json>` (`scripts/maps-report.mjs`) sends each map its own Team (`team_events`) message daily, quiet days too: menu, every reply (review + ours, any rating, ad-hoc: `"menu": null`), what to improve. Google: the task's `--input` (or the digest row if no input). New map = runbook + task table row + `MAP_REPORTS` + here.
 
 ## Cabinet pages
 
@@ -24,7 +24,7 @@ Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no writ
 
 ## Menu sync
 
-`npm run maps:menu` syncs every map in `PROVIDER_INFO`; a new map is an entry there and in `FILE_MAPS` (baseline file, parser) plus its builder. Google (api): the 04:20 cron publishes, recording `menu.syncedAt` in `google_business_daily_digests`; if today's run is missing the script triggers `/api/google-reviews/run?task=menu` (`CRON_SECRET`). Yandex (upload) and 2GIS (link) are built from the live feed; TripAdvisor reads Supabase (service key; English names are not in the feed); a failed read skips only it. Each file is diffed against its committed copy; `deliverables/maps-sync-state.json` holds each map's last menu hash (a map holding it is skipped). After uploading, `npm run maps:menu -- --uploaded --provider=<maps uploaded>` records the state and sends the menu-diff PNG to Team. Commit the deliverables and state. Empty lists are refused (an upload replaces the list).
+`npm run maps:menu` syncs every map in `PROVIDER_INFO`; a new map is an entry there and in `FILE_MAPS` (baseline file, parser) plus its builder. Google (api): the script triggers `/api/google-reviews/run?task=menu` (`CRON_SECRET`). Yandex (upload) and 2GIS (link) are built from the live feed; TripAdvisor reads Supabase (service key; English names are not in the feed); a failed read skips only it. Each file is diffed against its committed copy; `deliverables/maps-sync-state.json` holds each map's last menu hash (a map holding it is skipped). After uploading, `npm run maps:menu -- --uploaded --provider=<maps uploaded>` records the state and sends the menu-diff PNG to Team. Commit the deliverables and state. Empty lists are refused (an upload replaces the list).
 
 Only archived dishes and categories leave; stop-list, public-hidden and Бизнес-ланч stay (owner rule). Frozen-shop, Utensils, Corporate set never listed.
 
@@ -54,9 +54,9 @@ House style (owner's rules):
 
 - Reviewer's language and script; stars-only gets Russian. Always "Zar Kebab", never staff names. First name when real.
 - Positive: 1–3 sentences, thank, name what they praised, invite back.
-- Negative: thank, apologise, restate each complaint, say it was passed to the team and what will be checked, invite back ("Будем рады, если дадите нам ещё один шанс."). No discounts, refunds, prices, links, phones; never argue or promise the unverified.
+- Negative: thank, apologise, restate each complaint; prices: maps/website menus may have been out of sync; service/food: passed to the team, we'll improve; invite back ("Будем рады, если дадите нам ещё один шанс."). No discounts, refunds, prices, links, phones; never argue or promise the unverified.
 - Leave reviews by the owner's family (Shomurodov / Шомуродов) untouched.
-- The task answers 5★ (Google: the 07:35 API bot); 1–4★ wait for the owner.
+- The task answers every review, any rating (Google: `npm run maps:google-reviews -- list|reply`).
 
 ## Posts and profile
 
