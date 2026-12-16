@@ -45,7 +45,6 @@ export const TWO_GIS_CABINET_URL = 'https://account.2gis.com/'
 export const TRIPADVISOR_OUT = 'deliverables/tripadvisor-menu.json'
 export const TRIPADVISOR_PDF = 'deliverables/tripadvisor-menu.pdf'
 export const STATE_FILE = 'deliverables/maps-sync-state.json'
-export const GOOGLE_RUN_URL = 'https://www.zarkebab.uz/api/google-reviews/run?task=menu'
 // Every map this command keeps in sync. mode: api (we publish), upload (cabinet file), link (map fetches our URL).
 export const PROVIDER_INFO = {
   google: { label: 'Google Maps', mode: 'api' },
@@ -452,14 +451,21 @@ async function loadGoogleStatus() {
 }
 
 // Google publishes from the server (it holds the Google credentials): ask it to run now.
+// Google publishes from this Mac with the GOOGLE_BUSINESS_* keys in .env.local (no cron since 306), and the
+// result is recorded in today's digest row exactly as the server run did, so the next run skips Google.
 async function triggerGoogleSync() {
-  loadEnv()
-  const secret = process.env.CRON_SECRET
-  if (!secret) throw new Error('CRON_SECRET is missing from .env.local, so Google cannot be triggered from here')
-  const response = await fetch(GOOGLE_RUN_URL, { method: 'POST', headers: { Authorization: `Bearer ${secret}` } })
-  const body = await response.json().catch(() => ({}))
-  if (!response.ok || body.ok === false) throw new Error(body.error || `Google menu sync answered ${response.status}`)
-  return body
+  const supabase = await adminSupabase()
+  const { runGoogleMenuSync } = await import('../api/google-reviews/_lib/menuSync.js')
+  const { saveGoogleDigestPart } = await import('../api/google-reviews/_lib/dailyDigest.js')
+  let result
+  try {
+    result = { ...await runGoogleMenuSync({ supabase }), syncedAt: new Date().toISOString() }
+  } catch (error) {
+    await saveGoogleDigestPart(supabase, 'menu', { error: String(error?.message || error).slice(0, 500) }).catch(() => {})
+    throw error
+  }
+  await saveGoogleDigestPart(supabase, 'menu', result)
+  return result
 }
 
 async function syncGoogle(args, state) {
