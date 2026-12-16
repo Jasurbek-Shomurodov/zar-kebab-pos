@@ -20,6 +20,7 @@
 //   --image=path                        also save the report PNG (preview it before sending)
 //   --text                              send the old text report instead of the PNG
 //   --skip-location                     skip the entrance check (scripts/maps-location.mjs)
+//   --no-team                           with --uploaded: record the state but send no image (the daily task sends one all-maps report)
 //
 // Run in a terminal, the script waits for the upload and then sends the report itself (Ctrl+C skips it).
 // The baselines are the committed deliverables files: commit them after each upload.
@@ -346,7 +347,7 @@ function validateXml(path) {
 export function parseArgs(argv) {
   const args = {
     fromDb: false, dryRun: false, uploaded: false, force: false, out: DEFAULT_OUT,
-    notes: [], image: '', text: false, skipLocation: false, providers: [...PROVIDERS],
+    notes: [], image: '', text: false, skipLocation: false, noTeam: false, providers: [...PROVIDERS],
   }
   for (const arg of argv) {
     if (arg === '--from-db') args.fromDb = true
@@ -355,6 +356,7 @@ export function parseArgs(argv) {
     else if (arg === '--force') args.force = true
     else if (arg === '--text') args.text = true
     else if (arg === '--skip-location') args.skipLocation = true
+    else if (arg === '--no-team') args.noTeam = true
     else if (arg.startsWith('--out=')) args.out = arg.slice('--out='.length)
     else if (arg.startsWith('--note=')) args.notes.push(arg.slice('--note='.length).trim())
     else if (arg.startsWith('--image=')) args.image = arg.slice('--image='.length)
@@ -543,7 +545,8 @@ async function main() {
     const report = buildReport(states, [...reviewNotes(states), ...args.notes, ...await entranceNotes(args)])
     console.log(formatReport(report.diff))
     if (args.image) await saveReportImage(resolve(process.cwd(), args.image), report)
-    await sendTeamReport(report, { text: args.text })
+    if (args.noTeam) console.log('--no-team: the menu-diff image was not sent (the daily task sends one all-maps report).')
+    else await sendTeamReport(report, { text: args.text })
     console.log(`Commit ${STATE_FILE} and the deliverables files so the next run compares against them.`)
     return
   }

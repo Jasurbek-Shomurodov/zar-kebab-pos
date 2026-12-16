@@ -74,10 +74,11 @@ test('the last uploaded file already fits the description limit', () => {
 })
 
 test('parseArgs accepts the documented options only', () => {
-  const defaults = { notes: [], image: '', text: false, skipLocation: false, force: false, providers: ['google', 'yandex', '2gis', 'tripadvisor'] }
+  const defaults = { notes: [], image: '', text: false, skipLocation: false, noTeam: false, force: false, providers: ['google', 'yandex', '2gis', 'tripadvisor'] }
   assert.deepEqual(parseArgs([]), { fromDb: false, dryRun: false, uploaded: false, out: 'deliverables/yandex-menu-regular.yml', ...defaults })
   assert.deepEqual(parseArgs(['--from-db', '--dry-run', '--uploaded', '--out=/tmp/x.yml']), { fromDb: true, dryRun: true, uploaded: true, out: '/tmp/x.yml', ...defaults })
   assert.throws(() => parseArgs(['--forse']), /Unknown option/)
+  assert.equal(parseArgs(['--uploaded', '--no-team']).noTeam, true)
   assert.deepEqual(parseArgs(['--provider=2gis']).providers, ['2gis'])
   assert.deepEqual(parseArgs(['--provider=Yandex']).providers, ['yandex'])
   assert.deepEqual(parseArgs(['--provider=all']).providers, ['google', 'yandex', '2gis', 'tripadvisor'])

@@ -6,6 +6,8 @@
 //   npm run maps:report -- --provider=yandex --input=day.json      send that map's report
 //   npm run maps:report -- --provider=google                       Google: built from today's digest row
 //   npm run maps:report -- --provider=google --input=day.json      Google with the daily task's own replies (no cron since 306)
+//   npm run maps:report -- --all --dir=/tmp                        ONE message for every map (owner rule 2026-12-16):
+//                                                                  reads <dir>/zar-maps-<map>.json per map in MAP_REPORTS
 //   --dry-run                                                      print the message, send nothing
 //
 // Input JSON (Yandex, 2GIS, TripAdvisor; every field optional):
@@ -15,7 +17,7 @@
 //     "flagged": [{ "author": "Евгений", "stars": 2, "date": "13.12", "text": "review", "improve": "what to check" }],
 //     "blocked": "sign-in page" }
 // Google already posts its own morning digest album; its report is sent only if that album was not.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadEnv, tashkentDate } from './maps-menu-sync.mjs'
@@ -128,14 +130,60 @@ export function googleReportFromDigest(row) {
   }
 }
 
+// Every map in one Team message: a header, then each map's section (its report without the per-map title).
+// A map with no day file says it was not checked. Over Telegram's limit it splits between maps.
+export function buildAllMapsMessages(reports = {}, { date = tashkentDate(), limit = MAX_MESSAGE } = {}) {
+  const header = `🗺 <b>Карты Zar Kebab · ${escapeHtml(date)}</b>`
+  const room = limit - header.length - 40
+  const sections = Object.keys(MAP_REPORTS).map(provider => {
+    const title = `<b>${escapeHtml(MAP_REPORTS[provider].label)}</b>`
+    if (!reports[provider]) return `${title}\n⛔ Не проверено: нет данных за сегодня`
+    const body = buildMapReportMessage(provider, reports[provider], { date }).split('\n').slice(1).join('\n')
+    const section = `${title}${body}`
+    return section.length > room ? `${section.slice(0, room - 15)}\n…(сокращено)` : section
+  })
+  const messages = []
+  let current = header
+  for (const section of sections) {
+    const next = `${current}\n\n${section}`
+    if (next.length > limit && current !== header) {
+      messages.push(current)
+      current = `${header} (продолжение)\n\n${section}`
+    } else current = next
+  }
+  messages.push(current.length > limit ? `${current.slice(0, limit - 20)}\n…(сокращено)` : current)
+  return messages
+}
+
+// The daily task's day files: <dir>/zar-maps-<map>.json; a missing or unreadable one is left out.
+export function readDayFiles(dir) {
+  const reports = {}
+  for (const provider of Object.keys(MAP_REPORTS)) {
+    const path = resolve(dir, `zar-maps-${provider}.json`)
+    if (!existsSync(path)) continue
+    try {
+      reports[provider] = JSON.parse(readFileSync(path, 'utf8'))
+    } catch {
+      reports[provider] = { menu: undefined, blocked: 'файл отчёта не читается' }
+    }
+  }
+  return reports
+}
+
 export function parseReportArgs(argv) {
-  const args = { provider: '', input: '', dryRun: false, force: false }
+  const args = { provider: '', input: '', dryRun: false, force: false, all: false, dir: '' }
   for (const arg of argv) {
-    if (arg.startsWith('--provider=')) args.provider = arg.slice('--provider='.length).trim()
+    if (arg === '--all') args.all = true
+    else if (arg.startsWith('--dir=')) args.dir = arg.slice('--dir='.length).trim()
+    else if (arg.startsWith('--provider=')) args.provider = arg.slice('--provider='.length).trim()
     else if (arg.startsWith('--input=')) args.input = arg.slice('--input='.length).trim()
     else if (arg === '--dry-run') args.dryRun = true
     else if (arg === '--force') args.force = true
     else throw new Error(`Unknown argument ${arg}`)
+  }
+  if (args.all) {
+    if (!args.dir) throw new Error('--all needs --dir=<folder with zar-maps-<map>.json files>')
+    return args
   }
   if (!MAP_REPORTS[args.provider]) throw new Error(`--provider must be one of ${Object.keys(MAP_REPORTS).join(', ')}`)
   if (args.provider !== 'google' && !args.input) throw new Error('--input=<file.json> is required for this map')
@@ -160,6 +208,15 @@ async function sendToTeam(message) {
 
 async function main() {
   const args = parseReportArgs(process.argv.slice(2))
+  if (args.all) {
+    const messages = buildAllMapsMessages(readDayFiles(args.dir))
+    if (args.dryRun) {
+      console.log(messages.join('\n\n-----\n\n'))
+      return
+    }
+    for (const message of messages) console.log(`Sent the all-maps report to the Team group (message ${await sendToTeam(message)}).`)
+    return
+  }
   let report
   if (args.provider === 'google' && !args.input) {
     const supabase = await adminSupabase()

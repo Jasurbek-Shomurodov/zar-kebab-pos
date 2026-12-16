@@ -61,7 +61,7 @@ test('Google is built from the daily digest row: published replies and drafts aw
 })
 
 test('arguments: a known map is required, and every map but Google needs its day file', () => {
-  assert.deepEqual(parseReportArgs(['--provider=google', '--dry-run']), { provider: 'google', input: '', dryRun: true, force: false })
+  assert.deepEqual(parseReportArgs(['--provider=google', '--dry-run']), { provider: 'google', input: '', dryRun: true, force: false, all: false, dir: '' })
   assert.equal(parseReportArgs(['--provider=tripadvisor', '--input=day.json']).input, 'day.json')
   assert.throws(() => parseReportArgs(['--provider=yandex']), /--input/)
   assert.throws(() => parseReportArgs(['--provider=bing', '--input=x']), /--provider must be one of/)
@@ -79,4 +79,39 @@ test('a reviews-only report (menu: null) skips the menu line and shows our whole
   assert.doesNotMatch(message, /Меню:/)
   assert.ok(message.startsWith('🗺 <b>2GIS · 14.12.2026</b>\n\n✅ <b>Ответили на 1 отзыв</b>\n🔴 ⭐ Евгений Т'))
   assert.ok(message.includes(`Наш ответ: ${reply.trim()}\nЧто улучшить: температура кофе`))
+})
+
+test('--all sends one message for every map, in map order, and says when a map was not checked', async () => {
+  const { buildAllMapsMessages, readDayFiles } = await import('../scripts/maps-report.mjs')
+  const messages = buildAllMapsMessages({
+    google: { menu: { status: 'unchanged', offers: 147 }, replies: [] },
+    yandex: { menu: { status: 'unchanged', offers: 188 }, replies: [{ author: 'Ann', stars: 5, text: 'Вкусно', reply: 'Спасибо!' }] },
+    '2gis': { menu: { status: 'unchanged', offers: 173 } },
+  }, { date: '2026-12-16' })
+  assert.equal(messages.length, 1)
+  const [message] = messages
+  assert.match(message, /^🗺 <b>Карты Zar Kebab · 2026-12-16<\/b>/)
+  const order = ['Google Maps', 'Яндекс Карты', '2GIS', 'TripAdvisor'].map(label => message.indexOf(`<b>${label}</b>`))
+  assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'every map once, in order')
+  assert.match(message, /Меню: без изменений \(188 блюд\)/)
+  assert.match(message, /Наш ответ: Спасибо!/)
+  assert.match(message, /<b>TripAdvisor<\/b>\n⛔ Не проверено: нет данных за сегодня$/)
+  assert.equal(message.match(/🗺/g).length, 1, 'one header, not one per map')
+  assert.deepEqual(readDayFiles('/nonexistent-dir'), {})
+})
+
+test('--all splits between maps only when Telegram\'s limit is passed', async () => {
+  const { buildAllMapsMessages } = await import('../scripts/maps-report.mjs')
+  const long = Array.from({ length: 6 }, (_, i) => ({ author: `G${i}`, stars: 5, text: 'x'.repeat(280), reply: 'y'.repeat(600) }))
+  const messages = buildAllMapsMessages({ google: { menu: { status: 'unchanged' }, replies: long }, yandex: { menu: { status: 'unchanged' }, replies: long } }, { date: '2026-12-16' })
+  assert.ok(messages.length >= 2)
+  assert.ok(messages.every(message => message.length <= 4000))
+  assert.match(messages[1], /\(продолжение\)/)
+})
+
+test('--all needs a folder', () => {
+  assert.throws(() => parseReportArgs(['--all']), /--dir/)
+  const args = parseReportArgs(['--all', '--dir=/tmp'])
+  assert.equal(args.all, true)
+  assert.equal(args.dir, '/tmp')
 })

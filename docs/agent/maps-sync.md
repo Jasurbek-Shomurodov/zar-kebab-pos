@@ -14,7 +14,7 @@ Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no writ
 
 ## Daily map reports
 
-`npm run maps:report -- --provider=<map> --input=<json>` (`scripts/maps-report.mjs`) sends each map its own Team (`team_events`) message daily, quiet days too: menu, every reply (review + ours, any rating, ad-hoc: `"menu": null`), what to improve. Google: the task's `--input` (or the digest row if no input). New map = runbook + task table row + `MAP_REPORTS` + here.
+The task writes `/tmp/zar-maps-<map>.json` per map, then `npm run maps:report -- --all --dir=/tmp` (`scripts/maps-report.mjs`) sends ONE Team (`team_events`) message for all maps daily, quiet days too: menu, replies (any rating), what to improve. `--uploaded --no-team` skips the PNG. Ad-hoc: `--provider=<map>`. New map = runbook + task table row + `MAP_REPORTS` + here.
 
 ## Cabinet pages
 
