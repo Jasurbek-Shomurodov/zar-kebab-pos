@@ -1232,6 +1232,10 @@ export default {
   {
    "filename": "306_google_jobs_move_to_daily_maps_task.sql",
    "sha256": "df1ac38456363d900d010bbcd9cacf0d8fdec2490112eae4ac31012c6c17956a"
+  },
+  {
+   "filename": "307_expense_delete_investor_notifications.sql",
+   "sha256": "ed0242efda09ea7cad20bbb4153236c894e977de19e03f90f6e8bc3834156a8c"
   }
  ],
  "functions": [
@@ -2074,6 +2078,11 @@ export default {
    "name": "record_employee_work_mode_change",
    "filename": "305_employee_work_mode_history.sql",
    "md5": "0dcda3bcc71d7f80d0c5bb43960d856f"
+  },
+  {
+   "name": "queue_expense_delete_investor_notification",
+   "filename": "307_expense_delete_investor_notifications.sql",
+   "md5": "d13cbbdc2d5aa9081a02518e19376268"
   }
  ]
 }

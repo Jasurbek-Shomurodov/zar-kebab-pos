@@ -4,6 +4,7 @@ import { escapeTelegramHtml, sendTelegramMessage } from './telegram.js'
 import { buildMonthCloseInvestorMessage, isMonthCloseEvent } from './monthCloseMessages.js'
 import { buildMenuPriceInvestorMessage, isMenuPriceEvent } from './menuPriceMessages.js'
 import { buildInventoryInvestorMessage, isInventoryEvent, sendTelegramPhotoUrl } from './inventoryMessages.js'
+import { buildExpenseDeleteInvestorMessage, isExpenseDeleteEvent } from './expenseDeleteMessages.js'
 
 export async function loadIngredientInvestorTarget(supabase, env = process.env) {
   const { data, error } = await supabase.from('telegram_notification_targets')
@@ -42,11 +43,12 @@ export function buildIngredientInvestorMessage(snapshot) {
 }
 
 // The queue also carries Owner profit month close/reopen events (259),
-// menu item price changes (270) and Inventory changes (277).
+// menu item price changes (270), Inventory changes (277) and expense deletions (307).
 export function buildInvestorQueueMessage(snapshot) {
   if (isMonthCloseEvent(snapshot)) return buildMonthCloseInvestorMessage(snapshot)
   if (isMenuPriceEvent(snapshot)) return buildMenuPriceInvestorMessage(snapshot)
   if (isInventoryEvent(snapshot)) return buildInventoryInvestorMessage(snapshot)
+  if (isExpenseDeleteEvent(snapshot)) return buildExpenseDeleteInvestorMessage(snapshot)
   return buildIngredientInvestorMessage(snapshot)
 }
 
