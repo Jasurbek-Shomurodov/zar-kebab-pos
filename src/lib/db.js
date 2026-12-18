@@ -253,6 +253,7 @@ function normalizeBusinessSettings(row) {
     autoPrintKitchenCheck: !!row.auto_print_kitchen_check,
     touristMenuEnabled: row.tourist_menu_enabled !== false,
     publicTouristPrices: row.public_tourist_prices === true,
+    pastMonthExpenseEntry: row.past_month_expense_entry === true,
   }
 }
 
@@ -1464,6 +1465,13 @@ export async function writeToSupabase(action, state, options = {}) {
           .from('business_settings')
           .upsert(legacySettingsRow))
       }
+      if (error) throw error
+      break
+    }
+
+    case 'SET_PAST_MONTH_EXPENSE_ENTRY': {
+      // Owner-only switch (308); kept out of the SET_SETTINGS upsert.
+      const { error } = await supabase.rpc('set_past_month_expense_entry', { p_enabled: action.payload === true })
       if (error) throw error
       break
     }

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Store, Percent, Globe, Printer, Shield, Table2, ChefHat, Loader2,
-  Check, ChevronRight, Activity, AlertTriangle, RefreshCw, Home, Zap, UtensilsCrossed, BadgeDollarSign, Moon, Sun, History,
+  Check, ChevronRight, Activity, AlertTriangle, RefreshCw, Home, Zap, UtensilsCrossed, BadgeDollarSign, Moon, Sun, History, CalendarClock,
 } from 'lucide-react'
 import { useApp } from '../store/AppContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -130,6 +130,7 @@ export default function AdminSettings() {
   const lang     = state.lang
   const settings = state.settings
   const canManageSettings = canEditFeature(profile || { role: state.user?.role }, 'settings')
+  const isOwner = String(profile?.role || state.user?.role || '').toLowerCase() === 'owner'
 
   const [restaurantName, setRestaurantName] = useState(settings.restaurantName)
   const [serviceRate,    setServiceRate]    = useState(settings.serviceRate)
@@ -142,6 +143,7 @@ export default function AdminSettings() {
   const [autoPrintKitchenCheck, setAutoPrintKitchenCheck] = useState(!!settings.autoPrintKitchenCheck)
   const [touristMenuEnabled, setTouristMenuEnabled] = useState(settings.touristMenuEnabled !== false)
   const [publicTouristPrices, setPublicTouristPrices] = useState(settings.publicTouristPrices === true)
+  const [pastMonthExpenseEntry, setPastMonthExpenseEntry] = useState(settings.pastMonthExpenseEntry === true)
   const [receiptMarketing, setReceiptMarketing] = useState(settings.receiptMarketing || 'compactFooter')
   const [saved,          setSaved]          = useState(false)
   const [saving,         setSaving]         = useState(false)
@@ -165,6 +167,7 @@ export default function AdminSettings() {
   useEffect(() => { setAutoPrintKitchenCheck(!!settings.autoPrintKitchenCheck) }, [settings.autoPrintKitchenCheck])
   useEffect(() => { setTouristMenuEnabled(settings.touristMenuEnabled !== false) }, [settings.touristMenuEnabled])
   useEffect(() => { setPublicTouristPrices(settings.publicTouristPrices === true) }, [settings.publicTouristPrices])
+  useEffect(() => { setPastMonthExpenseEntry(settings.pastMonthExpenseEntry === true) }, [settings.pastMonthExpenseEntry])
   useEffect(() => { setReceiptMarketing(settings.receiptMarketing || 'compactFooter') }, [settings.receiptMarketing])
 
   // What is saved right now. The data layer rewrites the whole settings row, so every
@@ -285,6 +288,28 @@ export default function AdminSettings() {
     if (result?.error) setPublicTouristPrices(!nextValue)
   }
 
+  // Owner-only switch, saved through its own RPC (308), not the settings row upsert.
+  async function handlePastMonthExpenseEntryChange(nextValue) {
+    if (!isOwner || saving) return
+    setPastMonthExpenseEntry(nextValue)
+    setFieldStates(current => ({ ...current, pastMonthExpenseEntry: 'saving' }))
+    setSaving(true)
+    const result = await dispatch({ type: 'SET_PAST_MONTH_EXPENSE_ENTRY', payload: nextValue })
+    setSaving(false)
+    if (result?.error) {
+      setPastMonthExpenseEntry(!nextValue)
+      setFieldStates(current => ({ ...current, pastMonthExpenseEntry: 'failed' }))
+      return
+    }
+    setFieldStates(current => ({ ...current, pastMonthExpenseEntry: 'saved' }))
+    setTimeout(() => setFieldStates(current => {
+      if (current.pastMonthExpenseEntry !== 'saved') return current
+      const next = { ...current }
+      delete next.pastMonthExpenseEntry
+      return next
+    }), 2000)
+  }
+
   async function handleServiceRateChange(nextRate) {
     if (!canManageSettings || saving) return
     const previousRate = serviceRate
@@ -325,6 +350,9 @@ export default function AdminSettings() {
       serviceCharge:   'Oddiy xizmat to\'lovi',
       serviceChargeSub: 'Oddiy narxdagi zal buyurtmalariga qo\'shiladi',
       touristMenu: 'Turist menyusi',
+      expenseEntrySection: 'Xarajatlarni kiritish',
+      pastMonthExpenseEntry: 'Oldingi oylar uchun xarajat',
+      pastMonthExpenseEntrySub: 'Yoqilganda faqat egasi oldingi sanalarga xarajat kirita oladi. Yopilgan oylar yopiqligicha qoladi',
       touristMenuSub: 'O‘chirilganda stollar darhol oddiy narxlarda ochiladi va premium menyu oddiy menyuga yo‘naltiriladi',
       publicTouristPrices: 'zarkebab.uz saytida turist narxlari',
       publicTouristPricesSub: 'Yoqilganda ochiq menyu turist narxlarini ko‘rsatadi. Turist menyusi o‘chiq bo‘lsa, oddiy narxlar ko‘rinadi',
@@ -407,6 +435,9 @@ export default function AdminSettings() {
       serviceCharge:   'Обычный сервисный сбор',
       serviceChargeSub: 'Добавляется к заказам в зале с обычной ценой',
       touristMenu: 'Туристическое меню',
+      expenseEntrySection: 'Ввод расходов',
+      pastMonthExpenseEntry: 'Расходы за прошлые месяцы',
+      pastMonthExpenseEntrySub: 'Когда включено, только владелец может вносить расходы прошлыми датами. Закрытые месяцы остаются закрытыми',
       touristMenuSub: 'Если выключено, столы сразу открываются по обычным ценам, а премиум-меню ведёт на обычное меню',
       publicTouristPrices: 'Туристические цены на zarkebab.uz',
       publicTouristPricesSub: 'Если включено, публичное меню показывает туристические цены. При выключенном туристическом меню показываются обычные цены',
@@ -489,6 +520,9 @@ export default function AdminSettings() {
       serviceCharge:   'Regular service charge',
       serviceChargeSub: 'Added to Regular dine-in orders',
       touristMenu: 'Tourist menu',
+      expenseEntrySection: 'Expense entry',
+      pastMonthExpenseEntry: 'Expenses for earlier months',
+      pastMonthExpenseEntrySub: 'When on, only the owner can record expenses on earlier dates. Closed months stay closed',
       touristMenuSub: 'When off, tables open straight to Regular prices and the premium menu shows the regular menu',
       publicTouristPrices: 'Tourist prices on zarkebab.uz',
       publicTouristPricesSub: 'When on, the public menu shows Tourist prices. With the Tourist menu off it always shows Regular prices',
@@ -716,6 +750,14 @@ export default function AdminSettings() {
                     </button>
                   ))}
                 </div>
+              </SettingRow>
+              </Section>
+            )}
+
+            {isOwner && (
+              <Section title={l.expenseEntrySection}>
+              <SettingRow icon={CalendarClock} label={l.pastMonthExpenseEntry} sub={l.pastMonthExpenseEntrySub} compact status={<FieldStatus state={fieldStates.pastMonthExpenseEntry} labels={l} />}>
+                <Toggle label={l.pastMonthExpenseEntry} value={pastMonthExpenseEntry} onChange={handlePastMonthExpenseEntryChange} disabled={saving} />
               </SettingRow>
               </Section>
             )}

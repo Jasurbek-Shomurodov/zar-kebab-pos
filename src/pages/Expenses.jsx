@@ -168,6 +168,8 @@ export default function Expenses() {
   const lang = state.lang || 'ru'
   const role = (profile?.role || state.user?.role || 'guest').toLowerCase()
   const canAdd = canEditFeature(profile || { role }, 'expenses')
+  // Owner switch in Settings (308): lifts the three-day limit for the owner only; closed months stay locked in the DB.
+  const pastMonthExpenseEntryOpen = role === 'owner' && state.settings?.pastMonthExpenseEntry === true
   const canDelete = canEditFeature(profile || { role }, 'expenses')
 
   const [dateFrom, setDateFrom] = useState(() => todayExpenseDate().slice(0, 8) + '01')
@@ -279,6 +281,8 @@ export default function Expenses() {
       salaryBonus: 'Maosh bonusi',
       required: 'Sana, kategoriya, to‘lov turi va summa kerak.',
       expenseDateLimit: 'Xarajat faqat bugun yoki oldingi 3 kalendar kun uchun kiritilishi mumkin.',
+      pastMonthExpenseOpen: 'Oldingi oylar uchun kiritish yoqilgan. Yopilgan oylarga xarajat qo‘shib bo‘lmaydi.',
+      monthClosed: 'Bu oy yopilgan, unga xarajat qo‘shib bo‘lmaydi.',
       saveFailed: 'Xarajatni saqlab bo‘lmadi.',
       loadFailed: 'Xarajatlarni yuklab bo‘lmadi.',
       loadFailedHint: 'Ulanishni tekshirib, qayta urinib ko‘ring. Yuklanmagan summalar «—» bilan ko‘rsatiladi.',
@@ -375,6 +379,8 @@ export default function Expenses() {
       salaryBonus: 'Бонус к зарплате',
       required: 'Нужны дата, категория, способ оплаты и сумма.',
       expenseDateLimit: 'Расход можно добавить только за сегодня или за предыдущие 3 календарных дня.',
+      pastMonthExpenseOpen: 'Ввод за прошлые месяцы включён. В закрытые месяцы расход добавить нельзя.',
+      monthClosed: 'Этот месяц закрыт, расход в него добавить нельзя.',
       saveFailed: 'Не удалось сохранить расход.',
       loadFailed: 'Не удалось загрузить расходы.',
       loadFailedHint: 'Проверьте соединение и повторите. Незагруженные суммы показаны как «—».',
@@ -471,6 +477,8 @@ export default function Expenses() {
       salaryBonus: 'Salary bonus',
       required: 'Date, category, payment method, and amount are required.',
       expenseDateLimit: 'An expense can be added only for today or the previous 3 calendar days.',
+      pastMonthExpenseOpen: 'Entry for earlier months is on. Closed months cannot take new expenses.',
+      monthClosed: 'This month is closed and cannot take new expenses.',
       saveFailed: 'Could not save expense.',
       loadFailed: 'Could not load expenses.',
       loadFailedHint: 'Check the connection and try again. Totals that did not load are shown as “—”.',
@@ -493,8 +501,8 @@ export default function Expenses() {
   const l = L[lang] || L.en
   const categoryOptions = form.entry_type === 'income' ? INCOME_CATEGORIES : MANUAL_EXPENSE_CATEGORIES
   const formGuidance = form.entry_type === 'income' ? l.recordIncomeHelp : l.recordExpenseHelp
-  const expenseEntryMinDate = getExpenseEntryMinDate()
-  const expenseDateAllowed = form.entry_type === 'income' || isExpenseEntryDateAllowed(form.expense_date)
+  const expenseEntryMinDate = pastMonthExpenseEntryOpen ? undefined : getExpenseEntryMinDate()
+  const expenseDateAllowed = form.entry_type === 'income' || pastMonthExpenseEntryOpen || isExpenseEntryDateAllowed(form.expense_date)
   const canSubmitExpense = canAdd && !saving && Boolean(
     form.expense_date &&
     form.category &&
@@ -751,7 +759,7 @@ export default function Expenses() {
       return
     }
     const entryType = normalizeExpenseEntryType(form.entry_type)
-    if (entryType === 'expense' && !isExpenseEntryDateAllowed(form.expense_date)) {
+    if (entryType === 'expense' && !isExpenseEntryDateAllowed(form.expense_date) && !pastMonthExpenseEntryOpen) {
       setError('expenseDateLimit')
       return
     }
@@ -775,7 +783,8 @@ export default function Expenses() {
     if (saveError) {
       setSaving(false)
       console.error('[accounting] expense save failed:', saveError)
-      setError(isMissingExpensesMigration(saveError) ? 'migrationMissing' : 'saveFailed')
+      const closedMonth = String(saveError?.message || '').includes('accounting_month_closed')
+      setError(isMissingExpensesMigration(saveError) ? 'migrationMissing' : closedMonth ? 'monthClosed' : 'saveFailed')
       return
     }
     setForm(current => ({
@@ -972,7 +981,7 @@ export default function Expenses() {
                         disabled={saving}
                         min={form.entry_type === 'expense' ? expenseEntryMinDate : undefined}
                       />
-                      {form.entry_type === 'expense' && <p className="ws-caption mt-1">{l.expenseDateLimit}</p>}
+                      {form.entry_type === 'expense' && <p className="ws-caption mt-1">{pastMonthExpenseEntryOpen ? l.pastMonthExpenseOpen : l.expenseDateLimit}</p>}
                     </Field>
                     <Field label={l.amount}>
                       <input

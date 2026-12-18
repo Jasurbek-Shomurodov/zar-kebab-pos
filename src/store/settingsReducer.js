@@ -14,6 +14,12 @@ export function settingsReducer(state, action) {
       return { ...state, settings: next }
     }
 
+    case 'SET_PAST_MONTH_EXPENSE_ENTRY': {
+      const next = { ...state.settings, pastMonthExpenseEntry: action.payload === true }
+      localStorage.setItem('zk_settings', JSON.stringify(next))
+      return { ...state, settings: next }
+    }
+
     default:
       return state
   }

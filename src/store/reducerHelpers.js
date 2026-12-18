@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS = {
   autoPrint:      false,
   touristMenuEnabled: true,
   publicTouristPrices: false,
+  pastMonthExpenseEntry: false,
   autoPrintKitchenCheck: false,
 }
 

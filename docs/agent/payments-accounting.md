@@ -46,14 +46,14 @@
 
 ## Expenses and estimates
 
-- Expenses allow today or three prior Tashkent dates; UI/DB reject older dates. Income and unchanged history allowed.
-- Bonus display rows are projections: deletion targets `employee_salary_bonuses.source_id`, never a synthetic display id.
-- Salary payments/accruals and Bazaar totals can't be deleted from the overview.
+- Expenses allow today or three prior Tashkent dates; UI/DB reject older dates. Income and unchanged history allowed. `308` owner switch lifts it for the owner only.
+- Bonus display rows are projections: deletes target `employee_salary_bonuses.source_id`, not a display id.
+- Overview can't delete salary payments/accruals or Bazaar totals.
 - Fines cut liability, not cash.
 - Monthly Estimate: selected-month actuals plus expected salary, rent, utilities and bazaar/sales at completed-day pace; no older arrears. Last-month comparison uses salary cost.
-- Salary operating cost is per employee, so one advance or old debt never distorts another.
+- Salary operating cost is per employee; one advance or debt never distorts another.
 - `business_settings.monthly_utilities_uzs` is the plan; only recorded `utilities` rows are monthly actuals.
-- `business_settings.average_daily_break_even_income_uzs` is a calculated chart target (`263`); never alters Accounting.
+- `business_settings.average_daily_break_even_income_uzs` is a calculated chart target (`263`), not Accounting.
 
 ## Cash Telegram
 
