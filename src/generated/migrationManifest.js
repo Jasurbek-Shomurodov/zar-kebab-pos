@@ -1248,6 +1248,10 @@ export default {
   {
    "filename": "310_rent_utilities_plan_topups_oct_nov_2026.sql",
    "sha256": "73cc1524b2516beff411938b5fac39c502e90b700d5f2f8033b744f29d21fd57"
+  },
+  {
+   "filename": "311_rent_utilities_plan_topups_jun_sep_2026.sql",
+   "sha256": "9b201afeeb44057b86b023a6cafac3f2586fba23743fdfc63b6c1af0d1694ac7"
   }
  ],
  "functions": [
