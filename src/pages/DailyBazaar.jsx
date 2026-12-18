@@ -161,6 +161,8 @@ const EN = {
   deleted: 'Bazaar entry removed.',
   saveFailed: 'Could not save the bazaar entry.',
   expenseDateLimit: 'A Bazaar expense can be added only for today or the previous 3 calendar days.',
+  pastMonthExpenseOpen: 'Entry for earlier months is on. Closed months cannot take new Bazaar entries.',
+  monthClosed: 'This month is closed and cannot take new Bazaar entries.',
   deleteFailed: 'Could not delete the bazaar entry.',
   loadFailed: 'Could not load bazaar data',
   migrationMissing: 'Daily Bazaar is not ready in the database yet. Apply the latest bazaar migration, then refresh.',
@@ -262,6 +264,8 @@ const LABELS = {
     investorNotificationFailed: 'Bozor xarajati saqlandi, lekin ZarKebab Investor guruhiga xabar yuborilmadi.',
     updated: 'Bozor yozuvi va Buxgalteriyadagi xarajat yangilandi.', deleted: 'Bozor yozuvi o‘chirildi.', saveFailed: 'Bozor yozuvini saqlab bo‘lmadi.',
     expenseDateLimit: 'Bozor xarajati faqat bugun yoki oldingi 3 kalendar kun uchun kiritilishi mumkin.',
+    pastMonthExpenseOpen: 'Oldingi oylar uchun kiritish yoqilgan. Yopilgan oylarga bozor qo‘shib bo‘lmaydi.',
+    monthClosed: 'Bu oy yopilgan, unga bozor qo‘shib bo‘lmaydi.',
     deleteFailed: 'Bozor yozuvini o‘chirib bo‘lmadi.', loadFailed: 'Bozor ma’lumotlarini yuklab bo‘lmadi',
     migrationMissing: 'Kunlik bozor bazada hali tayyor emas. Oxirgi bozor migratsiyasini ishga tushiring va yangilang.', refresh: 'Yangilash',
     dateRange: 'Sana oralig‘i', today: 'Bugun', week: '7 kun', month: 'Joriy oy', previousMonth: 'O‘tgan oy', from: 'Dan', to: 'Gacha',
@@ -303,6 +307,8 @@ const LABELS = {
     investorNotificationFailed: 'Расход базара сохранён, но сообщение в группу ZarKebab Investor не отправлено.',
     updated: 'Запись базара и расход в Бухгалтерии обновлены.', deleted: 'Запись базара удалена.', saveFailed: 'Не удалось сохранить запись базара.',
     expenseDateLimit: 'Расход базара можно добавить только за сегодня или за предыдущие 3 календарных дня.',
+    pastMonthExpenseOpen: 'Ввод за прошлые месяцы включён. В закрытые месяцы базар добавить нельзя.',
+    monthClosed: 'Этот месяц закрыт, базар в него добавить нельзя.',
     deleteFailed: 'Не удалось удалить запись базара.', loadFailed: 'Не удалось загрузить данные базара',
     migrationMissing: 'Ежедневный базар ещё не готов в базе. Примените последнюю миграцию базара и обновите.', refresh: 'Обновить',
     dateRange: 'Период', today: 'Сегодня', week: '7 дней', month: 'Текущий месяц', previousMonth: 'Прошлый месяц', from: 'С', to: 'По',
@@ -419,7 +425,9 @@ function bazaarErrorMessage(error, l, fallback) {
     text.includes('pgrst202') ||
     text.includes('pgrst205')
   )
-  return missing ? l.migrationMissing : (error?.message || fallback)
+  if (missing) return l.migrationMissing
+  if (text.includes('accounting_month_closed')) return l.monthClosed
+  return error?.message || fallback
 }
 
 function validationMessage(validationError, l) {
@@ -450,7 +458,9 @@ export default function DailyBazaar() {
   const canManage = canEditFeature(profile || { role }, 'bazaar')
   const defaultBuyer = profile?.full_name || profile?.email || state.user?.name || ''
   const defaultBuyerProfileId = profile?.id || state.user?.id || ''
-  const expenseEntryMinDate = getExpenseEntryMinDate()
+  // Same owner switch as Expenses (308): lifts the three-day limit for the owner only; closed months stay locked in the DB.
+  const pastMonthExpenseEntryOpen = String(role).toLowerCase() === 'owner' && state.settings?.pastMonthExpenseEntry === true
+  const expenseEntryMinDate = pastMonthExpenseEntryOpen ? undefined : getExpenseEntryMinDate()
 
   const initialRange = useMemo(() => getBazaarRange('today'), [])
   const [tab, setTab] = useState(canManage ? 'entry' : 'history')
@@ -731,7 +741,7 @@ export default function DailyBazaar() {
     if (!canManage || saving) return
     setError('')
     setNotice('')
-    if (!form.id && !isExpenseEntryDateAllowed(form.purchase_date)) {
+    if (!form.id && !isExpenseEntryDateAllowed(form.purchase_date) && !pastMonthExpenseEntryOpen) {
       setError(l.expenseDateLimit)
       return
     }
@@ -1107,7 +1117,7 @@ function BazaarEntryForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={l.purchaseDate} icon={CalendarDays}>
               <FormattedDateInput value={form.purchase_date} lang={lang} onChange={value => onUpdateForm('purchase_date', value)} min={form.id ? undefined : expenseEntryMinDate} className={`${INPUT}`} />
-              {!form.id && <p className="ws-caption mt-1">{l.expenseDateLimit}</p>}
+              {!form.id && <p className="ws-caption mt-1">{pastMonthExpenseEntryOpen ? l.pastMonthExpenseOpen : l.expenseDateLimit}</p>}
             </Field>
             <Field label={l.buyer} icon={UserRound} error={validationErrors.some(item => item.field === 'buyer_profile_id')}>
               <select aria-invalid={validationErrors.some(item => item.field === 'buyer_profile_id')} value={form.buyer_profile_id || ''} onChange={event => onUpdateBuyer(event.target.value)} className={SELECT}>
