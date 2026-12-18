@@ -56,6 +56,7 @@
     "src/components/CorporateSetsIntro.jsx",
     "src/components/DailyBreakEvenBreakdown.jsx",
     "src/components/DateRangePicker.jsx",
+    "src/components/ExpenseEditDialog.jsx",
     "src/components/FestiveDecor.jsx",
     "src/components/FestivePromo.jsx",
     "src/components/FestiveTableBuilder.jsx",
@@ -173,7 +174,6 @@
     "src/store/AppContext.jsx",
     "src/store/appHooks.js",
     "src/store/appMetaReducer.js",
-    "src/store/settingsReducer.js",
     "src/store/useOrderDeletion.jsx",
     "src/store/useOrderDeletionDate.js"
   ]
