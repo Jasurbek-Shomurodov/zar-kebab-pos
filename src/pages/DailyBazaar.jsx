@@ -929,6 +929,7 @@ export default function DailyBazaar() {
                 onCancelEdit={resetEntry}
                 lineHasError={lineHasError}
                 expenseEntryMinDate={expenseEntryMinDate}
+                pastMonthExpenseEntryOpen={pastMonthExpenseEntryOpen}
               />
             </div>
           )}
@@ -1076,6 +1077,7 @@ function BazaarEntryForm({
   onCancelEdit,
   lineHasError,
   expenseEntryMinDate,
+  pastMonthExpenseEntryOpen,
 }) {
   // { index, isNew, snapshot }: the line open in the product dialog.
   const [lineDialog, setLineDialog] = useState(null)

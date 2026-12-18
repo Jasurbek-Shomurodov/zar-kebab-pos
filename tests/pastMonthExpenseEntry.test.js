@@ -86,6 +86,9 @@ test('closed months stay guarded and the UI follows the owner switch', () => {
   assert.match(expenses, /expenseEntryMinDate = pastMonthExpenseEntryOpen \? undefined : getExpenseEntryMinDate\(\)/)
   const bazaar = source('src/pages/DailyBazaar.jsx')
   assert.match(bazaar, /pastMonthExpenseEntryOpen = String\(role\)\.toLowerCase\(\) === 'owner' && state\.settings\?\.pastMonthExpenseEntry === true/)
+  // The entry form is a child component, so the flag must be passed down as a prop (a missing prop crashed the page).
+  assert.match(bazaar, /pastMonthExpenseEntryOpen=\{pastMonthExpenseEntryOpen\}/)
+  assert.match(bazaar, /expenseEntryMinDate,\n  pastMonthExpenseEntryOpen,\n/)
   assert.match(bazaar, /!form\.id && !isExpenseEntryDateAllowed\(form\.purchase_date\) && !pastMonthExpenseEntryOpen/)
   const settingsPage = source('src/pages/AdminSettings.jsx')
   assert.match(settingsPage, /\{isOwner && \(\s*<Section title=\{l\.expenseEntrySection\}>/)
