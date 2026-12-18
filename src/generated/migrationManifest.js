@@ -1236,6 +1236,10 @@ export default {
   {
    "filename": "307_expense_delete_investor_notifications.sql",
    "sha256": "ed0242efda09ea7cad20bbb4153236c894e977de19e03f90f6e8bc3834156a8c"
+  },
+  {
+   "filename": "308_owner_past_month_expense_entry.sql",
+   "sha256": "c0867efd872893116e245f60e4cb44ee0ee2b0da2029da4049a4f907d36b0b30"
   }
  ],
  "functions": [
@@ -1323,6 +1327,11 @@ export default {
    "name": "save_bazaar_ingredient",
    "filename": "182_rename_bazaar_ingredients.sql",
    "md5": "39096e0237b131289f6e2fdac82aa965"
+  },
+  {
+   "name": "enforce_expense_entry_date_window",
+   "filename": "308_owner_past_month_expense_entry.sql",
+   "md5": "664b6260cb548b9d3da47a5a406b294f"
   },
   {
    "name": "queue_menu_item_team_delivery",
@@ -2083,6 +2092,21 @@ export default {
    "name": "queue_expense_delete_investor_notification",
    "filename": "307_expense_delete_investor_notifications.sql",
    "md5": "d13cbbdc2d5aa9081a02518e19376268"
+  },
+  {
+   "name": "guard_past_month_expense_entry_setting",
+   "filename": "308_owner_past_month_expense_entry.sql",
+   "md5": "623362f69ce24f574d0d71f2d1960b6b"
+  },
+  {
+   "name": "past_month_expense_entry_open",
+   "filename": "308_owner_past_month_expense_entry.sql",
+   "md5": "f0e664c469b36a73fd0d5d3a702a4973"
+  },
+  {
+   "name": "set_past_month_expense_entry",
+   "filename": "308_owner_past_month_expense_entry.sql",
+   "md5": "75831afb75fb213a0f944b6094e3daed"
   }
  ]
 }
