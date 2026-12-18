@@ -1244,6 +1244,10 @@ export default {
   {
    "filename": "309_expense_update_investor_notifications.sql",
    "sha256": "599428cc61aaebef9e3ee81a590abb85e141a5739be1476df2d1ab19dc0e4cb9"
+  },
+  {
+   "filename": "310_rent_utilities_plan_topups_oct_nov_2026.sql",
+   "sha256": "73cc1524b2516beff411938b5fac39c502e90b700d5f2f8033b744f29d21fd57"
   }
  ],
  "functions": [
