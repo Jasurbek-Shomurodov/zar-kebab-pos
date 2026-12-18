@@ -36,7 +36,7 @@
 
 ## Accounting
 
-- Never show today-only POS orders as history; load until expenses, paid-order summary and salary arrive.
+- Never show today-only POS orders as history; load until expenses, order summary and salary arrive.
 - KPIs use permission-checked aggregates, never full history. The all-time cash remainder excludes unpaid salary liability.
 - Order rows: reports, receipts, drilldowns.
 - Accounting: recording, spending/salary KPIs (no method-balance panel). Analysis/Estimate: `financial_analysis` (needs `expenses`; `230`); `229` growth; `231`/`233` bundles.
@@ -49,22 +49,21 @@
 - Expenses allow today or three prior Tashkent dates; UI/DB reject older dates. Income and unchanged history allowed. `308` owner switch lifts it for the owner only.
 - Bonus display rows are projections: deletes target `employee_salary_bonuses.source_id`, not a display id.
 - Overview can't delete salary payments/accruals or Bazaar totals.
-- Fines cut liability, not cash.
-- Monthly Estimate: selected-month actuals plus expected salary, rent, utilities and bazaar/sales at completed-day pace; no older arrears. Last-month comparison uses salary cost.
-- Salary operating cost is per employee; one advance or debt never distorts another.
-- `business_settings.monthly_utilities_uzs` is the plan; only recorded `utilities` rows are monthly actuals.
+- Monthly Estimate: month actuals plus expected salary, rent, utilities, bazaar/sales at completed-day pace; no older arrears. Last-month comparison uses salary cost.
+- Salary operating cost is per employee; one advance or debt never distorts another. Fines cut liability, not cash.
+- `business_settings.monthly_utilities_uzs` is the plan; recorded `utilities` rows are the actuals.
 - `business_settings.average_daily_break_even_income_uzs` is a calculated chart target (`263`), not Accounting.
 
 ## Cash Telegram
 
 - New cash expenses queue one immutable Investor delivery: manual text or a Bazaar PNG receipt and caption.
-- Edits/deletes do not announce again; never project salary, bonus, meal or calculated rows.
+- `307`/`309` announce deletes and amount/category edits (`ExpenseEditDialog`); not salary, bonus, meal or calculated rows.
 
 ## Daily Bazaar
 
 Migrations `097`, `160`–`163`, `182`.
 
-- Receipts: product, category, quantity, unit, exact amount; notes multiline.
+- Receipts: product, category, quantity, unit, exact amount; multiline notes.
 - Snapshot buyer ID/name. New entries cash/card; keep historical terminal.
 - New lines require active `bazaar_product_catalog` ingredients; no arbitrary names.
 - `/admin/ingredients`: canonical names, categories, purchase units, normal prices, active/archive. `182`: owner renames keep catalog keys and snapshots; `240`: names start capitalized (`nameStart.js`).
@@ -76,6 +75,6 @@ Migrations `097`, `160`–`163`, `182`.
 - ISO dates; server totals. Create retries reuse a request UUID.
 - Save/edit/delete atomically keeps one linked `products_bazaar` `expenses` row, never a duplicate.
 - Normalize only g→kg, ml→l; never mix counts with weights/volumes.
-- Bazaar history loads only on `/admin/bazaar`, never in POS hydration.
+- Bazaar history loads only on `/admin/bazaar`, not in POS hydration.
 - `210`: see [salary orders](salary-orders.md).
 

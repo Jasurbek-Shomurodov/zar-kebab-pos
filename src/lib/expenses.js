@@ -588,6 +588,17 @@ export function getExpenseHistoryDeleteTarget(expense) {
   return { table: 'expenses', id: expense.id }
 }
 
+// A recorded expense row whose category and amount can be changed from Accounting (309).
+// Rows owned by other screens (Daily Bazaar, payroll, staff meals) and income stay read-only here.
+export function isExpenseEntryEditable(expense) {
+  if (getExpenseHistoryDeleteTarget(expense)?.table !== 'expenses') return false
+  if (expense.is_salary_payment || expense.is_salary_bonus) return false
+  if (normalizeExpenseEntryType(expense.entry_type) !== 'expense') return false
+  const category = String(expense.category || '')
+  if (!category || category === 'products_bazaar' || category === 'employee_meals') return false
+  return !category.startsWith('salary_') || category === 'salary_one_time'
+}
+
 export function getSalaryPaidAmount(salaryProfile, dateTo = todayExpenseDate()) {
   return (salaryProfile?.payments || []).reduce((sum, payment) => {
     const paidDate = String(payment?.paid_date || '').slice(0, 10)

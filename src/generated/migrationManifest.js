@@ -1240,6 +1240,10 @@ export default {
   {
    "filename": "308_owner_past_month_expense_entry.sql",
    "sha256": "c0867efd872893116e245f60e4cb44ee0ee2b0da2029da4049a4f907d36b0b30"
+  },
+  {
+   "filename": "309_expense_update_investor_notifications.sql",
+   "sha256": "599428cc61aaebef9e3ee81a590abb85e141a5739be1476df2d1ab19dc0e4cb9"
   }
  ],
  "functions": [
@@ -2107,6 +2111,16 @@ export default {
    "name": "set_past_month_expense_entry",
    "filename": "308_owner_past_month_expense_entry.sql",
    "md5": "75831afb75fb213a0f944b6094e3daed"
+  },
+  {
+   "name": "is_manual_expense_category",
+   "filename": "309_expense_update_investor_notifications.sql",
+   "md5": "5ec52ee37ba5d7663ae9eea9ada379fd"
+  },
+  {
+   "name": "queue_expense_update_investor_notification",
+   "filename": "309_expense_update_investor_notifications.sql",
+   "md5": "c114227e7e5c89d28c1c6b065c7f750b"
   }
  ]
 }

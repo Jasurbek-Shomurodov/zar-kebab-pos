@@ -9,6 +9,7 @@ import {
   Clock3,
   CreditCard,
   Loader2,
+  Pencil,
   Plus,
   ReceiptText,
   RefreshCw,
@@ -20,6 +21,7 @@ import {
   WalletCards,
 } from 'lucide-react'
 import AppShell from '../components/AppShell'
+import ExpenseEditDialog from '../components/ExpenseEditDialog'
 import DateRangePicker from '../components/DateRangePicker'
 import { accountingTitle, buildAccountingTabs } from '../lib/accountingTabs'
 import { OperationalError, OperationalLoading } from '../components/OperationalState'
@@ -58,6 +60,7 @@ import {
   normalizeExpenseAmount,
   normalizeExpenseEntryType,
   isExpenseEntryDateAllowed,
+  isExpenseEntryEditable,
   todayExpenseDate,
 } from '../lib/expenses'
 import { collectPagedRows } from '../lib/orderHistory'
@@ -190,6 +193,8 @@ export default function Expenses() {
   const [message, setMessage] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState('')
   const [deletingExpenseId, setDeletingExpenseId] = useState('')
+  // The recorded expense open in the change dialog (309).
+  const [editingExpense, setEditingExpense] = useState(null)
   const [selectedKpi, setSelectedKpi] = useState(null)
   const loadRequestRef = useRef(0)
   const [form, setForm] = useState({
@@ -292,6 +297,7 @@ export default function Expenses() {
       salaryMigrationMissing: 'Maosh jadvallari yangilanmagan. Supabase SQL editorida employee_salary migratsiyalarini va migrations/099_employee_salary_fines.sql ni ishga tushiring.',
       automaticSalary: 'Maosh to‘lovi',
       delete: 'O‘chirish',
+      editExpense: 'O‘zgartirish',
       confirmDelete: 'Tasdiqlash',
       deleteFailed: 'Xarajatni o‘chirib bo‘lmadi.',
       readOnly: 'Bu rol faqat ko‘ra oladi.',
@@ -390,6 +396,7 @@ export default function Expenses() {
       salaryMigrationMissing: 'Таблицы зарплат не обновлены. Запустите миграции employee_salary и migrations/099_employee_salary_fines.sql в Supabase SQL Editor.',
       automaticSalary: 'Выплата зарплаты',
       delete: 'Удалить',
+      editExpense: 'Изменить',
       confirmDelete: 'Подтвердить',
       deleteFailed: 'Не удалось удалить расход.',
       readOnly: 'Эта роль может только просматривать.',
@@ -488,6 +495,7 @@ export default function Expenses() {
       salaryMigrationMissing: 'Salary tables are not up to date. Run the employee_salary migrations and migrations/099_employee_salary_fines.sql in Supabase SQL Editor.',
       automaticSalary: 'Salary payment',
       delete: 'Delete',
+      editExpense: 'Change',
       confirmDelete: 'Confirm',
       deleteFailed: 'Could not delete expense.',
       readOnly: 'This role can view only.',
@@ -1079,6 +1087,9 @@ export default function Expenses() {
                 confirmDeleteLabel={l.confirmDelete}
                 deleteLabel={l.delete}
                 onDelete={deleteExpense}
+                canEdit={canAdd}
+                onEdit={setEditingExpense}
+                editLabel={l.editExpense}
                 salaryPaymentLabel={l.automaticSalary}
                 salaryBonusLabel={l.salaryBonus}
                 seeAllLabel={l.seeAll}
@@ -1102,6 +1113,9 @@ export default function Expenses() {
                 confirmDeleteLabel={l.confirmDelete}
                 deleteLabel={l.delete}
                 onDelete={deleteExpense}
+                canEdit={canAdd}
+                onEdit={setEditingExpense}
+                editLabel={l.editExpense}
                 salaryPaymentLabel={l.automaticSalary}
                 salaryBonusLabel={l.salaryBonus}
                 seeAllLabel={l.seeAll}
@@ -1111,6 +1125,17 @@ export default function Expenses() {
           </section>
         </div>
       </div>
+      {editingExpense && (
+        <ExpenseEditDialog
+          expense={editingExpense}
+          lang={lang}
+          onClose={() => setEditingExpense(null)}
+          onSaved={() => {
+            setEditingExpense(null)
+            loadExpenses()
+          }}
+        />
+      )}
     </AppShell>
   )
 }
@@ -1169,6 +1194,9 @@ function ExpenseHistorySection({
   confirmDeleteLabel,
   deleteLabel,
   onDelete,
+  canEdit = false,
+  onEdit,
+  editLabel,
   salaryPaymentLabel,
   salaryBonusLabel,
   seeAllLabel,
@@ -1216,7 +1244,10 @@ function ExpenseHistorySection({
                 : expenseCategoryLabel(expense.category, lang)
             return (
               <div key={expense.id} className={`ws-row flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between ${tone.row}`}>
-                <div className="min-w-0">
+                <div
+                  className={`min-w-0 ${canEdit && isExpenseEntryEditable(expense) ? 'cursor-pointer' : ''}`}
+                  onClick={canEdit && isExpenseEntryEditable(expense) && !deletingExpenseId ? () => onEdit(expense) : undefined}
+                >
                   <div className="mb-1 flex flex-wrap items-center gap-2">
                     <span className={`text-sm font-semibold ${tone.title}`}>{title}</span>
                     <span className={`ws-badge ${tone.badge}`}>
@@ -1238,6 +1269,18 @@ function ExpenseHistorySection({
                 </div>
                 <div className="flex flex-shrink-0 items-center justify-between gap-3 sm:justify-end">
                   <p className={`whitespace-nowrap text-base font-semibold tabular-nums ${tone.amount}`}>{formatCurrency(expense.amount)}</p>
+                  {canEdit && isExpenseEntryEditable(expense) && (
+                    <button
+                      type="button"
+                      disabled={Boolean(deletingExpenseId)}
+                      onClick={() => onEdit(expense)}
+                      aria-label={`${editLabel}: ${title}`}
+                      className="ws-btn ws-btn-sm ws-btn-ghost"
+                    >
+                      <Pencil size={14} />
+                      {editLabel}
+                    </button>
+                  )}
                   {canDelete && getExpenseHistoryDeleteTarget(expense) && (
                     <button
                       type="button"
