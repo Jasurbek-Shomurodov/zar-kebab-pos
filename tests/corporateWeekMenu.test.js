@@ -66,9 +66,15 @@ test('the week menu copy has one shape in three languages and promises no price,
   const week = read('src/components/CorporateWeekMenu.jsx')
   assert.match(intro, /<CorporateWeekMenu lang=\{lang\} calculatorHref="#team-order" \/>\s*<section id="team-order"/)
   assert.doesNotMatch(week, /supabase|fetch\(|Loader2|animate-spin|alert\(|console\.log|toLocaleString|#[0-9A-Fa-f]{6}\b|text-\[(7|8|9|10|11)px\]/)
-  // The carousel can be paused and stands still under reduced motion.
+  // The carousel is a real scroller (wheel, trackpad, swipe, mouse drag), can be paused, and
+  // never drifts by itself under reduced motion.
   assert.match(week, /aria-pressed=\{paused\}/)
+  assert.match(week, /<div ref=\{scrollerRef\} className="lux-day-marquee/)
+  assert.match(week, /addEventListener\('pointermove', onMove\)/)
+  assert.match(week, /if \(last && !held && !still\(\)\) \{/)
+  assert.match(week, /const still = \(\) => Boolean\(reduceMotion\?\.matches\)/)
   const css = read('src/index.css')
-  assert.match(css, /\.lux-day-marquee\[data-paused="true"\] \.lux-day-track \{\s*animation-play-state: paused;/)
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.zk-lux \.lux-day-marquee \{ overflow-x: auto; \}\s*\.zk-lux \.lux-day-track \{ animation: none;/)
+  assert.match(css, /\.zk-lux \.lux-day-marquee \{\s*overflow-x: auto;/)
+  assert.doesNotMatch(css, /lux-day-track \{[^}]*animation:/)
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.zk-lux \.lux-day-track \{ padding-inline: 16px; \}\s*\.zk-lux \.lux-day-track-copy,\s*\.zk-lux \.lux-day-pause \{ display: none; \}/)
 })

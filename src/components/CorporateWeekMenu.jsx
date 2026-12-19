@@ -1,11 +1,128 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Pause, Play } from 'lucide-react'
 import { CORPORATE_MEALS, CORPORATE_WEEK_COPY, corporateMenuDayIndex, corporateMenuDays } from '../lib/corporateWeekMenu'
 
 // The chef's two-week menu on /corporate-sets: today's three meals with a day picker, a slow
-// carousel of day cards that pauses on hover, focus or its button, then the meal plans and how
-// delivery works. Names only: no price is shown here, the calculator below uses the menu's prices.
+// carousel of day cards, then the meal plans and how delivery works. The carousel is a real
+// scrolling row, so the wheel, a trackpad, a swipe and a mouse drag all move it; it drifts by itself
+// only while nobody is touching, hovering or focusing it, and never under reduced motion. Names only: no price is shown here, the calculator below uses the menu's prices.
 // The language only changes the words; the chosen day and the pause stay as they are.
+const DRIFT_PX_PER_MS = 0.045
+const DRAG_THRESHOLD_PX = 6
+const TOUCH_RESUME_MS = 2500
+
+// Drives the row: the drift, the seamless wrap between its two copies, and dragging with a mouse.
+function useDayCarousel(paused) {
+  const scrollerRef = useRef(null)
+  const pausedRef = useRef(paused)
+  pausedRef.current = paused
+
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return undefined
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const still = () => Boolean(reduceMotion?.matches)
+    const half = () => scroller.scrollWidth / 2
+    let hovered = false
+    let touched = false
+    let drag = null
+    let suppressClick = false
+    let touchTimer = 0
+    let frame = 0
+    let last = 0
+    let carry = 0
+
+    const wrap = () => {
+      if (still()) return
+      const loop = half()
+      if (loop <= 0) return
+      if (scroller.scrollLeft >= loop) scroller.scrollLeft -= loop
+      else if (scroller.scrollLeft <= 0 && (drag || touched || hovered)) scroller.scrollLeft += loop
+    }
+    const tick = time => {
+      const held = pausedRef.current || hovered || touched || drag || scroller.querySelector(':focus-visible')
+      if (last && !held && !still()) {
+        carry += Math.min(time - last, 64) * DRIFT_PX_PER_MS
+        const step = Math.trunc(carry)
+        if (step) {
+          carry -= step
+          scroller.scrollLeft += step
+          wrap()
+        }
+      }
+      last = time
+      frame = requestAnimationFrame(tick)
+    }
+
+    const onEnter = event => { if (event.pointerType === 'mouse') hovered = true }
+    const onLeave = event => { if (event.pointerType === 'mouse') hovered = false }
+    const onDown = event => {
+      if (event.pointerType === 'mouse') {
+        if (event.button === 0) drag = { x: event.clientX, left: scroller.scrollLeft, moved: false }
+        return
+      }
+      touched = true
+      window.clearTimeout(touchTimer)
+    }
+    const onMove = event => {
+      if (!drag) return
+      const distance = event.clientX - drag.x
+      if (!drag.moved && Math.abs(distance) < DRAG_THRESHOLD_PX) return
+      if (!drag.moved) {
+        drag.moved = true
+        scroller.setPointerCapture?.(event.pointerId)
+        scroller.dataset.dragging = 'true'
+      }
+      const loop = half()
+      const next = drag.left - distance
+      scroller.scrollLeft = still() || loop <= 0 ? next : ((next % loop) + loop) % loop
+    }
+    const onUp = event => {
+      if (event.pointerType !== 'mouse') {
+        touchTimer = window.setTimeout(() => { touched = false }, TOUCH_RESUME_MS)
+        return
+      }
+      if (drag?.moved) {
+        suppressClick = true
+        window.setTimeout(() => { suppressClick = false }, 0)
+        scroller.releasePointerCapture?.(event.pointerId)
+        delete scroller.dataset.dragging
+      }
+      drag = null
+    }
+    // A drag that ends over a card must not open that day.
+    const onClick = event => {
+      if (!suppressClick) return
+      event.preventDefault()
+      event.stopPropagation()
+    }
+
+    scroller.addEventListener('pointerenter', onEnter)
+    scroller.addEventListener('pointerleave', onLeave)
+    scroller.addEventListener('pointerdown', onDown)
+    scroller.addEventListener('pointermove', onMove)
+    scroller.addEventListener('pointerup', onUp)
+    scroller.addEventListener('pointercancel', onUp)
+    scroller.addEventListener('scroll', wrap, { passive: true })
+    scroller.addEventListener('click', onClick, true)
+    frame = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(touchTimer)
+      scroller.removeEventListener('pointerenter', onEnter)
+      scroller.removeEventListener('pointerleave', onLeave)
+      scroller.removeEventListener('pointerdown', onDown)
+      scroller.removeEventListener('pointermove', onMove)
+      scroller.removeEventListener('pointerup', onUp)
+      scroller.removeEventListener('pointercancel', onUp)
+      scroller.removeEventListener('scroll', wrap)
+      scroller.removeEventListener('click', onClick, true)
+    }
+  }, [])
+
+  return scrollerRef
+}
+
 export default function CorporateWeekMenu({ lang, calculatorHref }) {
   const copy = CORPORATE_WEEK_COPY[lang] || CORPORATE_WEEK_COPY.ru
   const days = useMemo(() => corporateMenuDays(lang), [lang])
@@ -13,6 +130,7 @@ export default function CorporateWeekMenu({ lang, calculatorHref }) {
   const [selected, setSelected] = useState(todayIndex)
   const [paused, setPaused] = useState(false)
   const todayRef = useRef(null)
+  const scrollerRef = useDayCarousel(paused)
   const day = days[selected]
   const weekStart = day.week === 1 ? 0 : 7
 
@@ -30,7 +148,8 @@ export default function CorporateWeekMenu({ lang, calculatorHref }) {
         aria-label={copy.openDay(item.weekday, item.week)}
         aria-pressed={item.index === selected}
         onClick={() => openDay(item.index)}
-        className="lux-glass block h-full w-[236px] rounded-2xl p-4 text-left sm:w-[264px] sm:p-5"
+        draggable={false}
+        className="lux-glass block h-full w-[236px] select-none rounded-2xl p-4 text-left sm:w-[264px] sm:p-5"
       >
         <span className="flex items-baseline justify-between gap-3">
           <span className="lux-title text-sm font-semibold">{item.weekday}</span>
@@ -103,7 +222,7 @@ export default function CorporateWeekMenu({ lang, calculatorHref }) {
           <h2 className="zk-serif lux-title mt-2 text-[34px] font-semibold leading-tight sm:text-[44px]">{copy.weekTitle}</h2>
           <p className="lux-muted mt-2 max-w-2xl text-sm font-light leading-relaxed sm:text-base">{copy.weekText}</p>
         </div>
-        <div className="lux-day-marquee mt-6 py-6" data-paused={paused ? 'true' : 'false'}>
+        <div ref={scrollerRef} className="lux-day-marquee mt-6 py-6">
           <div className="lux-day-track">
             <ul aria-label={copy.carouselLabel} className="flex gap-4 pr-4 sm:gap-5 sm:pr-5">{days.map(item => dayCard(item, 0))}</ul>
             {/* A second copy makes the loop seamless; it is hidden from readers and the keyboard. */}

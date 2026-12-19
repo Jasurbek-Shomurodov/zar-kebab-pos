@@ -576,27 +576,26 @@ roll-in[data-rolling]{animation:roll-in .9s cubic-bezier(.16,1,.3,1)}
   }
 }
 
-/* /corporate-sets: the two-week menu as a slow row of slightly tilted day cards
-   (src/components/CorporateWeekMenu.jsx). The row is two copies of the cards and moves by one copy,
-   so the loop has no seam. It stops on hover, on keyboard focus and with its Pause button. With
-   reduced motion it does not move: the row scrolls by hand and the second copy is not shown. */
+/* /corporate-sets: the two-week menu as a row of slightly tilted day cards
+   (src/components/CorporateWeekMenu.jsx). The row is a real horizontal scroller holding two copies
+   of the cards, so the wheel, a trackpad, a swipe and a mouse drag all move it and the loop has no
+   seam; the component drifts it slowly while nobody is using it. With reduced motion it never moves
+   by itself and the second copy and the Pause button are not shown. */
 .zk-lux .lux-day-marquee {
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
+.zk-lux .lux-day-marquee::-webkit-scrollbar { display: none; }
+.zk-lux .lux-day-marquee[data-dragging="true"] { cursor: grabbing; }
+.zk-lux .lux-day-marquee[data-dragging="true"] button { cursor: grabbing; }
 .zk-lux .lux-day-track {
   display: flex;
   width: max-content;
-  animation: lux-day-marquee 90s linear infinite;
-}
-.zk-lux .lux-day-marquee:hover .lux-day-track,
-.zk-lux .lux-day-marquee:focus-within .lux-day-track,
-.zk-lux .lux-day-marquee[data-paused="true"] .lux-day-track {
-  animation-play-state: paused;
-}
-@keyframes lux-day-marquee {
-  to { transform: translateX(-50%); }
 }
 .zk-lux .lux-day-card { transition: transform 180ms ease-out; }
 .zk-lux .lux-day-card:nth-child(4n + 1) { transform: rotate(-2deg) translateY(6px); }
@@ -607,8 +606,7 @@ roll-in[data-rolling]{animation:roll-in .9s cubic-bezier(.16,1,.3,1)}
 .zk-lux .lux-day-card:focus-within { transform: none; }
 .zk-lux .lux-day-card > button[aria-pressed="true"] { border-color: var(--lux-cta-border); }
 @media (prefers-reduced-motion: reduce) {
-  .zk-lux .lux-day-marquee { overflow-x: auto; }
-  .zk-lux .lux-day-track { animation: none; padding-inline: 16px; }
+  .zk-lux .lux-day-track { padding-inline: 16px; }
   .zk-lux .lux-day-track-copy,
   .zk-lux .lux-day-pause { display: none; }
   .zk-lux .lux-day-card { transition: none; }
