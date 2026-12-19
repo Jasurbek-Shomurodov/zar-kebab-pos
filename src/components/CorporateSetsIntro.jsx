@@ -1,5 +1,6 @@
 import React from 'react'
 import { ArrowRight, Phone } from 'lucide-react'
+import CorporateWeekMenu from './CorporateWeekMenu'
 import FestiveTableBuilder, { useFestiveTable } from './FestiveTableBuilder'
 import { CORPORATE_SETS_EVENT } from '../lib/corporateSetsContent'
 import { festiveCopy } from '../lib/festiveTables'
@@ -7,7 +8,7 @@ import { festiveCopy } from '../lib/festiveTables'
 const PHONE_HREF = 'tel:+998915095545'
 
 // Top of /corporate-sets, in the style of the festive pages: a centred hero with the sets as plates,
-// then the team calculator (one set a person, at the prices the menu shows). The sets themselves
+// the chef's two-week menu (CorporateWeekMenu), then the team calculator (one set a person, at the prices the menu shows). The sets themselves
 // follow below as the menu's own cards. `onNavigate(event, path)` opens a set with the page's
 // transition; `listId` is the element the "all sets" button scrolls to.
 export default function CorporateSetsIntro({ lang, onNavigate, listId }) {
@@ -44,6 +45,8 @@ export default function CorporateSetsIntro({ lang, onNavigate, listId }) {
           )}
         </div>
       </section>
+
+      <CorporateWeekMenu lang={lang} calculatorHref="#team-order" />
 
       <section id="team-order" className="lux-line scroll-mt-28 border-b">
         <div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 sm:py-14">

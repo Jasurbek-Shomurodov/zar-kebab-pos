@@ -267,7 +267,9 @@ Motion shows a state change and then stops.
   300ms for the drawer. Nothing routine is longer than 300ms; exits are
   faster than entrances.
 - Only `opacity` and `transform` animate. No bounce.
-- Nothing loops except shimmers and the check-in countdown.
+- Nothing loops except shimmers, the check-in countdown and the day-card
+  carousel on `/corporate-sets` (`.lux-day-marquee`), which pauses on hover,
+  focus and its Pause button.
 - Everything respects `prefers-reduced-motion` (one global rule in
   `src/index.css` plus the per-class ones).
 
