@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<yml_catalog date="2026-12-19T06:14:21+00:00">
+<yml_catalog date="2026-12-20T06:22:08+00:00">
   <shop>
     <name>Zar Kebab</name>
     <company>Zar Kebab</company>
@@ -392,15 +392,6 @@
         <description>Шашлык из говядины — 3 шт. Шашлык из куриного филе — 4 шт. Шашлык из фарша — 2 шт. Шашлык из баранины — 3 шт. Куриные крылышки — 2 шт. Долма — 1 порция Картофель фри — 2 порции Овощи на гриле — 1 порция Оливки — 40 г Аджика — 60 г Ассорти свежей…</description>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1793123881722-1793441999558-ckliwpdd.png</picture>
       </offer>
-      <offer id="i1794202983183">
-        <name>Восточный сет Zarkebab</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>5</categoryId>
-        <price>289000</price>
-        <currencyId>UZS</currencyId>
-        <description>-10 шт. люля-кебаба из рубленого мяса -1 чайник апельсинового чая -Иранская пахлава</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1794202983183-1794203102490-1pcz81he.png</picture>
-      </offer>
       <offer id="zk-suzma-salad">
         <name>Салат с сюзьмой</name>
         <vendor>Zar Kebab</vendor>
@@ -489,7 +480,7 @@
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>250 г, 320 ккал — Вкусный салат с хрустящим баклажаном, помидорами черри и рукколой</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1780643843731-1782194127459-xth67ij6.png</picture>
+        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1780643843731-1797681709751-e509iycf.png</picture>
       </offer>
       <offer id="i1780734778866">
         <name>Салат с говяжьим языком</name>
