@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { MAP_REPORTS, buildMapReportMessage, escapeHtml, googleReportFromDigest, menuLine, parseReportArgs } from '../scripts/maps-report.mjs'
+import { MAP_REPORTS, buildMapReportMessage, escapeHtml, googleReportFromDigest, menuLine, parseReportArgs, parseYandexRating, ratingStatsFromReports } from '../scripts/maps-report.mjs'
 
 const date = '14.12.2026'
 
@@ -61,7 +61,7 @@ test('Google is built from the daily digest row: published replies and drafts aw
 })
 
 test('arguments: a known map is required, and every map but Google needs its day file', () => {
-  assert.deepEqual(parseReportArgs(['--provider=google', '--dry-run']), { provider: 'google', input: '', dryRun: true, force: false, all: false, dir: '' })
+  assert.deepEqual(parseReportArgs(['--provider=google', '--dry-run']), { provider: 'google', input: '', dryRun: true, force: false, all: false, dir: '', card: true })
   assert.equal(parseReportArgs(['--provider=tripadvisor', '--input=day.json']).input, 'day.json')
   assert.throws(() => parseReportArgs(['--provider=yandex']), /--input/)
   assert.throws(() => parseReportArgs(['--provider=bing', '--input=x']), /--provider must be one of/)
@@ -114,4 +114,27 @@ test('--all needs a folder', () => {
   const args = parseReportArgs(['--all', '--dir=/tmp'])
   assert.equal(args.all, true)
   assert.equal(args.dir, '/tmp')
+})
+
+test('--all sends the ratings card unless --no-card', () => {
+  assert.equal(parseReportArgs(['--all', '--dir=/tmp']).card, true)
+  assert.equal(parseReportArgs(['--all', '--dir=/tmp', '--no-card']).card, false)
+})
+
+test('Yandex rating is read from the public org page data', () => {
+  assert.deepEqual(parseYandexRating('x"ratingData":{"ratingCount":79,"ratingValue":4.9,"reviewCount":62}y'), { rating: 4.9, ratings: 79, reviews: 62 })
+  assert.equal(parseYandexRating('<html>captcha</html>'), null)
+})
+
+test('card stats: day-file numbers win, new reviews come from the file or the rise since the last card', () => {
+  const stats = ratingStatsFromReports(
+    { '2gis': { stats: { rating: 4.3, ratings: 10, reviews: 8 } }, tripadvisor: { stats: { rating: 5, ratings: 6, reviews: 6, new: 1 } }, yandex: { menu: {} } },
+    { google: { rating: 4.8, ratings: 291, reviews: 291 }, yandex: { rating: 5, ratings: 79, reviews: 62 } },
+    { google: { reviews: 289 }, '2gis': { reviews: 9 }, tripadvisor: { reviews: 5 } },
+  )
+  assert.deepEqual(stats.google, { rating: 4.8, ratings: 291, reviews: 291, new: 2 })
+  assert.equal(stats.yandex.new, 0, 'no earlier state: no guessed rise')
+  assert.equal(stats['2gis'].new, 0, 'a drop (removed review) never counts as negative')
+  assert.equal(stats.tripadvisor.new, 1)
+  assert.equal(ratingStatsFromReports({}, {}, {}).google, undefined)
 })

@@ -1,6 +1,6 @@
 # Maps Menu Sync (Yandex Maps, 2GIS, TripAdvisor) and Reviews
 
-Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no write API: work in the owner's signed-in Chrome. Sign-in or captcha: stop and ask.
+Yandex Business company `34684464035`. Yandex, 2GIS, TripAdvisor: no write API; use the owner's signed-in Chrome. Sign-in or captcha: stop, ask.
 
 ## Entry points
 
@@ -8,13 +8,13 @@ Yandex Business company `34684464035`. Yandex, 2GIS and TripAdvisor have no writ
 - 2GIS CSV (from that YML): `api/_lib/twoGisMenu.js`; TripAdvisor PDF + JSON (from Supabase): `api/_lib/tripAdvisorMenu.js`
 - Public routes (`vercel.json` → `api/google-reviews/run.js`): `/yandex-menu.yml`, `/2gis-menu.csv`, `/yandex-photos/<name>.jpg`
 - Script: `scripts/maps-menu-sync.mjs` (`npm run maps:menu`; alias `yandex:menu`); entrance check `scripts/maps-location.mjs`; report image `api/telegram/_lib/mapsMenuSyncImage.js`
-- Tests (`tests/`): `yandexMenuFeed`, `twoGisMenu`, `tripAdvisorMenu`, `mapsMenuSyncScript`, `mapsLocation`, `mapsReport` (`.test.js`)
+- Tests (`tests/`): `yandexMenuFeed`, `twoGisMenu`, `tripAdvisorMenu`, `mapsMenuSyncScript`, `mapsLocation`, `mapsReport`, `mapsRatingsCardImage` (`.test.js`)
 - Last uploads: `deliverables/yandex-menu-regular.yml`, `deliverables/2gis-menu.csv`, `deliverables/tripadvisor-menu.pdf` (+ `.json` baseline)
 - Task `~/.claude/scheduled-tasks/yandex-menu-sync` (11:00; the only maps sync, no Google cron since `306`) runs `maps/<map>.md` per map: menu, reviews, report; then commit. `yandex-5-star-replies` (manual): Pixel only
 
 ## Daily map reports
 
-The task writes `/tmp/zar-maps-<map>.json` per map, then `npm run maps:report -- --all --dir=/tmp` (`scripts/maps-report.mjs`) sends ONE Team (`team_events`) message for all maps daily, quiet days too: menu, replies (any rating), what to improve. `--uploaded --no-team` skips the PNG. Ad-hoc: `--provider=<map>`. New map = runbook + task table row + `MAP_REPORTS` + here.
+After replies, `npm run maps:report -- --all --dir=/tmp` (`scripts/maps-report.mjs`) reads `/tmp/zar-maps-<map>.json` and sends ONE daily Team message (menu, replies, what to improve), then the ratings card (`mapsRatingsCardImage.js`; `--no-card`): day-file `stats` `{rating, ratings, reviews}` (Google: API); new = rise since `~/.zar-kebab/maps-ratings-state.json`. Ad-hoc: `--provider=<map>`. New map: runbook, task row, `MAP_REPORTS`, here.
 
 ## Cabinet pages
 
@@ -30,17 +30,17 @@ Only archived dishes and categories leave; stop-list, public-hidden and Бизн
 
 Prices: Yandex regular; Google, 2GIS, TripAdvisor tourist (`calculateUnitPrice(…, PRICE_MODE_TOURIST)`: ×1.2 to 1000, owner rule 2026-11-28).
 
-Yandex: cabinet source **Вручную**. Descriptions >250 trimmed with `…`; fix names in the POS admin (`admin.zarkebab.uz/admin/menu/product/<id>`), not the file; variants are `<dish> (<label>)`. **Загрузить XLS/YML**, then `file_upload` to the hidden `UploadPriceListForm-HiddenInput`. Success (~15 s): "Прайс-лист успешно загружен, список товаров обновлен".
+Yandex: cabinet source **Вручную**. Descriptions >250 trimmed with `…`; fix names in the POS admin (`admin.zarkebab.uz/admin/menu/product/<id>`), not the file; variants are `<dish> (<label>)`. **Загрузить XLS/YML**, then `file_upload` to the hidden `UploadPriceListForm-HiddenInput`. Success (~15 s): "Прайс-лист успешно загружен".
 
 2GIS: same dishes minus Алкоголь (`TWO_GIS_EXCLUDED_CATEGORIES`). Columns `name;price;currencyId;measure;available;category;url;picture;vendor;id;description`, UTF-8; ids ≤20 letters/digits (long ones hashed), all-caps names recased, descriptions ≤500 without promo words or links. Org `70000001117461512` uses **По ссылке** `https://www.zarkebab.uz/2gis-menu.csv` (refetched daily); switching to a file upload deletes the list.
 
 TripAdvisor: never re-upload (AI **Upload menu** garbles it into a self-publishing draft). Edit the one published menu **Zar Kebab – Main Menu** dish by dish from the dry-run diff, tourist prices, then Save & Publish; unmatched changes are skipped and reported (owner, 2026-12-12). The PDF + JSON stay the baseline: English (no English name → Russian; fix in the POS), tourist UZS, a line per public variant, alcohol kept. Profile: cuisines Barbecue/Central Asian/Uzbek (no Turkish), $5–$12; logo is the main photo.
 
-Entrance: each sync (unless `--skip-location`) flags a Yandex/2GIS pin >10 m from `VENUE_ENTRANCE` (north side, Sayilgoh street), also on the report. 2GIS: fix via the firm page's "Нашли ошибку в данных?" → Вход в здание. WebP menu photos go out as JPEG via `/yandex-photos/<name>.jpg`.
+Entrance: each sync (unless `--skip-location`) flags a Yandex/2GIS pin >10 m from `VENUE_ENTRANCE`, also on the report. 2GIS: fix via the firm page's "Нашли ошибку в данных?" → Вход в здание. WebP menu photos go out as JPEG via `/yandex-photos/<name>.jpg`.
 
 ## Posts, photos, videos
 
-Google: `npm run maps:content -- post|media|posts|photos|delete-post|delete-media` (`googleContent.js`); previews unless `--publish`; owner OKs first. Others: cabinet in Chrome. Google takes public URLs (R2 `maps-content/`); Yandex posts photo-only; 2GIS no posts, videos 4 s–1 min.
+Google: `npm run maps:content -- post|media|posts|photos|delete-post|delete-media` (`googleContent.js`); previews unless `--publish`; owner OKs first. Others: cabinet in Chrome. Google takes public URLs (R2 `maps-content/`); Yandex posts photo-only; 2GIS no posts.
 
 ## Review replies
 

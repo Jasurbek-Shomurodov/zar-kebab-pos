@@ -8,7 +8,12 @@
 //   npm run maps:report -- --provider=google --input=day.json      Google with the daily task's own replies (no cron since 306)
 //   npm run maps:report -- --all --dir=/tmp                        ONE message for every map (owner rule 2026-12-16):
 //                                                                  reads <dir>/zar-maps-<map>.json per map in MAP_REPORTS
-//   --dry-run                                                      print the message, send nothing
+//   --dry-run                                                      print the message, send nothing (the card goes to /tmp/zar-maps-card.png)
+//   --no-card                                                      with --all: skip the ratings card
+// With --all, after the text report it sends the ratings card (api/telegram/_lib/mapsRatingsCardImage.js): the daily task
+// runs this last, once every review is answered. Each day file may carry "stats" (read on the map's public page):
+//   "stats": { "rating": 4.3, "ratings": 10, "reviews": 8, "new": 0 }   ("new" optional: else the change in reviews since
+//   the last card, kept in ~/.zar-kebab/maps-ratings-state.json). Google comes from the API, Yandex falls back to its public page.
 //
 // Input JSON (Yandex, 2GIS, TripAdvisor; every field optional):
 //   { "menu": null (reviews only, e.g. replies posted outside the daily run) or { "status": "updated|unchanged|skipped|failed", "offers": 182, "added": 1, "removed": 0,
@@ -17,8 +22,9 @@
 //     "flagged": [{ "author": "Евгений", "stars": 2, "date": "13.12", "text": "review", "improve": "what to check" }],
 //     "blocked": "sign-in page" }
 // Google already posts its own morning digest album; its report is sent only if that album was not.
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadEnv, tashkentDate } from './maps-menu-sync.mjs'
 
@@ -170,10 +176,102 @@ export function readDayFiles(dir) {
   return reports
 }
 
+export const RATINGS_STATE_PATH = resolve(homedir(), '.zar-kebab', 'maps-ratings-state.json')
+export const YANDEX_ORG_URL = 'https://yandex.uz/maps/org/34684464035/'
+
+// Yandex public org page: "ratingData":{"ratingCount":79,"ratingValue":5,"reviewCount":62}.
+export function parseYandexRating(html) {
+  const match = String(html).match(/"ratingData":\{"ratingCount":(\d+),"ratingValue":([\d.]+),"reviewCount":(\d+)\}/)
+  return match ? { rating: Number(match[2]), ratings: Number(match[1]), reviews: Number(match[3]) } : null
+}
+
+// Each map's card stats: the day file's numbers (or a fetched fallback); "new" is given, else the rise in
+// reviews since the last card's state, never negative, 0 when there is no state yet.
+export function ratingStatsFromReports(reports = {}, fetched = {}, state = {}) {
+  const stats = {}
+  for (const provider of Object.keys(MAP_REPORTS)) {
+    const own = reports[provider]?.stats
+    const base = own && Number(own.rating) > 0 ? own : fetched[provider]
+    if (!base) continue
+    const reviews = Number(base.reviews ?? base.ratings)
+    const previous = Number(state[provider]?.reviews)
+    const hasGiven = own?.new !== undefined && own?.new !== null && Number.isFinite(Number(own.new))
+    const fresh = hasGiven ? Number(own.new) : Number.isFinite(previous) ? reviews - previous : 0
+    stats[provider] = { rating: Number(base.rating), ratings: Number(base.ratings), reviews, new: Math.max(0, fresh) }
+  }
+  return stats
+}
+
+function readRatingsState(path = RATINGS_STATE_PATH) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')).maps || {}
+  } catch {
+    return {}
+  }
+}
+
+function writeRatingsState(stats, path = RATINGS_STATE_PATH) {
+  const maps = { ...readRatingsState(path) }
+  for (const [provider, row] of Object.entries(stats)) maps[provider] = { rating: row.rating, ratings: row.ratings, reviews: row.reviews }
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, `${JSON.stringify({ updatedAt: new Date().toISOString(), maps }, null, 2)}\n`)
+}
+
+// Fallbacks for maps whose day file has no stats: Google from the Business API, Yandex from its public page.
+async function fetchRatingFallbacks(reports) {
+  const fetched = {}
+  if (!(Number(reports.google?.stats?.rating) > 0)) {
+    try {
+      loadEnv()
+      const { getGoogleAccessToken, getGoogleBusinessConfig, listReviewsForReply } = await import('../api/google-reviews/_lib/googleBusiness.js')
+      const config = getGoogleBusinessConfig()
+      const result = await listReviewsForReply(config, await getGoogleAccessToken(config), { limit: 1 })
+      if (result.averageRating && result.totalReviewCount) {
+        fetched.google = { rating: Math.round(result.averageRating * 10) / 10, ratings: result.totalReviewCount, reviews: result.totalReviewCount }
+      }
+    } catch (error) {
+      console.error(`Google rating not read: ${error.message}`)
+    }
+  }
+  if (!(Number(reports.yandex?.stats?.rating) > 0)) {
+    try {
+      const response = await fetch(YANDEX_ORG_URL, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' } })
+      const parsed = parseYandexRating(await response.text())
+      if (parsed) fetched.yandex = parsed
+    } catch (error) {
+      console.error(`Yandex rating not read: ${error.message}`)
+    }
+  }
+  return fetched
+}
+
+async function sendRatingsCard(reports, { dryRun = false } = {}) {
+  const { renderMapsRatingsCard, ratingCardCaption } = await import('../api/telegram/_lib/mapsRatingsCardImage.js')
+  const { formatLongDate } = await import('../src/lib/dateFormat.js')
+  const stats = ratingStatsFromReports(reports, await fetchRatingFallbacks(reports), readRatingsState())
+  const date = formatLongDate(tashkentDate(), 'ru', '', { includeYear: false })
+  const png = await renderMapsRatingsCard({ stats, date })
+  const caption = ratingCardCaption(stats, date)
+  if (dryRun) {
+    writeFileSync('/tmp/zar-maps-card.png', png)
+    console.log(`Ratings card written to /tmp/zar-maps-card.png\n${caption}`)
+    return
+  }
+  const supabase = await adminSupabase()
+  const { loadGoogleTeamTarget } = await import('../api/google-reviews/_lib/teamNotifications.js')
+  const { sendTelegramPhoto } = await import('../api/telegram/_lib/telegram.js')
+  const chatId = await loadGoogleTeamTarget(supabase)
+  if (!chatId) throw new Error('Team group target is disabled or missing; card not sent')
+  const response = await sendTelegramPhoto(chatId, png, { filename: 'zar-maps-reviews.png', caption })
+  writeRatingsState(stats)
+  console.log(`Sent the ratings card to the Team group (message ${response?.result?.message_id ?? '?'}).`)
+}
+
 export function parseReportArgs(argv) {
-  const args = { provider: '', input: '', dryRun: false, force: false, all: false, dir: '' }
+  const args = { provider: '', input: '', dryRun: false, force: false, all: false, dir: '', card: true }
   for (const arg of argv) {
     if (arg === '--all') args.all = true
+    else if (arg === '--no-card') args.card = false
     else if (arg.startsWith('--dir=')) args.dir = arg.slice('--dir='.length).trim()
     else if (arg.startsWith('--provider=')) args.provider = arg.slice('--provider='.length).trim()
     else if (arg.startsWith('--input=')) args.input = arg.slice('--input='.length).trim()
@@ -209,12 +307,11 @@ async function sendToTeam(message) {
 async function main() {
   const args = parseReportArgs(process.argv.slice(2))
   if (args.all) {
-    const messages = buildAllMapsMessages(readDayFiles(args.dir))
-    if (args.dryRun) {
-      console.log(messages.join('\n\n-----\n\n'))
-      return
-    }
-    for (const message of messages) console.log(`Sent the all-maps report to the Team group (message ${await sendToTeam(message)}).`)
+    const reports = readDayFiles(args.dir)
+    const messages = buildAllMapsMessages(reports)
+    if (args.dryRun) console.log(messages.join('\n\n-----\n\n'))
+    else for (const message of messages) console.log(`Sent the all-maps report to the Team group (message ${await sendToTeam(message)}).`)
+    if (args.card) await sendRatingsCard(reports, { dryRun: args.dryRun })
     return
   }
   let report
