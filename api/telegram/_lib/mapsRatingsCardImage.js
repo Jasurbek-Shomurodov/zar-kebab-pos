@@ -5,12 +5,25 @@ import { configurePayrollFonts } from './payrollReportImage.js'
 // (docs/agent/maps-sync.md "Daily map reports"): new reviews since the last card, each map's
 // rating and counts, and the overall totals. Public map numbers only.
 export const RATING_CARD_MAPS = [
-  { key: 'google', label: 'Google', bg: '#16264f', stroke: '#3f63c9' },
-  { key: 'yandex', label: 'Яндекс', bg: '#3a1824', stroke: '#c4475e' },
-  { key: '2gis', label: '2ГИС', bg: '#13361f', stroke: '#3da35a' },
-  { key: 'tripadvisor', label: 'TripAdvisor', bg: '#123634', stroke: '#34b39a' },
+  { key: 'google', label: 'Google' },
+  { key: 'yandex', label: 'Яндекс' },
+  { key: '2gis', label: '2ГИС' },
+  { key: 'tripadvisor', label: 'TripAdvisor' },
 ]
 export const DAILY_REVIEW_GOAL = 2
+
+// DESIGN.md "Ember" dark tokens: warm neutrals, one brand orange, no other hues.
+const BACKGROUND = '#131110'
+const CARD = '#1c1917'
+const MUTED_BG = '#181513'
+const HOVER = '#3b342e'
+const BORDER = '#342d28'
+const INK = '#f3eee9'
+const MUTED = '#aba197'
+const ORANGE = '#ff5a00'
+const ORANGE_INK = '#ff8f52'
+const ACCENT_BG = '#3a2315'
+const ACCENT_LINE = '#6b3a1c'
 
 const WIDTH = 1080
 const X = 60
@@ -78,7 +91,7 @@ export function buildMapsRatingsCardSvg({ stats = {}, date = '' } = {}) {
   const parts = []
   // Written out so the deployment font check sees each weight.
   const weights = { 400: 'font-weight="400"', 700: 'font-weight="700"', 800: 'font-weight="800"' }
-  const text = (x, y, value, size, fill = '#e8eeff', weight = 400, anchor = 'start', extra = '') =>
+  const text = (x, y, value, size, fill = INK, weight = 400, anchor = 'start', extra = '') =>
     parts.push(`<text x="${x}" y="${y}" font-size="${size}" ${weights[weight]} fill="${fill}" text-anchor="${anchor}"${extra ? ` ${extra}` : ''}>${escape(value)}</text>`)
   const rect = (x, y, w, h, r, fill, stroke = 'none') =>
     parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`)
@@ -86,68 +99,69 @@ export function buildMapsRatingsCardSvg({ stats = {}, date = '' } = {}) {
   const totals = ratingTotals(stats)
 
   let y = 90
-  text(X, y, 'ZAR KEBAB · ОТЗЫВЫ НА КАРТАХ', 28, '#7fa8ff', 800, 'start', 'letter-spacing="3"')
+  parts.push(`<rect x="${X}" y="${y - 30}" width="8" height="38" rx="4" fill="${ORANGE}"/>`)
+  text(X + 24, y, 'Zar Kebab · отзывы на картах', 30, INK, 700)
   if (date) {
-    rect(WIDTH - X - 250, y - 38, 250, 52, 26, '#1c2a55', '#2e4380')
-    text(WIDTH - X - 125, y - 3, date, 24, '#cfdbff', 700, 'middle')
+    rect(WIDTH - X - 250, y - 38, 250, 52, 26, ACCENT_BG, ACCENT_LINE)
+    text(WIDTH - X - 125, y - 3, date, 24, ORANGE_INK, 700, 'middle')
   }
 
   y += 40
-  rect(X, y, INNER, 250, 24, '#13224a', '#2a4a8f')
-  text(X + 30, y + 50, 'НОВЫЕ ОТЗЫВЫ ЗА СУТКИ', 24, '#8fb0ff', 800, 'start', 'letter-spacing="2"')
+  rect(X, y, INNER, 250, 24, CARD, BORDER)
+  text(X + 30, y + 50, 'Новые отзывы за сутки', 26, INK, 700)
   const tileWidth = (INNER - 60 - 3 * 16) / 4
   rows.forEach((row, index) => {
     const tx = X + 30 + index * (tileWidth + 16)
     const ty = y + 75
     const fresh = row.stats?.new || 0
-    rect(tx, ty, tileWidth, 145, 18, fresh ? '#123b34' : '#1a2b58', fresh ? '#2fae7a' : '#2c4377')
-    text(tx + 20, ty + 38, row.label, 24, '#ffffff', 700)
-    text(tx + 20, ty + 100, fresh ? `+${fresh}` : row.stats ? '0' : '—', 58, fresh ? '#4be39a' : '#ffffff', 800)
-    text(tx + 20, ty + 130, fresh ? `${fresh} ${plural(fresh, 'новый', 'новых', 'новых')}` : row.stats ? 'пока без новых' : 'нет данных', 19, '#9fb2dd')
+    rect(tx, ty, tileWidth, 145, 18, fresh ? ACCENT_BG : MUTED_BG, fresh ? ORANGE : BORDER)
+    text(tx + 20, ty + 38, row.label, 24, INK, 700)
+    text(tx + 20, ty + 100, fresh ? `+${fresh}` : row.stats ? '0' : '—', 58, fresh ? ORANGE : INK, 800)
+    text(tx + 20, ty + 130, fresh ? `${fresh} ${plural(fresh, 'новый', 'новых', 'новых')}` : row.stats ? 'пока без новых' : 'нет данных', 19, MUTED)
   })
 
   y += 330
-  text(X, y, totals.new ? `Сегодня +${totals.new} ${plural(totals.new, 'отзыв', 'отзыва', 'отзывов')}!` : 'Сегодня пока без новых отзывов', 56, '#ffffff', 800)
+  text(X, y, totals.new ? `Сегодня +${totals.new} ${plural(totals.new, 'отзыв', 'отзыва', 'отзывов')}!` : 'Сегодня пока без новых отзывов', 56, INK, 800)
   y += 68
-  text(X, y, 'Каждый отзыв поднимает нас выше на картах.', 30, '#5d9bff', 800)
+  text(X, y, 'Каждый отзыв поднимает нас выше на картах.', 30, ORANGE_INK, 700)
   y += 46
-  text(X, y, totals.new ? 'Отличная работа! Продолжаем в том же духе.' : 'Сегодня всё в наших руках: попросим гостей оценить нас.', 26, '#b8c6e8')
+  text(X, y, totals.new ? 'Отличная работа! Продолжаем в том же духе.' : 'Сегодня всё в наших руках: попросим гостей оценить нас.', 26, MUTED)
 
   y += 70
-  text(X, y, 'РЕЙТИНГ НА КАРТАХ', 24, '#ffd36b', 800, 'start', 'letter-spacing="2"')
+  text(X, y, 'Рейтинг на картах', 26, INK, 700)
   y += 25
   for (const row of rows) {
-    rect(X, y, INNER, 78, 18, row.bg, row.stroke)
-    parts.push(`<circle cx="${X + 38}" cy="${y + 39}" r="11" fill="${row.stroke}"/>`)
-    text(X + 64, y + 48, row.label, 30, '#ffffff', 700)
+    rect(X, y, INNER, 78, 18, CARD, BORDER)
+    parts.push(`<circle cx="${X + 38}" cy="${y + 39}" r="11" fill="${ORANGE}"/>`)
+    text(X + 64, y + 48, row.label, 30, INK, 700)
     const s = row.stats
     if (!s) {
-      text(X + 330, y + 48, 'нет данных сегодня', 22, '#b8c6e8')
+      text(X + 330, y + 48, 'нет данных сегодня', 22, MUTED)
     } else {
       const counts = s.reviews !== s.ratings
         ? `${s.ratings} ${plural(s.ratings, 'оценка', 'оценки', 'оценок')} · ${s.reviews} ${plural(s.reviews, 'отзыв', 'отзыва', 'отзывов')}`
         : `${s.ratings} ${plural(s.ratings, 'отзыв', 'отзыва', 'отзывов')}`
-      text(X + 330, y + 48, counts, 22, '#b8c6e8')
+      text(X + 330, y + 48, counts, 22, MUTED)
       for (let star = 0; star < 5; star += 1) {
         const fill = s.rating >= star + 0.75 ? 1 : s.rating >= star + 0.25 ? 0.5 : 0
-        parts.push(`<polygon points="${starPoints(WIDTH - X - 300 + star * 30, y + 39, 13)}" fill="${fill ? '#ffc940' : '#3a4670'}" opacity="${fill === 0.5 ? 0.55 : 1}"/>`)
+        parts.push(`<polygon points="${starPoints(WIDTH - X - 300 + star * 30, y + 39, 13)}" fill="${fill ? ORANGE : HOVER}" opacity="${fill === 0.5 ? 0.55 : 1}"/>`)
       }
-      text(WIDTH - X - 30, y + 52, formatRating(s.rating), 40, '#ffffff', 800, 'end')
+      text(WIDTH - X - 30, y + 52, formatRating(s.rating), 40, INK, 800, 'end')
     }
     y += 92
   }
 
   y += 14
-  rect(X, y, INNER, 180, 24, '#1a1f3d', '#c9a34a')
-  text(X + 30, y + 50, 'ОБЩАЯ СТАТИСТИКА', 24, '#ffd36b', 800, 'start', 'letter-spacing="2"')
-  text(X + 30, y + 110, totals.average === null ? '—' : formatRating(totals.average), 64, '#ffd36b', 800)
-  text(X + 150, y + 110, 'средний рейтинг', 22, '#b8c6e8')
-  text(X + 30, y + 150, `по ${totals.maps} ${plural(totals.maps, 'карте', 'картам', 'картам')}, с учётом числа оценок`, 20, '#8a97bd')
-  text(WIDTH - X - 30, y + 110, String(totals.ratings), 64, '#ffd36b', 800, 'end')
-  text(WIDTH - X - 30, y + 150, `${plural(totals.ratings, 'оценка', 'оценки', 'оценок')} · ${totals.reviews} ${plural(totals.reviews, 'отзыв', 'отзыва', 'отзывов')} с текстом`, 20, '#b8c6e8', 400, 'end')
+  rect(X, y, INNER, 180, 24, ACCENT_BG, ACCENT_LINE)
+  text(X + 30, y + 50, 'Общая статистика', 26, INK, 700)
+  text(X + 30, y + 110, totals.average === null ? '—' : formatRating(totals.average), 64, ORANGE, 800)
+  text(X + 150, y + 110, 'средний рейтинг', 22, MUTED)
+  text(X + 30, y + 150, `по ${totals.maps} ${plural(totals.maps, 'карте', 'картам', 'картам')}, с учётом числа оценок`, 20, MUTED)
+  text(WIDTH - X - 30, y + 110, String(totals.ratings), 64, ORANGE, 800, 'end')
+  text(WIDTH - X - 30, y + 150, `${plural(totals.ratings, 'оценка', 'оценки', 'оценок')} · ${totals.reviews} ${plural(totals.reviews, 'отзыв', 'отзыва', 'отзывов')} с текстом`, 20, MUTED, 400, 'end')
   y += 250
 
-  text(X, y, `Цель на сегодня: +${DAILY_REVIEW_GOAL} ${plural(DAILY_REVIEW_GOAL, 'отзыв', 'отзыва', 'отзывов')}`, 32, '#ffd36b', 800)
+  text(X, y, `Цель на сегодня: +${DAILY_REVIEW_GOAL} ${plural(DAILY_REVIEW_GOAL, 'отзыв', 'отзыва', 'отзывов')}`, 32, INK, 800)
   y += 20
   for (const [plain, bold] of [
     ['Попросите гостя оценить нас ', 'при оплате'],
@@ -155,18 +169,17 @@ export function buildMapsRatingsCardSvg({ stats = {}, date = '' } = {}) {
     ['Гость доволен? ', 'Самое время попросить отзыв'],
   ]) {
     y += 62
-    parts.push(`<circle cx="${X + 18}" cy="${y - 9}" r="7" fill="#ffd36b"/>`)
-    parts.push(`<text x="${X + 44}" y="${y}" font-size="26" fill="#dfe7ff">${escape(plain)}<tspan font-weight="800" fill="#ffffff">${escape(bold)}</tspan></text>`)
-    parts.push(`<line x1="${X + 44}" y1="${y + 22}" x2="${WIDTH - X}" y2="${y + 22}" stroke="#24345f" stroke-width="2"/>`)
+    parts.push(`<circle cx="${X + 18}" cy="${y - 9}" r="7" fill="${ORANGE}"/>`)
+    parts.push(`<text x="${X + 44}" y="${y}" font-size="26" fill="${MUTED}">${escape(plain)}<tspan font-weight="800" fill="${INK}">${escape(bold)}</tspan></text>`)
+    parts.push(`<line x1="${X + 44}" y1="${y + 22}" x2="${WIDTH - X}" y2="${y + 22}" stroke="${BORDER}" stroke-width="2"/>`)
   }
   y += 100
-  text(X, y, 'Вместе сделаем Zar Kebab №1 на картах!', 34, '#5d9bff', 800)
+  text(X, y, 'Вместе сделаем Zar Kebab №1 на картах!', 34, ORANGE_INK, 800)
   const height = y + 60
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a3d"/><stop offset="1" stop-color="#070d22"/></linearGradient></defs>
-  <rect width="${WIDTH}" height="${height}" fill="url(#bg)"/>
-  <rect x="20" y="20" width="${WIDTH - 40}" height="${height - 40}" rx="36" fill="none" stroke="#24407e" stroke-width="2"/>
+  <rect width="${WIDTH}" height="${height}" fill="${BACKGROUND}"/>
+  <rect x="20" y="20" width="${WIDTH - 40}" height="${height - 40}" rx="36" fill="none" stroke="${BORDER}" stroke-width="2"/>
   <g font-family="Noto Sans">
   ${parts.join('\n  ')}
   </g></svg>`
