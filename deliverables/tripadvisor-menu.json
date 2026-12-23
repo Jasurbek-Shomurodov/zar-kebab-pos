@@ -492,7 +492,7 @@
         {
           "id": "i1789890930069",
           "name": "Homestyle Potatoes",
-          "description": "350 g — English Golden, crispy potatoes fried with tender beef, onions, and aromatic herbs. A simple, hearty, and delicious dish with the comforting taste of homemade cooking!",
+          "description": "350 g — Golden, crispy potatoes fried with tender beef, mushrooms, onions, and aromatic herbs. A simple, hearty, and delicious dish with the comforting taste of homemade cooking!",
           "price": 54000
         },
         {
@@ -555,26 +555,9 @@
           "price": 42000
         },
         {
-          "id": "i1792142864629",
-          "name": "Dumplings",
-          "description": "400 g · 500 kcal — Semi-finished products. Fleshy. 400g.",
-          "price": 48000
-        },
-        {
-          "id": "i1792143860117",
-          "name": "Manti",
-          "description": "430 g · 600 kcal — Semi-finished meat manti. 430g.",
-          "price": 54000
-        },
-        {
           "id": "i1795780730392",
           "name": "Sandwich",
           "price": 18000
-        },
-        {
-          "id": "i1797099601547",
-          "name": "Sosiska bulochka",
-          "price": 7000
         }
       ]
     },
