@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { telegramFetch } from './telegramFetch.js'
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30
 const INIT_DATA_MAX_AGE_SECONDS = 60 * 60 * 24
@@ -114,7 +115,7 @@ export function verifyTelegramSession(token) {
 }
 
 export async function callTelegramApi(method, payload) {
-  const res = await fetch(`https://api.telegram.org/bot${getBotToken()}/${method}`, {
+  const res = await telegramFetch(`https://api.telegram.org/bot${getBotToken()}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -201,7 +202,7 @@ export async function sendTelegramPhoto(chatId, photo, {
   }
   if (replyMarkup) form.append('reply_markup', JSON.stringify(replyMarkup))
 
-  const res = await fetch(`https://api.telegram.org/bot${getBotToken()}/sendPhoto`, {
+  const res = await telegramFetch(`https://api.telegram.org/bot${getBotToken()}/sendPhoto`, {
     method: 'POST',
     body: form,
   })
@@ -238,7 +239,7 @@ export async function sendTelegramMediaGroup(chatId, photos = []) {
     )
   })
 
-  const res = await fetch(`https://api.telegram.org/bot${getBotToken()}/sendMediaGroup`, {
+  const res = await telegramFetch(`https://api.telegram.org/bot${getBotToken()}/sendMediaGroup`, {
     method: 'POST',
     body: form,
   })
@@ -271,7 +272,7 @@ export async function editTelegramPhoto(chatId, messageId, photo) {
   form.append('message_id', String(messageId))
   form.append('media', JSON.stringify({ type: 'photo', media: 'attach://photo' }))
   form.append('photo', new Blob([photo], { type: 'image/png' }), 'team-kpi.png')
-  const response = await fetch(`https://api.telegram.org/bot${getBotToken()}/editMessageMedia`, { method: 'POST', body: form })
+  const response = await telegramFetch(`https://api.telegram.org/bot${getBotToken()}/editMessageMedia`, { method: 'POST', body: form })
   const body = await response.json()
   if (!response.ok || body.ok === false) {
     if (/message is not modified/i.test(body.description || '')) return body

@@ -76,8 +76,10 @@ function starPoints(cx, cy, r) {
 
 export function buildMapsRatingsCardSvg({ stats = {}, date = '' } = {}) {
   const parts = []
+  // Written out so the deployment font check sees each weight.
+  const weights = { 400: 'font-weight="400"', 700: 'font-weight="700"', 800: 'font-weight="800"' }
   const text = (x, y, value, size, fill = '#e8eeff', weight = 400, anchor = 'start', extra = '') =>
-    parts.push(`<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${extra ? ` ${extra}` : ''}>${escape(value)}</text>`)
+    parts.push(`<text x="${x}" y="${y}" font-size="${size}" ${weights[weight]} fill="${fill}" text-anchor="${anchor}"${extra ? ` ${extra}` : ''}>${escape(value)}</text>`)
   const rect = (x, y, w, h, r, fill, stroke = 'none') =>
     parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`)
   const rows = RATING_CARD_MAPS.map(map => ({ ...map, stats: validStats(stats[map.key]) }))
