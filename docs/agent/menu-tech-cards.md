@@ -35,7 +35,7 @@
 ## Availability notifications
 
 - Availability changes, creation, archival queue immutable Russian Team events (snapshots).
-- Edits/restoration send nothing; archival keeps `available`. Saves/toggles share the DB event.
+- Edits/restoration send nothing; archival keeps `available`; saves share the DB event.
 - Daily 08:00 snapshot of unavailable active products: `telegram.md`.
 
 ## Public SEO
@@ -46,18 +46,18 @@
 
 - Payment deducts non-cancelled piece quantities once, in the atomic unpaid-to-paid transition.
 - Parent and selected-variant stock clamp at zero; `orders.stock_deducted_at` prevents double deduction.
-- Weight inventory: decimal stock.
+- Weight stock is decimal.
 - Old paid orders never re-deduct.
 
 ## Media and text
 
 - `media_urls[0]` is the cover and stays synchronized with `image_url`.
 - Gallery: image/GIF/MP4/WebM; new products need a still (`222`).
-- Delete old R2 media after save; clean temp uploads on cancel.
+- Delete old R2 media after save, temp uploads on cancel.
 - Upload errors render in `ImageUploadField`, not `SortableItemCard`.
 - Trim localized text at editor/write/display/DB edges; keep inner spaces/breaks.
 - `estimated_prep_minutes`: 1–180 (default 15), not an order promise. `serves` (`271`): 0–100.
-- Archive: retryable in-app dialog; Restore clears `deleted_at`, items after their category; restored categories stay hidden.
+- Archive: in-app dialog; Restore clears `deleted_at`, items after their category; restored categories stay hidden.
 
 ## Tech Cards
 
@@ -69,11 +69,11 @@
 - `tech_cards` permission: route/read; Manage Menu: writes.
 - Ingredient prices/recipes never enter public, waiter, cashier, order or receipt payloads; Telegram only via `274` (owner-approved).
 - `280`: cost ≤ price (DB), `TechCardCostOverrunList`.
-- `303`: owner-OK audited fix of 2 paid costs (`order_item_cost_corrections`).
+- `303`: audited fix of 2 paid costs. `315`: sales cost the day's bazaar price, locked after 4d (undo: `scripts/one-off/`); 2 meats as Go'sht.
 - Saving a base recipe syncs the protected parent cost; a variant recipe syncs that option in protected `variant_costs`. Preserve order-item cost snapshots.
-- Variant recipes may be copied/scaled; keep destination/portion count explicit.
+- Copied/scaled variant recipes: explicit destination/portion count.
 - Components use `selected_options` for variants; empty means base.
-- Included-product quantities are positive, fractional ok (`0,5`).
+- Included quantities: positive, fractional ok.
 - Variant cost uses protected variant cost, falling back to protected parent cost. Changing parent selection clears stale options.
 - `order_items.tech_card_component_snapshot` freezes chosen options. Payment deducts whole piece components once. Fractional components add proportional cost, never rounded stock movements.
 - New orders freeze direct/nested ingredient quantities, units, prices in service-only `order_item_tech_card_ingredient_snapshots`; daily consumption uses paid, non-cancelled quantities. Never expose or backfill them.

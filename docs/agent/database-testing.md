@@ -4,7 +4,7 @@
 
 - DB/health: `src/lib/db.js`, `src/lib/dbHealth.js`
 - `migrations/migrate.js`, `scripts/check-db-health.js`
-- SQL migrations: `migrations/` (`281`–3/`293` Reports, `294`/`302` pay, `296` meal `297`/`307` TG `308`–`312` exp `298` payer `299` RLS `300` plan `301` debt `303`/4/`313` TC `284`/`295`/`306` Google, `285` days `286` inc. `287`–92 grant/loyalty/Inv/profile/cost)
+- SQL migrations: `migrations/` (`281`–3/`293` Reports, `294`/`302` pay, `296` meal `297`/`307` TG `308`–`312` exp `298` payer `299` RLS `300` plan `301` debt `303`/4/`313`/`315` TC `284`/`295`/`306` Google, `285` days `286` inc. `287`–92 grant/loyalty/Inv/profile/cost)
 - Guards: `tests/sourceGuards.*.test.js`
 - Backups: `scripts/db-backup.sh`, `scripts/db-restore.sh`, `docs/database-backup.md`, `tests/dbBackup.test.js`
 - `194`/`206`/`237` roles; `238` tour `243`/5/7/9 QR; `244` KPI 4am `248` hire `250` edit `251` AI `252`/3/`305` remote `254`/`269`/`273` QR `256`/`270`/`274` TG `271`/`272` menu `257`–9 owner `276`/7 inventory `278`; `tests/employeeJobFunctions.test.js`.
@@ -62,7 +62,7 @@
 - variant-specific cart rows, table price-mode entry, and submitted-round display;
 - touch-safe product archival and stale archived-cart rejection;
 - correct component ownership for menu upload errors;
-- no debugging `console.log()`, blocking `alert()`, or native operational confirmation dialogs in `src`.
+- no debug `console.log()`, `alert()` or native confirm dialogs in `src`.
 
 ## Build
 
@@ -83,7 +83,7 @@
 - `204`: keep audit actors on account deletion. Tests: `tests/accountDeletionAudit.test.js`.
 - `205`: Take Away/Delivery/Game Club schedules; apply before UI. Tests: `tests/gameClubCategorySchedule.test.js`.
 - `207`–`209`: rate date guard, audits, owner-only DELETE. Apply before UI. Tests: `tests/salaryRateDateWindow.test.js`, `tests/salaryRateHistory.test.js`.
-- `210`: salary-orders.md; `314`: inventory.md.
+- `210`: salary-orders.md; `314`: inventory.md; `315`: apply when closed.
 - `211`: profile name realtime. Tests: `tests/activeOrderWaiters.test.js`.
 - `212`/`220`: bill edits (payments); `221`: price-mode guard (ordering); `222`: insert image guard (menu); `224`: payments
 - `214`: `custom:<name>` ingredient categories; `227`/`228`/`239`–`242` menu; `229`–`235`, `261`, `264` payments/orders; `265` daily income, `286` by method.

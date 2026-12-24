@@ -15,9 +15,8 @@
 ## Financial history
 
 - Saved prices, costs, service rates, categories and paid state are immutable. Payment rows are saved inputs; the authorized migration `201` split correction preserves their combined total and audits before/after allocations. Reports use its confirmed rows, including merged sessions.
-- Profit: paid revenue minus non-cancelled costs (`src/lib/profit.js`). Costs: `get_order_item_costs`.
-- Missing historical cost: unavailable until backfilled; never use current cost.
-- Archives retain historical lookups.
+- Profit: paid revenue minus non-cancelled costs (`src/lib/profit.js`). Costs: `get_order_item_costs`; `315`: bazaar, 4-day lock.
+- Missing historical cost: unavailable until backfilled; never use current cost. Archives keep lookups.
 - Reports display the saved Regular/Tourist `orders.price_mode` in desktop, mobile, and details.
 
 ## Snapshots
@@ -34,7 +33,7 @@
 - Recent orders and receipt/delete controls live in Reports; `202` deletes only today's Tashkent payment date (creation fallback), owners too. Tests: `tests/orderDeletion.test.js`.
 - Sales by Category lists every category sold today.
 - Product Contribution ranks ten products by revenue: quantity, share, snapshot profit, margin; missing snapshots: no profit.
-- Never invent products/categories. Monthly Busy Hours (`192`–`193`): 12 two-hour buckets for the Tashkent month by `created_at`, one indexed month, no order details, tied peaks highlighted.
+- Never invent products/categories. Monthly Busy Hours (`192`–`193`): 12 two-hour buckets for the Tashkent month by `created_at`, one indexed month, no order details, ties highlighted.
 - Charts: one kit (DESIGN.md › Charts), `src/components/charts/`, `src/lib/chartScale.js`; they only draw. Tests: `tests/chartKit.test.js`.
 - Monthly/ten-day income charts: 12 months, zero labels hidden. Red dotted break-even per bar: average of its completed days' `260` targets (`breakEvenTarget.js`). Calculated (`263`, `dailyBreakEven.js`): cron saves each day once, dated that day; newest is current; Settings shows yesterday read-only. Past months: immutable snapshots; this month: completed days.
 - `157` backfills history; a daily cron finalizes last month. Completed months are never rescanned.

@@ -1264,6 +1264,10 @@ export default {
   {
    "filename": "314_stock_write_offs.sql",
    "sha256": "59c2b68a41c438ed807dc7f4e82ed202bae8d197bae1d28dc784105165956ee8"
+  },
+  {
+   "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
+   "sha256": "05805219d401cd696a93e0972376fc04e71c61ea84d8289cd8ca1176ad3df144"
   }
  ],
  "functions": [
@@ -1271,6 +1275,11 @@ export default {
    "name": "get_public_menu_data",
    "filename": "241_public_menu_ignores_schedules.sql",
    "md5": "86a2c20fa7d78a6bf30995abe1d16faa"
+  },
+  {
+   "name": "guard_paid_order_items",
+   "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
+   "md5": "ac6ab4af6bc1781235e35ac365067404"
   },
   {
    "name": "submit_order_to_kitchen",
@@ -2149,8 +2158,8 @@ export default {
   },
   {
    "name": "bazaar_ingredient_latest_cost",
-   "filename": "313_bazaar_ingredient_cost_price.sql",
-   "md5": "4f21b10d50ea94c4a429295fa099d7f4"
+   "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
+   "md5": "cbf0bb672eb2d5053d2622d938bd6bec"
   },
   {
    "name": "protect_bazaar_catalog_cost_price",
@@ -2164,8 +2173,8 @@ export default {
   },
   {
    "name": "trigger_refresh_bazaar_ingredient_cost_price",
-   "filename": "313_bazaar_ingredient_cost_price.sql",
-   "md5": "c3fa81e1d4c268e65dbaa45db307dffc"
+   "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
+   "md5": "5eab57378a94d3742c8fccbfa284e3d3"
   },
   {
    "name": "apply_bazaar_price_to_tech_card_ingredient",
@@ -2216,6 +2225,31 @@ export default {
    "name": "get_stock_write_off_totals",
    "filename": "314_stock_write_offs.sql",
    "md5": "93998447aece7a63e079ca41bb9e4eb6"
+  },
+  {
+   "name": "protect_locked_ingredient_price_day",
+   "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
+   "md5": "eca4c6af0d680259c6f966f68cbed6fa"
+  },
+  {
+   "name": "bazaar_ingredient_cost_on",
+   "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
+   "md5": "dade68b24bcb5dad224568eeac10e862"
+  },
+  {
+   "name": "recalculate_order_item_costs",
+   "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
+   "md5": "69d2c382c22b3e56d443fc2bdf0f810f"
+  },
+  {
+   "name": "refresh_dish_costs_since",
+   "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
+   "md5": "2e3dcfb849bcaff4b9e8542e427b81c1"
+  },
+  {
+   "name": "refresh_open_dish_cost_days",
+   "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
+   "md5": "ed6da8b0327e1f5985d545c158b43ed1"
   }
  ]
 }

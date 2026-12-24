@@ -44,15 +44,15 @@ UI rules: `DESIGN.md`.
 ## Universal invariants
 
 - Language changes update presentation only: no reload, remount, form/filter reset or refetch. Keep translations out of loader dependencies; translate stored error codes at render.
-- Preserve historical financial data: paid order prices, costs, service rates, payments and reporting snapshots are immutable.
+- Preserve historical financial data: paid order prices, costs, service rates, payments, reporting snapshots are immutable (audited exceptions: `201`, `303`, `315`).
 - Catalog deletion is archival; never physically delete products or categories referenced by history.
 - Keep costs, recipes, payroll and accounting data out of public, waiter, cashier and Telegram payloads.
 - Use shared domain helpers; never duplicate payment, salary, date or reporting math in pages.
-- Prefer focused selector hooks (`src/store/appHooks.js`); keep `AppContext.jsx` stable orchestration.
+- Prefer selector hooks (`src/store/appHooks.js`); `AppContext.jsx` orchestrates.
 - No `alert()`/`window.confirm()`; show visible, retryable UI state.
 - Loading shows content-shaped shimmers (`PageShimmer.jsx`), never spinners/text (except a pressed button). Static UI renders at once.
 - A timed-out idempotent write is an unknown outcome: reconcile the record before retrying with the same ID.
-- Never weaken a regression/source-guard test to pass.
+- Never weaken a regression/guard test.
 - Keep unrelated changes in a dirty worktree.
 - PostgREST caps selects at 1000 rows: reads feeding a total, average or balance page (`loadSalaryRows` in `src/lib/salaryData.js`, by `id`) or aggregate in an RPC.
 
