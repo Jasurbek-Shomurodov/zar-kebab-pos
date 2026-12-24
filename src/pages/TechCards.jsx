@@ -34,6 +34,7 @@ import { getCategoryName, getItemName } from '../lib/i18n'
 import { isActiveMenuItem } from '../lib/menuItems'
 import { getSaleProfitSummary } from '../lib/profit'
 import { supabase } from '../lib/supabase'
+import { backgroundRefreshOutcome, watchPageReturn } from '../lib/pageReturn'
 import {
   TECH_CARD_UNITS,
   techCardUnitLabel as unitLabel,
@@ -297,6 +298,7 @@ export default function TechCards() {
   const [cardsLoading, setCardsLoading] = useState(true)
   const [cardsError, setCardsError] = useState('')
   const [cardsReloadToken, setCardsReloadToken] = useState(0)
+  const [catalogReloadToken, setCatalogReloadToken] = useState(0)
   const [bazaarIngredients, setBazaarIngredients] = useState([])
   const [bazaarIngredientsError, setBazaarIngredientsError] = useState('')
   const [search, setSearch] = useState('')
@@ -312,6 +314,41 @@ export default function TechCards() {
   const [activeVariantOptionId, setActiveVariantOptionId] = useState('')
   const [copySourceOptionId, setCopySourceOptionId] = useState('')
   const [copyScale, setCopyScale] = useState('1')
+  // Read by the background refresh: unsaved edits in the open editor and a
+  // running save are never replaced. A form left behind on the list does not count.
+  const editing = saving || (Boolean(menuItemId) && Boolean(form) && techCardFingerprint(form) !== originalFingerprint)
+  const editingRef = useRef(false)
+  editingRef.current = editing
+  const savesRef = useRef(0)
+  const mountedRef = useRef(true)
+  const refreshPendingRef = useRef(false)
+  const refreshAppliedRef = useRef(false)
+  const refreshCardsRef = useRef(() => {})
+  refreshCardsRef.current = () => {
+    if (editingRef.current) {
+      refreshPendingRef.current = true
+      return
+    }
+    refreshPendingRef.current = false
+    const savesAtStart = savesRef.current
+    loadTechCards()
+      .then(cards => {
+        if (!mountedRef.current) return
+        const outcome = backgroundRefreshOutcome({
+          editing: editingRef.current, changesAtStart: savesAtStart, changesNow: savesRef.current,
+        })
+        if (outcome !== 'apply') {
+          // Still editing: the effect below repeats it. Otherwise only a finished save was in the way.
+          if (editingRef.current) refreshPendingRef.current = true
+          else refreshCardsRef.current()
+          return
+        }
+        refreshAppliedRef.current = true
+        setCardsError('')
+        setCardsByItemId(cards)
+      })
+      .catch(error => console.error('Tech cards failed to refresh', error))
+  }
 
   const activeItems = useMemo(() => state.menuItems
     .filter(isActiveMenuItem)
@@ -387,7 +424,26 @@ export default function TechCards() {
         if (active) setBazaarIngredientsError('load')
       })
     return () => { active = false }
+  }, [loaded, loadError, catalogReloadToken])
+
+  // A Daily Bazaar purchase saved elsewhere reprices ingredients and recipe rows.
+  // On return to this tab, re-read both behind the page: no shimmer, and an
+  // editor with unsaved changes keeps its rows (the database reprices them on save).
+  useEffect(() => {
+    if (!loaded || loadError) return undefined
+    return watchPageReturn(() => {
+      setCatalogReloadToken(token => token + 1)
+      refreshCardsRef.current()
+    })
   }, [loaded, loadError])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
+  // A refresh that had to wait for unsaved edits or a save runs once the editor is clean.
+  useEffect(() => {
+    if (!editing && refreshPendingRef.current) refreshCardsRef.current()
+  }, [editing])
 
   useEffect(() => {
     const request = `${menuItemId || ''}::${requestedVariantId}`
@@ -403,6 +459,9 @@ export default function TechCards() {
   }, [highlightedIngredientKey, form?.menu_item_id, form?.variant_option_id])
 
   useEffect(() => {
+    // A background refresh of the same card keeps the save message on screen.
+    const afterBackgroundRefresh = refreshAppliedRef.current
+    refreshAppliedRef.current = false
     if (!menuItemId || cardsLoading) return
     const key = techCardStorageKey(menuItemId, activeVariantOptionId)
     const nextForm = cardsByItemId[key]
@@ -410,6 +469,7 @@ export default function TechCards() {
       : createBlankTechCard(menuItemId, activeVariantOptionId)
     setForm(nextForm)
     setOriginalFingerprint(techCardFingerprint(nextForm))
+    if (afterBackgroundRefresh) return
     setSaveError('')
     setSaveNotice('')
   }, [menuItemId, activeVariantOptionId, cardsLoading, cardsByItemId])
@@ -523,6 +583,7 @@ export default function TechCards() {
     }
     const payload = buildTechCardPayload(form)
     setSaving(true)
+    savesRef.current += 1
     setSaveError('')
     setSaveNotice('')
     setSaveOverruns([])

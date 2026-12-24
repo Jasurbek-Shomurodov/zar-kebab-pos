@@ -10,6 +10,7 @@ import { Shimmer } from '../components/PageShimmer'
 import WorkspaceDialog from '../components/WorkspaceDialog'
 import { getMenuItemOptionGroups } from '../components/MenuProductCards'
 import { useApp } from '../store/AppContext'
+import { watchPageReturn } from '../lib/pageReturn'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { collectPagedRows } from '../lib/orderHistory'
@@ -129,16 +130,24 @@ export default function BazaarIngredients() {
     return fallback
   }, [l.connectionFailed, l.migrationMissing])
 
+  // Bumped by every local save, so a background refresh that started before
+  // the save cannot put the older row back.
+  const localChangesRef = useRef(0)
   const upsertIngredient = useCallback(ingredient => {
     if (!ingredient?.product_key) return
+    localChangesRef.current += 1
     setIngredients(current => [...current.filter(item => item.product_key !== ingredient.product_key), ingredient]
       .sort((left, right) => left.product_name.localeCompare(right.product_name)))
   }, [])
 
-  const loadIngredients = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    setLoadFailure(null)
+  // silent: refresh behind the visible list (no shimmer, a failure keeps what is shown).
+  const loadIngredients = useCallback(async ({ silent = false } = {}) => {
+    const localChangesAtStart = localChangesRef.current
+    if (!silent) {
+      setLoading(true)
+      setError('')
+      setLoadFailure(null)
+    }
     try {
       // Both reads are independent, so they run together.
       const [data, { data: categoryRows, error: categoryLoadError }] = await Promise.all([
@@ -156,18 +165,24 @@ export default function BazaarIngredients() {
           .select('category')
           .order('category'),
       ])
+      if (silent && localChangesRef.current !== localChangesAtStart) return
       setIngredients(data || [])
-      setCustomCategories(categoryLoadError ? [] : (categoryRows || []).map(row => row.category))
+      setLoadFailure(null)
+      if (!silent || !categoryLoadError) {
+        setCustomCategories(categoryLoadError ? [] : (categoryRows || []).map(row => row.category))
+      }
     } catch (loadError) {
       console.error('Ingredients failed to load', loadError)
-      setLoadFailure(loadError)
+      if (!silent) setLoadFailure(loadError)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
   const displayedError = error || (loadFailure ? errorMessage(loadFailure, l.loadFailed) : '')
 
   useEffect(() => { loadIngredients() }, [loadIngredients])
+  // Daily Bazaar purchases saved elsewhere change cost prices: re-read them on return.
+  useEffect(() => watchPageReturn(() => { loadIngredients({ silent: true }) }), [loadIngredients])
 
   const filtered = useMemo(() => {
     const normalizedQuery = normalizeBazaarProductKey(query)
@@ -202,6 +217,7 @@ export default function BazaarIngredients() {
       if (addError) throw addError
       const saved = savedIngredientRow(data)?.category
       if (saved) {
+        localChangesRef.current += 1
         setCustomCategories(current => current.includes(saved) ? current : [...current, saved])
         setEditForm(current => current && !current.product_key ? { ...current, category: saved } : current)
       }
