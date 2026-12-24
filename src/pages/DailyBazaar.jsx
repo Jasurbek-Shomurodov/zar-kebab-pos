@@ -35,10 +35,12 @@ import { canEditFeature } from '../lib/permissions'
 import { formatCurrency, formatPercent } from '../lib/formatCurrency'
 import { formatLongDate } from '../lib/dateFormat'
 import { formatMoneyInput, normalizeMoneyInput } from '../lib/moneyInput'
+import { watchPageReturn } from '../lib/pageReturn'
 import { withWriteTimeout } from '../lib/writeTimeout'
 import { notifyTelegramInvestorExpense } from '../lib/telegramNotifications'
 import { getExpenseEntryMinDate, isExpenseEntryDateAllowed } from '../lib/expenses'
 import {
+  archivedBazaarIngredientFromError,
   BAZAAR_CATEGORIES,
   bazaarCategoriesFor,
   isValidBazaarCategory,
@@ -162,6 +164,7 @@ const EN = {
   updated: 'Bazaar entry and its Accounting expense were updated.',
   deleted: 'Bazaar entry removed.',
   saveFailed: 'Could not save the bazaar entry.',
+  ingredientArchived: name => `“${name}” is archived. Restore it on the Ingredients page or choose another ingredient.`,
   expenseDateLimit: 'A Bazaar expense can be added only for today or the previous 3 calendar days.',
   pastMonthExpenseOpen: 'Entry for earlier months is on. Closed months cannot take new Bazaar entries.',
   monthClosed: 'This month is closed and cannot take new Bazaar entries.',
@@ -265,7 +268,7 @@ const LABELS = {
     exactHint: 'Bu jami Buxgalteriyaga bitta Bozor mahsulotlari xarajati sifatida tushadi.', save: 'Bozorni saqlash', saving: 'Saqlanmoqda…', cancelEdit: 'Tahrirni bekor qilish',
     readOnly: 'Siz faqat ko‘rishingiz mumkin. Tarix va tahlil mavjud.', saved: 'Bozor yozuvi saqlandi va Buxgalteriyaga qo‘shildi.',
     investorNotificationFailed: 'Bozor xarajati saqlandi, lekin ZarKebab Investor guruhiga xabar yuborilmadi.',
-    updated: 'Bozor yozuvi va Buxgalteriyadagi xarajat yangilandi.', deleted: 'Bozor yozuvi o‘chirildi.', saveFailed: 'Bozor yozuvini saqlab bo‘lmadi.',
+    updated: 'Bozor yozuvi va Buxgalteriyadagi xarajat yangilandi.', deleted: 'Bozor yozuvi o‘chirildi.', saveFailed: 'Bozor yozuvini saqlab bo‘lmadi.', ingredientArchived: name => `“${name}” arxivda. Uni Masalliqlar sahifasida tiklang yoki boshqa masalliqni tanlang.`,
     expenseDateLimit: 'Bozor xarajati faqat bugun yoki oldingi 3 kalendar kun uchun kiritilishi mumkin.',
     pastMonthExpenseOpen: 'Oldingi oylar uchun kiritish yoqilgan. Yopilgan oylarga bozor qo‘shib bo‘lmaydi.',
     monthClosed: 'Bu oy yopilgan, unga bozor qo‘shib bo‘lmaydi.',
@@ -309,7 +312,7 @@ const LABELS = {
     exactHint: 'Эта сумма попадёт в Бухгалтерию одним расходом «Продукты / базар».', save: 'Сохранить базар', saving: 'Сохраняется…', cancelEdit: 'Отменить изменение',
     readOnly: 'У вас доступ только для просмотра. История и аналитика доступны.', saved: 'Запись базара сохранена и добавлена в Бухгалтерию.',
     investorNotificationFailed: 'Расход базара сохранён, но сообщение в группу ZarKebab Investor не отправлено.',
-    updated: 'Запись базара и расход в Бухгалтерии обновлены.', deleted: 'Запись базара удалена.', saveFailed: 'Не удалось сохранить запись базара.',
+    updated: 'Запись базара и расход в Бухгалтерии обновлены.', deleted: 'Запись базара удалена.', saveFailed: 'Не удалось сохранить запись базара.', ingredientArchived: name => `«${name}» в архиве. Восстановите на странице «Ингредиенты» или выберите другой ингредиент.`,
     expenseDateLimit: 'Расход базара можно добавить только за сегодня или за предыдущие 3 календарных дня.',
     pastMonthExpenseOpen: 'Ввод за прошлые месяцы включён. В закрытые месяцы базар добавить нельзя.',
     monthClosed: 'Этот месяц закрыт, базар в него добавить нельзя.',
@@ -431,6 +434,8 @@ function bazaarErrorMessage(error, l, fallback) {
   )
   if (missing) return l.migrationMissing
   if (text.includes('accounting_month_closed')) return l.monthClosed
+  const archivedName = archivedBazaarIngredientFromError(error)
+  if (archivedName) return l.ingredientArchived(archivedName)
   return error?.message || fallback
 }
 
@@ -486,6 +491,7 @@ export default function DailyBazaar() {
   const [form, setForm] = useState(() => emptyForm(defaultBuyer, defaultBuyerProfileId))
   const [employees, setEmployees] = useState([])
   const [catalogProducts, setCatalogProducts] = useState([])
+  const [archivedProducts, setArchivedProducts] = useState([])
   const requestRef = useRef(0)
   const labelsRef = useRef(l)
   const submissionAttemptRef = useRef(null)
@@ -509,7 +515,7 @@ export default function DailyBazaar() {
 
     async function loadReferenceData() {
       try {
-        const [profilesResult, catalogResult] = await Promise.all([
+        const [profilesResult, catalogResult, archivedResult] = await Promise.all([
           supabase
             .from('profiles')
             .select('id, full_name, email, role, status')
@@ -527,17 +533,31 @@ export default function DailyBazaar() {
             .order('product_key')
             .range(from, to))
             .then(data => ({ data, error: null }), error => ({ data: null, error })),
+          collectPagedRows((from, to) => supabase
+            .from('bazaar_product_catalog')
+            .select('product_key, product_name')
+            .eq('is_catalog_managed', true)
+            .eq('is_active', false)
+            .order('product_key')
+            .range(from, to))
+            .then(data => ({ data, error: null }), error => ({ data: null, error })),
         ])
         if (!active) return
         if (!profilesResult.error) setEmployees(profilesResult.data || [])
         if (!catalogResult.error) setCatalogProducts(catalogResult.data || [])
+        if (!archivedResult.error) setArchivedProducts(archivedResult.data || [])
       } catch {
         // The current signed-in employee and range purchases remain usable fallbacks.
       }
     }
 
     loadReferenceData()
-    return () => { active = false }
+    // An ingredient archived or restored elsewhere: re-read the catalog on return.
+    const stopWatching = watchPageReturn(loadReferenceData)
+    return () => {
+      active = false
+      stopWatching()
+    }
   }, [])
 
   const loadPurchases = useCallback(async () => {
@@ -598,6 +618,9 @@ export default function DailyBazaar() {
     }))
     .filter(product => product.key && product.name)
     .sort((a, b) => a.name.localeCompare(b.name)), [catalogProducts])
+  // Never offered: they only explain why a searched name is missing.
+  const archivedSuggestions = useMemo(() => archivedProducts
+    .map(product => ({ key: product.product_key, name: product.product_name })), [archivedProducts])
 
   const buyerOptions = useMemo(() => {
     const options = new Map()
@@ -921,6 +944,7 @@ export default function DailyBazaar() {
                 difference={formDifference}
                 saving={saving}
                 suggestions={productSuggestions}
+                archivedSuggestions={archivedSuggestions}
                 validationErrors={validationErrors}
                 onUpdateForm={updateForm}
                 onUpdateBuyer={updateBuyer}
@@ -1069,6 +1093,7 @@ function BazaarEntryForm({
   difference,
   saving,
   suggestions,
+  archivedSuggestions,
   validationErrors,
   onUpdateForm,
   onUpdateBuyer,
@@ -1245,6 +1270,7 @@ function BazaarEntryForm({
           index={lineDialog.index}
           isNew={lineDialog.isNew}
           suggestions={suggestions}
+          archivedSuggestions={archivedSuggestions}
           saving={saving}
           lineHasError={lineHasError}
           onUpdateItem={onUpdateItem}
@@ -1294,7 +1320,7 @@ function BazaarLineRow({ l, lang, item, index, hasError, onOpen, onRemove }) {
   )
 }
 
-function BazaarLineDialog({ l, lang, item, index, isNew, suggestions, saving, lineHasError, onUpdateItem, onUpdateProduct, onDone, onCancel }) {
+function BazaarLineDialog({ l, lang, item, index, isNew, suggestions, archivedSuggestions, saving, lineHasError, onUpdateItem, onUpdateProduct, onDone, onCancel }) {
   const [localErrors, setLocalErrors] = useState([])
   const quantity = normalizeBazaarQuantity(item.quantity)
   const base = normalizeBazaarQuantityToBase(quantity, item.unit)
@@ -1343,11 +1369,13 @@ function BazaarLineDialog({ l, lang, item, index, isNew, suggestions, saving, li
     >
       <div data-bazaar-line-fields="true" className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.4fr)_minmax(140px,0.9fr)]">
         <Field label={l.product} error={hasError('product_name')}>
-          <BazaarIngredientPicker suggestions={suggestions} value={item.product_key || ''} onChange={value => { setLocalErrors(current => current.filter(errorItem => errorItem.field !== 'product_name')); onUpdateProduct(index, value) }} lang={lang} disabled={saving} invalid={hasError('product_name')} />
+          <BazaarIngredientPicker suggestions={suggestions} value={item.product_key || ''} archivedSuggestions={archivedSuggestions} fallbackLabel={item.product_name} onChange={value => { setLocalErrors(current => current.filter(errorItem => errorItem.field !== 'product_name')); onUpdateProduct(index, value) }} lang={lang} disabled={saving} invalid={hasError('product_name')} />
         </Field>
         <Field label={l.category} error={hasError('category')}>
           <select aria-invalid={hasError('category')} value={item.category} disabled className={SELECT}>
             {bazaarCategoriesFor(suggestions).map(category => <option key={category.key} value={category.key}>{bazaarCategoryLabel(category.key, lang)}</option>)}
+            {/* A saved line of an archived ingredient may be the last one in its category. */}
+            {!bazaarCategoriesFor(suggestions).some(category => category.key === item.category) && <option value={item.category}>{bazaarCategoryLabel(item.category, lang)}</option>}
           </select>
         </Field>
       </div>

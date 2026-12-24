@@ -1272,6 +1272,10 @@ export default {
   {
    "filename": "316_ingredient_price_history.sql",
    "sha256": "97a4458d3bbe49dbef658b3ca61e3935c191a09ed731a5bcfb5eb9c67fb0f462"
+  },
+  {
+   "filename": "317_bazaar_archived_ingredient_lines.sql",
+   "sha256": "b0f168e01f281bda11032dc19e90c4d1dcb2abad4ee0c1bba8d69319827c988b"
   }
  ],
  "functions": [
@@ -1359,6 +1363,11 @@ export default {
    "name": "current_staff_can_manage_bazaar_ingredients",
    "filename": "186_ingredients_feature_and_movement.sql",
    "md5": "c620473ce1ab760d4e0377e1ffacd185"
+  },
+  {
+   "name": "require_bazaar_catalog_ingredient",
+   "filename": "317_bazaar_archived_ingredient_lines.sql",
+   "md5": "f140aba090f3b6bc98b4ea14127ed8d1"
   },
   {
    "name": "save_bazaar_ingredient",

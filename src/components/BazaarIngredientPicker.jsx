@@ -1,23 +1,24 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Package, Search } from 'lucide-react'
-import { bazaarCategoriesFor, bazaarCategoryLabel, bazaarUnitLabel } from '../lib/bazaar'
+import { bazaarCategoriesFor, bazaarCategoryLabel, bazaarUnitLabel, findArchivedBazaarMatches } from '../lib/bazaar'
 import { formatCurrency } from '../lib/formatCurrency'
 
 function pickerLabels(lang) {
   if (lang === 'uz') return {
-    all: 'Barcha masalliqlar', search: 'Masalliq yoki kategoriya', select: 'Masalliqni tanlang', empty: 'Masalliq topilmadi', ingredients: 'masalliq', normalPrice: 'Odatiy narx', costPrice: 'Bozor narxi',
+    all: 'Barcha masalliqlar', search: 'Masalliq yoki kategoriya', select: 'Masalliqni tanlang', empty: 'Masalliq topilmadi', ingredients: 'masalliq', normalPrice: 'Odatiy narx', costPrice: 'Bozor narxi', archived: names => `${names} arxivda. Yana sotib olish uchun uni Masalliqlar sahifasida tiklang.`,
   }
   if (lang === 'ru') return {
-    all: 'Все ингредиенты', search: 'Ингредиент или категория', select: 'Выберите ингредиент', empty: 'Ингредиенты не найдены', ingredients: 'ингредиентов', normalPrice: 'Обычная цена', costPrice: 'Цена с базара',
+    all: 'Все ингредиенты', search: 'Ингредиент или категория', select: 'Выберите ингредиент', empty: 'Ингредиенты не найдены', ingredients: 'ингредиентов', normalPrice: 'Обычная цена', costPrice: 'Цена с базара', archived: names => `${names} в архиве. Чтобы покупать снова, восстановите на странице «Ингредиенты».`,
   }
   return {
-    all: 'All ingredients', search: 'Ingredient or category', select: 'Select an ingredient', empty: 'No ingredients found', ingredients: 'ingredients', normalPrice: 'Normal price', costPrice: 'Bazaar price',
+    all: 'All ingredients', search: 'Ingredient or category', select: 'Select an ingredient', empty: 'No ingredients found', ingredients: 'ingredients', normalPrice: 'Normal price', costPrice: 'Bazaar price', archived: names => `${names}: archived. Restore on the Ingredients page to buy again.`,
   }
 }
 
 export default function BazaarIngredientPicker({
   suggestions = [],
+  archivedSuggestions = [],
   value = '',
   fallbackLabel = '',
   onChange,
@@ -54,6 +55,9 @@ export default function BazaarIngredientPicker({
       )),
     }))
     .filter(section => section.items.length > 0), [normalizedSearch, sections])
+
+  // Archived ingredients are never offered; typing one's name says why it is missing.
+  const archivedMatches = useMemo(() => findArchivedBazaarMatches(archivedSuggestions, search), [archivedSuggestions, search])
 
   const visibleItems = activeCategory === 'all'
     ? visibleSections.flatMap(section => section.items)
@@ -212,7 +216,8 @@ export default function BazaarIngredientPicker({
                   </button>
                 )
               })}
-              {visibleItems.length === 0 && <div className="flex min-h-40 items-center justify-center px-4 text-center text-sm font-medium text-[#68655f]">{l.empty}</div>}
+              {archivedMatches.length > 0 && <p role="status" className="m-2 rounded-[10px] border border-[#f0d9a8] bg-[#fff8e6] px-4 py-2.5 text-[13px] leading-snug text-[#7a4a00]">{l.archived(archivedMatches.map(item => `“${item.name}”`).join(', '))}</p>}
+              {visibleItems.length === 0 && archivedMatches.length === 0 && <div className="flex min-h-40 items-center justify-center px-4 text-center text-sm font-medium text-[#68655f]">{l.empty}</div>}
             </div>
           </div>
         </div>,

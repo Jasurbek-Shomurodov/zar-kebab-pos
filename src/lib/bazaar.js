@@ -174,6 +174,22 @@ export function normalizeBazaarProductKey(value) {
     .replace(/[\u2018\u2019`\u00b4]/g, "'")
 }
 
+// Archived ingredients whose name (or original key) contains the typed text, so
+// a picker can say why it does not offer them. Same matching as the catalog keys.
+export function findArchivedBazaarMatches(archived = [], query = '', limit = 3) {
+  const text = normalizeBazaarProductKey(query)
+  if (text.length < 2) return []
+  const matches = archived.filter(item => normalizeBazaarProductKey(item.name).includes(text) || String(item.key || '').includes(text))
+  const exact = item => normalizeBazaarProductKey(item.name) === text || item.key === text
+  return matches.sort((a, b) => exact(b) - exact(a) || a.name.localeCompare(b.name)).slice(0, limit)
+}
+
+// The name in the database's refusal of an archived ingredient (317), or ''.
+export function archivedBazaarIngredientFromError(error) {
+  if (error?.hint !== 'BAZAAR_INGREDIENT_ARCHIVED') return ''
+  return normalizeBazaarText(error.details)
+}
+
 function parseBazaarQuantity(value) {
   const normalized = typeof value === 'string'
     ? value.trim().replace(/\s+/g, '').replace(',', '.')

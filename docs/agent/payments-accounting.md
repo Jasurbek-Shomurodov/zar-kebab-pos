@@ -68,9 +68,9 @@ Migrations `097`, `160`–`163`, `182`.
 - New lines require active `bazaar_product_catalog` ingredients; no arbitrary names.
 - `/admin/ingredients`: canonical names, categories, purchase units, normal prices, active/archive. `182`: owner renames keep catalog keys and snapshots; `240`: names start capitalized (`nameStart.js`).
 - `186`: owners/admins with `ingredients` write; viewers read. Bazaar/Tech Card access grants catalog reads only.
-- Suggested totals editable; paid totals drive Accounting.
+- Paid totals drive Accounting.
 - Lines snapshot normal unit price, scaled total, variance (`paid - normal`, positive = above normal); UI/Investor show both.
-- Catalog deletes archive; lines keep snapshots.
+- Catalog deletes archive; saved lines keep snapshots, editable (`317`).
 - Ingredient writes reconcile before retry, update locally.
 - ISO dates; server totals. Create retries reuse a request UUID.
 - Save/edit/delete atomically keeps one linked `products_bazaar` `expenses` row, never a duplicate.
