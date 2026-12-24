@@ -1256,6 +1256,10 @@ export default {
   {
    "filename": "312_november_rent_topup_after_delete.sql",
    "sha256": "9d1b1ab13cd287ff4ba8c32e7cfdd1fb902c3de21de8bca8bc47e753d49ec65e"
+  },
+  {
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "sha256": "be192efed3e2c5214a2eb985dbaa86d3931d95d8e2e106f0308d4439b6da3272"
   }
  ],
  "functions": [
@@ -1586,8 +1590,8 @@ export default {
   },
   {
    "name": "sync_tech_card_ingredients_from_bazaar_catalog",
-   "filename": "239_bazaar_ingredient_pieces_per_unit.sql",
-   "md5": "1ab7c66fbf397bc90aa1ae71554d73a9"
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "0a81fec58074cdb1c18050fdbb599049"
   },
   {
    "name": "tech_card_unit_price_from_bazaar",
@@ -1616,8 +1620,8 @@ export default {
   },
   {
    "name": "sync_menu_item_tech_card_real_costs_for",
-   "filename": "280_tech_card_cost_within_price.sql",
-   "md5": "ce2a936833b3ee033b1423a714e7d0d7"
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "e9444c66ad18c3429c4c98c8d0aae225"
   },
   {
    "name": "public_menu_price_settings",
@@ -1946,8 +1950,8 @@ export default {
   },
   {
    "name": "guard_menu_item_price_above_tech_card_cost",
-   "filename": "280_tech_card_cost_within_price.sql",
-   "md5": "c61ea263da01ea029b73f36a3720eff6"
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "f6cbc4ce2cc100224bdf2a70387d087c"
   },
   {
    "name": "reports_infer_order_type",
@@ -2133,6 +2137,41 @@ export default {
    "name": "queue_expense_update_investor_notification",
    "filename": "309_expense_update_investor_notifications.sql",
    "md5": "c114227e7e5c89d28c1c6b065c7f750b"
+  },
+  {
+   "name": "bazaar_purchase_unit_price",
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "98a7823e6d44b0e06cb124b16ed2cf8f"
+  },
+  {
+   "name": "bazaar_ingredient_latest_cost",
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "4f21b10d50ea94c4a429295fa099d7f4"
+  },
+  {
+   "name": "protect_bazaar_catalog_cost_price",
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "4c122239382ba5a3348024aa41cf415b"
+  },
+  {
+   "name": "refresh_bazaar_ingredient_cost_price",
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "876b8177b2336e1361b2c3e3d48fe5c4"
+  },
+  {
+   "name": "trigger_refresh_bazaar_ingredient_cost_price",
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "c3fa81e1d4c268e65dbaa45db307dffc"
+  },
+  {
+   "name": "apply_bazaar_price_to_tech_card_ingredient",
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "91b2f6d0ee1f1e75c2957b3ff4c5096e"
+  },
+  {
+   "name": "tech_card_selling_price_of",
+   "filename": "313_bazaar_ingredient_cost_price.sql",
+   "md5": "bea452aa75e6c692dab42381f90762c0"
   }
  ]
 }
