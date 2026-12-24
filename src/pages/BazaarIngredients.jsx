@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Archive, ChevronRight, Download, Loader2, PackagePlus, Plus, RotateCcw, Save, Search, Tag } from 'lucide-react'
 import { useIngredientTabs } from '../components/IngredientNavigation'
+import IngredientPriceTrend from '../components/IngredientPriceTrend'
 import BazaarCategoryPicker from '../components/BazaarCategoryPicker'
 import { startsWithCapitalOrDigit } from '../lib/nameStart'
 import AppShell from '../components/AppShell'
@@ -517,6 +518,8 @@ export default function BazaarIngredients() {
           {notice && !error && <div role="status" className="ws-notice ws-tone-positive">{notice}</div>}
 
           {!canManage && <div className="ws-notice ws-tone-caution">{l.readOnly}</div>}
+
+          <IngredientPriceTrend lang={lang} />
 
           <section className="ws-panel ws-panel-flush">
             {/* Toolbar: search, category filter and status with counts. */}

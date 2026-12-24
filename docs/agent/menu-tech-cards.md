@@ -6,7 +6,7 @@
 - Helpers: `src/lib/menuItems.js`, `src/lib/menuPricing.js`, `src/lib/menuMedia.js`, `src/lib/menuItemCosts.js`, `src/lib/techCards.js`
 - Database: `src/lib/db.js`, migrations `139`, `149`–`151`, `154`–`156`, `223`, `241`, `242`, `285`
 - Focused tests: `tests/menuItems.test.js`, `tests/menuArchiveSafety.test.js`, `tests/menuStock.test.js`, `tests/menuMedia.test.js`, `tests/techCards.test.js`, `tests/techCardsFeature.test.js`, `tests/sourceGuards.menu.test.js`, `tests/sourceGuards.public-menu.test.js`, `tests/menuNameValidation.test.js`
-- Product/category names (uz/ru/en) start with a capital or digit; Admin Menu blocks saving (`src/lib/menuItemText.js`). Cards: `LuxMenuCard` (`MenuProductCards.jsx`).
+- Product/category names (uz/ru/en) start with a capital or digit; Admin Menu enforces (`src/lib/menuItemText.js`). Cards: `LuxMenuCard` (`MenuProductCards.jsx`).
 
 ## Visibility
 
@@ -47,13 +47,13 @@
 - Payment deducts non-cancelled piece quantities once, in the atomic unpaid-to-paid transition.
 - Parent and selected-variant stock clamp at zero; `orders.stock_deducted_at` prevents double deduction.
 - Weight stock is decimal.
-- Old paid orders never re-deduct.
+- Paid orders never re-deduct.
 
 ## Media and text
 
 - `media_urls[0]` is the cover and stays synchronized with `image_url`.
 - Gallery: image/GIF/MP4/WebM; new products need a still (`222`).
-- Delete old R2 media after save, temp uploads on cancel.
+- Delete old R2 media on save, temp uploads on cancel.
 - Upload errors render in `ImageUploadField`, not `SortableItemCard`.
 - Trim localized text at editor/write/display/DB edges; keep inner spaces/breaks.
 - `estimated_prep_minutes`: 1–180 (default 15), not an order promise. `serves` (`271`): 0–100.
@@ -61,7 +61,7 @@
 
 ## Tech Cards
 
-- Exclude Alcohol, Utensils, Carbonated Drinks. Row prices are DB-set from the same-name ingredient (`227`), unit-converted (`228`; `239` `pieces_per_unit` per piece): `313` cost price (`cost_unit_price`/`cost_price_date`, latest Bazaar line, DB-only) else estimate (`normal_unit_price`); Bazaar saves skip `280` (`bazaarIngredientCostPrice` test).
+- No Alcohol, Utensils, Carbonated Drinks. Row prices are DB-set from the same-name ingredient (`227`), unit-converted (`228`; `239` `pieces_per_unit` per piece): `313` cost price (`cost_unit_price`/`cost_price_date`, latest Bazaar line, DB-only) else estimate (`normal_unit_price`); Bazaar saves skip `280` (`bazaarIngredientCostPrice` test).
 - Each active product has one protected base recipe and one recipe per eligible variant; empty `variant_option_id` means base.
 - Ingredient and included-product rows belong to the exact product-and-variant recipe. Portion cost = batch ingredient cost / `portion_count` + component cost.
 - Batch output = read-only `calculateTechCardBatchOutput` (ingredient kg; ml as g; no pieces).
@@ -70,15 +70,16 @@
 - Ingredient prices/recipes never enter public, waiter, cashier, order or receipt payloads; Telegram only via `274` (owner-approved).
 - `280`: cost ≤ price (DB), `TechCardCostOverrunList`.
 - `303`: audited fix of 2 paid costs. `315`: sales cost the day's bazaar price, locked after 4d (undo: `scripts/one-off/`); 2 meats as Go'sht.
-- Saving a base recipe syncs the protected parent cost; a variant recipe syncs that option in protected `variant_costs`. Preserve order-item cost snapshots.
-- Copied/scaled variant recipes: explicit destination/portion count.
+- A base recipe syncs the protected parent cost; a variant recipe its option in protected `variant_costs`. Preserve order-item cost snapshots.
+- Copied/scaled variants: explicit target/portions.
 - Components use `selected_options` for variants; empty means base.
-- Included quantities: positive, fractional ok.
-- Variant cost uses protected variant cost, falling back to protected parent cost. Changing parent selection clears stale options.
-- `order_items.tech_card_component_snapshot` freezes chosen options. Payment deducts whole piece components once. Fractional components add proportional cost, never rounded stock movements.
-- New orders freeze direct/nested ingredient quantities, units, prices in service-only `order_item_tech_card_ingredient_snapshots`; daily consumption uses paid, non-cancelled quantities. Never expose or backfill them.
-- Repeat parents only per distinct variant.
+- Included quantities: positive; fractions ok.
+- Variant cost uses protected variant cost, else protected parent cost. Changing parent selection clears stale options.
+- `order_items.tech_card_component_snapshot` freezes chosen options. Payment deducts whole piece components once. Fractional components add proportional cost, never stock movements.
+- New orders freeze direct/nested ingredient quantities, units, prices in service-only `order_item_tech_card_ingredient_snapshots`; daily consumption uses paid, non-cancelled ones. Never expose or backfill them.
+- Repeat parents only per variant.
 - `186`: `/admin/ingredients` Team access, movement totals (see reporting); canonical snapshot keys.
+- `316`: price graph: fixed-basket index (`ingredientPriceIndex.js`), no averages.
 - Used dishes/ingredients can't archive: `242` dialog (ids, `?variant=&ingredient=`); `304` DB hint, `parseTechCardPartInUse`.
 - PDF: `TechCardPdfDownload.jsx`.
 - `205`: Take Away/Delivery/Game Club schedule overrides (`always_visible_*`).

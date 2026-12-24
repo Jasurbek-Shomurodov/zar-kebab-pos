@@ -67,11 +67,11 @@
 ## Build
 
 - Authenticate routes.
-- `179` (Game Club) ships before its frontend. Never require the reopen function `090` retired. Tests: `tests/gameClubOrders.test.js`.
+- `179` (Game Club) ships before its frontend. Never require `090`'s reopen function. `tests/gameClubOrders.test.js`.
 - `180` SQL: `scripts/check-game-club-migration.mjs`.
 - `184`: deletion reasons, snapshotted for Investor alerts. Apply before UI.
 - `185`: separate status-message tracking, minute cleanup retries. Apply before the Telegram sender. Tests: `tests/orderStatusDelivery.test.js`.
-- `186`–`188`/`275`/`279`: Ingredients access, writes, keys, movement, sheet. Tests: `tests/ingredientsFeature.test.js`; SQL: `scripts/check-ingredient-movement.mjs`.
+- `186`–`188`/`275`/`279`: Ingredients access, writes, keys, movement, sheet. Tests: `tests/ingredientsFeature.test.js`; `scripts/check-ingredient-movement.mjs`.
 - `189`: ingredient Investor queue, minute dispatch. Tests: `tests/ingredientNotifications.test.js`; SQL: `scripts/check-ingredient-notifications.mjs`. Deploy sender first.
 - `190`–`193`: ten-day income, monthly Busy Hours RPCs; apply before UI.
 - `195`/`196`: own/all dine-in KPI from `2026-09-16`; apply before UI; history kept. SQL: `tests/employeeOpenedOrderKpi.test.js`.
@@ -83,7 +83,7 @@
 - `204`: keep audit actors on account deletion. Tests: `tests/accountDeletionAudit.test.js`.
 - `205`: Take Away/Delivery/Game Club schedules; apply before UI. Tests: `tests/gameClubCategorySchedule.test.js`.
 - `207`–`209`: rate date guard, audits, owner-only DELETE. Apply before UI. Tests: `tests/salaryRateDateWindow.test.js`, `tests/salaryRateHistory.test.js`.
-- `210`: salary-orders.md; `314`: inventory.md; `315`: apply when closed.
+- `210`: salary-orders.md; `314`: inventory.md; `315`: apply when closed; `316`: before UI.
 - `211`: profile name realtime. Tests: `tests/activeOrderWaiters.test.js`.
 - `212`/`220`: bill edits (payments); `221`: price-mode guard (ordering); `222`: insert image guard (menu); `224`: payments
 - `214`: `custom:<name>` ingredient categories; `227`/`228`/`239`–`242` menu; `229`–`235`, `261`, `264` payments/orders; `265` daily income, `286` by method.

@@ -1268,6 +1268,10 @@ export default {
   {
    "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
    "sha256": "05805219d401cd696a93e0972376fc04e71c61ea84d8289cd8ca1176ad3df144"
+  },
+  {
+   "filename": "316_ingredient_price_history.sql",
+   "sha256": "97a4458d3bbe49dbef658b3ca61e3935c191a09ed731a5bcfb5eb9c67fb0f462"
   }
  ],
  "functions": [
@@ -2250,6 +2254,11 @@ export default {
    "name": "refresh_open_dish_cost_days",
    "filename": "315_daily_ingredient_prices_and_dish_cost_recalculation.sql",
    "md5": "ed6da8b0327e1f5985d545c158b43ed1"
+  },
+  {
+   "name": "get_ingredient_price_history",
+   "filename": "316_ingredient_price_history.sql",
+   "md5": "13419beeab52c0e93d5c1be0f4554730"
   }
  ]
 }

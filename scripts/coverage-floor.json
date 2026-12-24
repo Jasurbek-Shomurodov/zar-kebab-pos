@@ -65,6 +65,7 @@
     "src/components/ImageLoadShimmer.jsx",
     "src/components/IngredientMovement.jsx",
     "src/components/IngredientNavigation.jsx",
+    "src/components/IngredientPriceTrend.jsx",
     "src/components/IngredientPurchaseSheet.jsx",
     "src/components/LanguageSwitcher.jsx",
     "src/components/MenuCategoryScroller.jsx",
