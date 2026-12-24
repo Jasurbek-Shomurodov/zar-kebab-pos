@@ -6,13 +6,13 @@ import { formatCurrency } from '../lib/formatCurrency'
 
 function pickerLabels(lang) {
   if (lang === 'uz') return {
-    all: 'Barcha masalliqlar', search: 'Masalliq yoki kategoriya', select: 'Masalliqni tanlang', empty: 'Masalliq topilmadi', ingredients: 'masalliq', normalPrice: 'Odatiy narx',
+    all: 'Barcha masalliqlar', search: 'Masalliq yoki kategoriya', select: 'Masalliqni tanlang', empty: 'Masalliq topilmadi', ingredients: 'masalliq', normalPrice: 'Odatiy narx', costPrice: 'Bozor narxi',
   }
   if (lang === 'ru') return {
-    all: 'Все ингредиенты', search: 'Ингредиент или категория', select: 'Выберите ингредиент', empty: 'Ингредиенты не найдены', ingredients: 'ингредиентов', normalPrice: 'Обычная цена',
+    all: 'Все ингредиенты', search: 'Ингредиент или категория', select: 'Выберите ингредиент', empty: 'Ингредиенты не найдены', ingredients: 'ингредиентов', normalPrice: 'Обычная цена', costPrice: 'Цена с базара',
   }
   return {
-    all: 'All ingredients', search: 'Ingredient or category', select: 'Select an ingredient', empty: 'No ingredients found', ingredients: 'ingredients', normalPrice: 'Normal price',
+    all: 'All ingredients', search: 'Ingredient or category', select: 'Select an ingredient', empty: 'No ingredients found', ingredients: 'ingredients', normalPrice: 'Normal price', costPrice: 'Bazaar price',
   }
 }
 
@@ -206,7 +206,7 @@ export default function BazaarIngredientPicker({
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-[#ff5a00]"><Package size={16} /></div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{item.name}</p>
-                      <p className="text-xs font-medium text-[#68655f]">{bazaarCategoryLabel(item.category, lang)} · {l.normalPrice} <span className="whitespace-nowrap tabular-nums">{formatCurrency(item.normalUnitPrice)} / {bazaarUnitLabel(item.unit, lang)}</span>{item.piecesPerUnit > 0 && ` · ${item.piecesPerUnit} ${bazaarUnitLabel('pcs', lang)}`}</p>
+                      <p className="text-xs font-medium text-[#68655f]">{bazaarCategoryLabel(item.category, lang)} · {item.costUnitPrice > 0 ? l.costPrice : l.normalPrice} <span className="whitespace-nowrap tabular-nums">{formatCurrency(Math.round(item.costUnitPrice > 0 ? item.costUnitPrice : item.normalUnitPrice))} / {bazaarUnitLabel(item.unit, lang)}</span>{item.piecesPerUnit > 0 && ` · ${item.piecesPerUnit} ${bazaarUnitLabel('pcs', lang)}`}</p>
                     </div>
                     {isSelected && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#ff5a00]" />}
                   </button>

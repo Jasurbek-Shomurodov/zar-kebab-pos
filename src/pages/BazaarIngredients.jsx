@@ -17,9 +17,10 @@ import { canEditFeature, canViewPage } from '../lib/permissions'
 import { getItemName } from '../lib/i18n'
 import { isActiveMenuItem } from '../lib/menuItems'
 import { formatCurrency } from '../lib/formatCurrency'
+import { formatDateOnly } from '../lib/dateFormat'
 import { formatMoneyInput, normalizeMoneyInput } from '../lib/moneyInput'
 import { withWriteTimeout } from '../lib/writeTimeout'
-import { BAZAAR_CUSTOM_CATEGORY_MAX_LENGTH, BAZAAR_ENTRY_UNITS, BAZAAR_PACKAGE_UNITS, bazaarPricePerPiece, normalizeBazaarPiecesPerUnit, bazaarCategoriesFor, bazaarCategoryLabel, bazaarUnitLabel, capitalizeBazaarIngredientName, capitalizeBazaarNameInput, normalizeBazaarProductKey } from '../lib/bazaar'
+import { BAZAAR_CUSTOM_CATEGORY_MAX_LENGTH, BAZAAR_ENTRY_UNITS, BAZAAR_PACKAGE_UNITS, bazaarPricePerPiece, isBazaarCostPriceFarFromEstimate, normalizeBazaarPiecesPerUnit, bazaarCategoriesFor, bazaarCategoryLabel, bazaarUnitLabel, capitalizeBazaarIngredientName, capitalizeBazaarNameInput, normalizeBazaarProductKey } from '../lib/bazaar'
 import TechCardCostOverrunList from '../components/TechCardCostOverrunList'
 import { parseTechCardCostOverruns, parseTechCardPartInUse, techCardEditorPath } from '../lib/techCards'
 import { bazaarIngredientMatches, isBazaarIngredientNetworkError, runBazaarIngredientWriteWithRecovery } from '../lib/bazaarIngredientWrites'
@@ -59,9 +60,17 @@ const ARCHIVE_COPY = {
   uz: { archiveTitle: 'Masalliqni arxivlaysizmi?', archiveBlockedTitle: 'Masalliq ishlatilmoqda', archiveUsed: (name, count) => `“${name}” ${count} ta texkartada ishlatiladi, shuning uchun uni arxivlab bo‘lmaydi. Har bir texkartani ochib, uni boshqa masalliq bilan almashtiring, keyin arxivlang.`, archiveUnused: name => `“${name}” hech qaysi texkartada ishlatilmaydi. Keyinroq «Arxiv» bo‘limidan tiklash mumkin.`, archiveUsageFailed: 'Masalliq qaysi texkartalarda ishlatilishini tekshirib bo‘lmadi.', close: 'Yopish', usedIn: 'Ishlatilgan texkartalar', baseRecipe: 'Asosiy retsept', openTechCard: 'Texkartani ochish', noTechCardAccess: 'Texkartalarga ruxsati bor xodimdan almashtirishni so‘rang.' },
 }
 
+// Two prices (313): the estimate is typed here; the cost price comes from the
+// latest Daily Bazaar purchase and is read-only for everyone.
+const PRICE_COPY = {
+  en: { sub: 'Keep one canonical name and an estimate price for every ingredient. The cost price comes from Daily Bazaar.', normalPrice: 'Estimate price per unit', estimateShort: 'Estimate', costPrice: 'Cost price', costFrom: date => `Daily Bazaar, ${date}`, costNone: 'Not bought yet, recipes use the estimate', costHint: 'Set automatically from the latest Daily Bazaar purchase. It cannot be edited.', costFar: 'Far from the estimate: check the purchase or the estimate.' },
+  ru: { sub: 'Единое название и оценочная цена для каждого ингредиента. Себестоимость берётся из ежедневного базара.', normalPrice: 'Оценочная цена за единицу', estimateShort: 'Оценка', costPrice: 'Себестоимость', costFrom: date => `Базар, ${date}`, costNone: 'Ещё не закупался, в рецептах оценочная цена', costHint: 'Ставится автоматически по последней закупке на базаре. Изменить нельзя.', costFar: 'Сильно отличается от оценки: проверьте закупку или оценку.' },
+  uz: { sub: 'Har bir masalliq uchun yagona nom va taxminiy narxni saqlang. Tannarx kunlik bozordan olinadi.', normalPrice: 'Birlik uchun taxminiy narx', estimateShort: 'Taxminiy', costPrice: 'Tannarx', costFrom: date => `Bozor, ${date}`, costNone: 'Hali xarid qilinmagan, retseptlarda taxminiy narx', costHint: 'Oxirgi bozor xaridi bo‘yicha avtomatik qo‘yiladi. O‘zgartirib bo‘lmaydi.', costFar: 'Taxminiy narxdan ancha farq qiladi: xaridni yoki taxminiy narxni tekshiring.' },
+}
+
 // One grid for the header and rows keeps the columns aligned.
 
-const INGREDIENT_COLUMNS = 'product_key, product_name, category, unit, normal_unit_price, pieces_per_unit, is_active, is_catalog_managed, last_purchase_date, updated_at'
+const INGREDIENT_COLUMNS = 'product_key, product_name, category, unit, normal_unit_price, pieces_per_unit, cost_unit_price, cost_price_date, is_active, is_catalog_managed, last_purchase_date, updated_at'
 
 function emptyIngredient() {
   return { product_key: '', product_name: '', category: 'vegetables', unit: 'kg', normal_unit_price: '', pieces_per_unit: '' }
@@ -80,7 +89,7 @@ export default function BazaarIngredients() {
   const { state } = useApp()
   const { profile } = useAuth()
   const lang = state.lang || 'ru'
-  const l = { ...(COPY[lang] || COPY.en), ...(CATEGORY_COPY[lang] || CATEGORY_COPY.en), ...(LIST_COPY[lang] || LIST_COPY.en), ...(ARCHIVE_COPY[lang] || ARCHIVE_COPY.en) }
+  const l = { ...(COPY[lang] || COPY.en), ...(CATEGORY_COPY[lang] || CATEGORY_COPY.en), ...(LIST_COPY[lang] || LIST_COPY.en), ...(ARCHIVE_COPY[lang] || ARCHIVE_COPY.en), ...(PRICE_COPY[lang] || PRICE_COPY.en) }
   const canManage = canEditFeature(profile || state.user, 'ingredients')
   const canOpenTechCards = canViewPage(profile || state.user, 'tech_cards')
   const navigate = useNavigate()
@@ -448,6 +457,15 @@ export default function BazaarIngredients() {
         <label className="ws-caption font-medium">{l.unit}<select value={form.unit} onChange={event => setDraft(current => ({ ...current, unit: event.target.value }))} className={`${INPUT} mt-1.5`}>{BAZAAR_ENTRY_UNITS.map(unit => <option key={unit.key} value={unit.key}>{bazaarUnitLabel(unit.key, lang)}</option>)}</select></label>
         {isPackage && <label className="ws-caption font-medium" title={l.piecesHint}>{l.piecesPerUnit}<input inputMode="numeric" value={form.pieces_per_unit || ''} placeholder="30" onChange={event => setDraft(current => ({ ...current, pieces_per_unit: event.target.value.replace(/\D/g, '').slice(0, 6) }))} className={`${INPUT} mt-1.5 text-right tabular-nums`} /></label>}
         <label className="ws-caption font-medium">{l.normalPrice}<input inputMode="numeric" value={formatMoneyInput(form.normal_unit_price)} onChange={event => setDraft(current => ({ ...current, normal_unit_price: normalizeMoneyInput(event.target.value) }))} placeholder={l.pricePlaceholder} className={`${INPUT} mt-1.5 text-right tabular-nums`} /></label>
+        {form.product_key && (
+          <div className="ws-caption font-medium">{l.costPrice}
+            <div className="mt-1.5 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-[#e4e1de] bg-[#f6f5f3] px-3 py-2 text-sm font-normal text-[#68655f]">
+              <span>{form.cost_unit_price > 0 ? l.costFrom(formatDateOnly(form.cost_price_date)) : l.costNone}</span>
+              {form.cost_unit_price > 0 && <span className="whitespace-nowrap font-semibold tabular-nums text-[#22201d]">{formatCurrency(Math.round(form.cost_unit_price))}</span>}
+            </div>
+            <span className="mt-1 block text-xs font-normal text-[#68655f]">{l.costHint}</span>
+          </div>
+        )}
       </>
     )
   }
@@ -533,6 +551,14 @@ export default function BazaarIngredients() {
                   <div className="mt-2"><span className="ws-badge">{bazaarCategoryLabel(ingredient.category, lang)}</span></div>
                   <div className="mt-4">
                     <p className="text-[18px] font-semibold leading-tight tabular-nums text-[#22201d]"><span className="whitespace-nowrap">{formatCurrency(ingredient.normal_unit_price)}</span> <span className="text-sm font-normal text-[#68655f]">/ {bazaarUnitLabel(ingredient.unit, lang)}</span></p>
+                    <p className="ws-caption mt-0.5">{l.estimateShort}</p>
+                    <p className="mt-2 text-sm tabular-nums text-[#22201d]">
+                      {ingredient.cost_unit_price > 0
+                        ? <><span className="whitespace-nowrap font-semibold">{formatCurrency(Math.round(ingredient.cost_unit_price))}</span> <span className="text-[#68655f]">/ {bazaarUnitLabel(ingredient.unit, lang)}</span></>
+                        : <span className="text-[#68655f]">—</span>}
+                    </p>
+                    <p className="ws-caption mt-0.5">{l.costPrice}{ingredient.cost_unit_price > 0 ? ` · ${l.costFrom(formatDateOnly(ingredient.cost_price_date))}` : ` · ${l.costNone}`}</p>
+                    {isBazaarCostPriceFarFromEstimate(ingredient) && <p className="mt-1 text-xs leading-snug text-[#9a5b00]">{l.costFar}</p>}
                     {ingredient.pieces_per_unit > 0 && <p className="ws-muted mt-1 tabular-nums">{ingredient.pieces_per_unit} {bazaarUnitLabel('pcs', lang)} · {formatCurrency(Math.round(bazaarPricePerPiece(ingredient.normal_unit_price, ingredient.pieces_per_unit)))} {l.perPiece}</p>}
                   </div>
                 </div>

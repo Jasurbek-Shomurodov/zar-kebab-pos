@@ -87,6 +87,34 @@ export function bazaarPricePerPiece(price, pieces) {
   return count > 0 ? (Number(price) || 0) / count : null
 }
 
+// An ingredient has two prices: the estimate admins type in Ingredients and the
+// cost price the database sets from the latest Daily Bazaar purchase (313).
+// Recipes use the cost price once the ingredient has been bought.
+export function getBazaarIngredientRecipePrice(ingredient = {}) {
+  const cost = Number(ingredient.costUnitPrice ?? ingredient.cost_unit_price) || 0
+  const estimate = Number(ingredient.normalUnitPrice ?? ingredient.normal_unit_price) || 0
+  return cost > 0
+    ? { source: 'bazaar', price: cost, date: String(ingredient.costPriceDate ?? ingredient.cost_price_date ?? '') }
+    : { source: 'estimate', price: estimate, date: '' }
+}
+
+// A cost price at least twice or at most half the estimate deserves a look:
+// either the market moved or the purchase was entered with a wrong quantity.
+export function isBazaarCostPriceFarFromEstimate(ingredient = {}) {
+  const cost = Number(ingredient.costUnitPrice ?? ingredient.cost_unit_price) || 0
+  const estimate = Number(ingredient.normalUnitPrice ?? ingredient.normal_unit_price) || 0
+  return cost > 0 && estimate > 0 && (cost >= estimate * 2 || cost <= estimate / 2)
+}
+
+// The same check for a purchase line being typed: its paid total / quantity
+// becomes the ingredient's cost price when the purchase is saved.
+export function isBazaarLinePriceFarFromEstimate(item = {}) {
+  const quantity = normalizeBazaarQuantity(item.quantity)
+  const total = normalizeBazaarMoney(item.line_total ?? item.lineTotal)
+  if (!(quantity > 0) || !(total > 0)) return false
+  return isBazaarCostPriceFarFromEstimate({ normal_unit_price: item.normal_unit_price ?? item.normalUnitPrice, cost_unit_price: total / quantity })
+}
+
 export const BAZAAR_PAYMENT_METHODS = [
   { key: 'cash', labels: { uz: 'Naqd', ru: 'Наличные', en: 'Cash' } },
   { key: 'card', labels: { uz: 'Karta', ru: 'Карта', en: 'Card' } },

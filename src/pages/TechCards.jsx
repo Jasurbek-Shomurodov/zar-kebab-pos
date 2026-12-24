@@ -29,6 +29,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useAppDataStatus } from '../store/appHooks'
 import { canEditMenu } from '../lib/permissions'
 import { formatCurrency, formatCurrencyWithPercentage, formatGroupedNumber } from '../lib/formatCurrency'
+import { formatDateOnly } from '../lib/dateFormat'
 import { getCategoryName, getItemName } from '../lib/i18n'
 import { isActiveMenuItem } from '../lib/menuItems'
 import { getSaleProfitSummary } from '../lib/profit'
@@ -43,6 +44,7 @@ import {
   createBlankTechCardComponent,
   createBlankTechCardIngredient,
   getBazaarIngredientTechCardPatch,
+  getTechCardIngredientPriceSource,
   getBazaarIngredientTechCardUnit,
   getCompatibleTechCardUnits,
   formatTechCardUnitPrice,
@@ -69,7 +71,7 @@ function labels(lang) {
     editorSubtitle: 'Retsept, ishlab chiqarish chiqishi va haqiqiy masalliq tannarxi', ingredients: 'Masalliqlar',
     ingredientHint: 'Har bir masalliq miqdori va tanlangan birlik uchun narxini kiriting.', addIngredient: 'Masalliq qo‘shish',
     ingredientCatalogError: 'Bozor masalliqlarini yuklab bo‘lmadi.',
-    ingredient: 'Masalliq', quantity: 'Miqdor', unit: 'Birlik', unitPrice: 'Birlik narxi', lineCost: 'Jami',
+    ingredient: 'Masalliq', quantity: 'Miqdor', unit: 'Birlik', unitPrice: 'Birlik narxi', priceFromBazaar: 'Bozor narxi', priceFromEstimate: 'Taxminiy narx', priceUnlinked: 'Birlik mos emas, narx bog‘lanmagan', lineCost: 'Jami',
     includedItems: 'Kiritilgan menyu taomlari', includedItemsHint: 'Set sotilganda auditda hisoblanadigan tayyor taomlarni va ularning miqdorini tanlang.',
     addIncludedItem: 'Taom qo‘shish', selectIncludedItem: 'Taomni tanlang', noIncludedItems: 'Bu taomda kiritilgan menyu mahsulotlari yo‘q.',
     includedItem: 'Menyu taomi', includedTotal: 'Kiritilgan taomlar jami', openIncludedCard: 'Taom kartasini ochish', includedOverPrice: 'Bu qator sotuv narxidan qimmat. Taom kartasini tekshiring.', noDirectIngredients: 'Alohida masalliqlar yo‘q: tannarx kiritilgan taomlardan hisoblanadi.',
@@ -95,7 +97,7 @@ function labels(lang) {
     editorSubtitle: 'Рецептура, производственный выход и фактическая стоимость ингредиентов', ingredients: 'Ингредиенты',
     ingredientHint: 'Укажите количество и цену каждого ингредиента за выбранную единицу.', addIngredient: 'Добавить ингредиент',
     ingredientCatalogError: 'Не удалось загрузить ингредиенты базара.',
-    ingredient: 'Ингредиент', quantity: 'Количество', unit: 'Единица', unitPrice: 'Цена за единицу', lineCost: 'Сумма',
+    ingredient: 'Ингредиент', quantity: 'Количество', unit: 'Единица', unitPrice: 'Цена за единицу', priceFromBazaar: 'Цена с базара', priceFromEstimate: 'Оценочная цена', priceUnlinked: 'Единица не совпадает, цена не привязана', lineCost: 'Сумма',
     includedItems: 'Включённые блюда меню', includedItemsHint: 'Выберите готовые блюда и их количество, которые нужно учитывать при продаже этого сета.',
     addIncludedItem: 'Добавить блюдо', selectIncludedItem: 'Выберите блюдо', noIncludedItems: 'В это блюдо не включены другие позиции меню.',
     includedItem: 'Позиция меню', includedTotal: 'Итого по включённым блюдам', openIncludedCard: 'Открыть техкарту блюда', includedOverPrice: 'Эта строка дороже цены продажи. Проверьте техкарту блюда.', noDirectIngredients: 'Отдельных ингредиентов нет: себестоимость считается по включённым блюдам.',
@@ -121,7 +123,7 @@ function labels(lang) {
     editorSubtitle: 'Recipe, production yield, and actual ingredient cost', ingredients: 'Ingredients',
     ingredientHint: 'Enter each ingredient quantity and its price for the selected unit.', addIngredient: 'Add ingredient',
     ingredientCatalogError: 'Could not load Bazaar ingredients.',
-    ingredient: 'Ingredient', quantity: 'Quantity', unit: 'Unit', unitPrice: 'Unit price', lineCost: 'Total',
+    ingredient: 'Ingredient', quantity: 'Quantity', unit: 'Unit', unitPrice: 'Unit price', priceFromBazaar: 'Bazaar price', priceFromEstimate: 'Estimate price', priceUnlinked: 'Unit differs, price not linked', lineCost: 'Total',
     includedItems: 'Included menu items', includedItemsHint: 'Choose the prepared meals and quantities counted when this set is sold.',
     addIncludedItem: 'Add menu item', selectIncludedItem: 'Select a meal', noIncludedItems: 'No other menu items are included in this meal.',
     includedItem: 'Menu item', includedTotal: 'Included items total', openIncludedCard: 'Open this meal’s tech card', includedOverPrice: 'This line costs more than the selling price. Check this meal’s tech card.', noDirectIngredients: 'No direct ingredients: the cost comes from the included menu items.',
@@ -323,6 +325,8 @@ export default function TechCards() {
     category: ingredient.category,
     unit: ingredient.unit,
     normalUnitPrice: Number(ingredient.normal_unit_price) || 0,
+    costUnitPrice: Number(ingredient.cost_unit_price) || 0,
+    costPriceDate: ingredient.cost_price_date || '',
     piecesPerUnit: ingredient.pieces_per_unit || null,
   })), [bazaarIngredients])
   const categoryCounts = useMemo(() => techCardItems.reduce((counts, item) => {
@@ -362,7 +366,7 @@ export default function TechCards() {
     setBazaarIngredientsError('')
     collectPagedRows((from, to) => supabase
       .from('bazaar_product_catalog')
-      .select('product_key, product_name, category, unit, normal_unit_price, pieces_per_unit')
+      .select('product_key, product_name, category, unit, normal_unit_price, pieces_per_unit, cost_unit_price, cost_price_date')
       .eq('is_catalog_managed', true)
       .eq('is_active', true)
       .order('product_name')
@@ -768,9 +772,10 @@ export default function TechCards() {
                       {form.ingredients.map((ingredient, index) => {
                         const line = summary.ingredients[index]
                         const selectedBazaarIngredient = bazaarIngredientSuggestions.find(item => item.name === ingredient.name)
+                        const priceSource = getTechCardIngredientPriceSource(selectedBazaarIngredient, ingredient.unit)
                         const highlighted = !!highlightedIngredientKey && String(ingredient.name || '').trim().toLowerCase() === highlightedIngredientKey
                         return (
-                          <div key={ingredient.id || index} data-highlighted-ingredient={highlighted || undefined} className={`ws-row grid min-w-0 grid-cols-2 gap-2 p-3 [@container_(min-width:680px)]:items-center ${ingredientColumns} ${highlighted ? '!bg-[#fff1e8] shadow-[inset_3px_0_0_#ff5a00]' : ''}`}>
+                          <div key={ingredient.id || index} data-highlighted-ingredient={highlighted || undefined} className={`ws-row grid min-w-0 grid-cols-2 gap-2 p-3 [@container_(min-width:680px)]:items-start ${ingredientColumns} ${highlighted ? '!bg-[#fff1e8] shadow-[inset_3px_0_0_#ff5a00]' : ''}`}>
                             <label className="col-span-2 min-w-0 [@container_(min-width:680px)]:col-span-1">
                               <span className={ingredientFieldLabel}>{l.ingredient}</span>
                               <BazaarIngredientPicker
@@ -806,13 +811,18 @@ export default function TechCards() {
                             <label className="min-w-0">
                               <span className={ingredientFieldLabel}>{l.unitPrice}</span>
                               <input inputMode="numeric" value={formatTechCardUnitPrice(ingredient.unit_price_uzs)} disabled className="ws-input min-w-0 cursor-not-allowed !border-[#e4e1de] !bg-[#f6f5f3] tabular-nums !text-[#68655f]" />
+                              {priceSource && (
+                                <span className={`mt-1 block text-xs leading-tight ${priceSource.source === 'unlinked' ? 'text-[#9a5b00]' : 'text-[#68655f]'}`}>
+                                  {priceSource.source === 'bazaar' ? `${l.priceFromBazaar} · ${formatDateOnly(priceSource.date)}` : priceSource.source === 'estimate' ? l.priceFromEstimate : l.priceUnlinked}
+                                </span>
+                              )}
                             </label>
                             <div className="min-w-0">
                               <span className={ingredientFieldLabel}>{l.lineCost}</span>
                               <div className="flex h-11 items-center whitespace-nowrap text-sm font-semibold tabular-nums text-[#22201d] [@container_(min-width:680px)]:justify-end">{formatCurrency(Math.round(line?.lineCost || 0))}</div>
                             </div>
                             {mayEdit && (
-                              <button type="button" onClick={() => removeIngredient(index)} disabled={saving} aria-label={l.removeIngredient} title={l.removeIngredient} className="ws-btn ws-btn-ghost ws-btn-danger ws-btn-sm ws-btn-icon col-span-2 justify-self-end [@container_(min-width:680px)]:col-span-1 [@container_(min-width:680px)]:self-center">
+                              <button type="button" onClick={() => removeIngredient(index)} disabled={saving} aria-label={l.removeIngredient} title={l.removeIngredient} className="ws-btn ws-btn-ghost ws-btn-danger ws-btn-sm ws-btn-icon col-span-2 justify-self-end [@container_(min-width:680px)]:col-span-1 [@container_(min-width:680px)]:mt-1">
                                 <Trash2 size={15} />
                               </button>
                             )}

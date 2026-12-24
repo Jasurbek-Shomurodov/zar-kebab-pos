@@ -60,6 +60,7 @@ import {
   getBazaarRange,
   getBazaarSubmissionAttempt,
   getBazaarUnitCost,
+  isBazaarLinePriceFarFromEstimate,
   getBazaarNormalLineTotal,
   getBazaarPriceDifference,
   normalizeBazaarProductKey,
@@ -140,6 +141,7 @@ const EN = {
   normalPrice: 'Normal price',
   normalTotal: 'Normal total',
   difference: 'Difference',
+  priceFarWarning: 'This price is far from the estimate and will become the ingredient’s cost price. Check the quantity and the total.',
   category: 'Category',
   quantity: 'Quantity',
   unit: 'Unit',
@@ -256,6 +258,7 @@ const LABELS = {
     purchaseDate: 'Xarid sanasi', buyer: 'Xarid qilgan', selectBuyer: 'Xodimni tanlang',
     payment: 'To‘lov turi', notes: 'Umumiy izoh', notesPlaceholder: 'Bozor xaridi haqida ixtiyoriy izoh',
     products: 'Kelgan mahsulotlar', productsHint: 'Miqdor va to‘langan summa asosiy ma’lumot. Birlik narxi avtomatik hisoblanadi.',
+    priceFarWarning: 'Bu narx taxminiy narxdan ancha farq qiladi va masalliq tannarxi bo‘ladi. Miqdor va summani tekshiring.',
     addProduct: 'Mahsulot qo‘shish', editProduct: 'Mahsulotni tahrirlash', addLine: 'Bozorga qo‘shish', saveLine: 'Mahsulotni saqlash', noProducts: 'Hali mahsulot yo‘q. Bozordan olingan narsalarni qo‘shing.', missingProduct: 'Mahsulot tanlanmagan', fixLine: 'Mahsulotni tuzating', item: 'Qator', product: 'Mahsulot', productPlaceholder: 'Masalan: Pomidor', selectProduct: 'Masalliqni tanlang', noIngredients: 'Faol masalliq yo‘q. Avval masalliq va odatiy narxlarni qo‘shing.', normalPrice: 'Odatiy narx', normalTotal: 'Odatiy jami', difference: 'Farq', category: 'Kategoriya',
     quantity: 'Miqdor', unit: 'Birlik', totalPaid: 'To‘langan jami', unitCost: 'Birlik narxi', lineNotes: 'Qator izohi',
     lineNotesPlaceholder: 'Navi, sotuvchi, maqsad…', removeLine: 'Qatorni o‘chirish', totalBazaar: 'Bozor jami', itemCount: 'Mahsulot qatorlari',
@@ -299,6 +302,7 @@ const LABELS = {
     purchaseDate: 'Дата покупки', buyer: 'Закупщик', selectBuyer: 'Выберите сотрудника',
     payment: 'Способ оплаты', notes: 'Общее примечание', notesPlaceholder: 'Необязательный контекст закупки',
     products: 'Поступившие продукты', productsHint: 'Количество и оплаченная сумма — источник истины. Цена за единицу считается автоматически.',
+    priceFarWarning: 'Цена сильно отличается от оценочной и станет себестоимостью ингредиента. Проверьте количество и сумму.',
     addProduct: 'Добавить продукт', editProduct: 'Изменить продукт', addLine: 'Добавить в базар', saveLine: 'Сохранить продукт', noProducts: 'Пока нет продуктов. Добавьте то, что купили на базаре.', missingProduct: 'Продукт не выбран', fixLine: 'Исправьте продукт', item: 'Строка', product: 'Продукт', productPlaceholder: 'Например: Помидоры', selectProduct: 'Выберите ингредиент', noIngredients: 'Нет активных ингредиентов. Сначала добавьте ингредиенты и обычные цены.', normalPrice: 'Обычная цена', normalTotal: 'Итого по обычной цене', difference: 'Разница', category: 'Категория',
     quantity: 'Количество', unit: 'Единица', totalPaid: 'Оплачено всего', unitCost: 'Цена за единицу', lineNotes: 'Примечание',
     lineNotesPlaceholder: 'Сорт, продавец, назначение…', removeLine: 'Удалить строку', totalBazaar: 'Итого базар', itemCount: 'Строк продуктов',
@@ -1377,6 +1381,7 @@ function BazaarLineDialog({ l, lang, item, index, isNew, suggestions, saving, li
           <p className="mt-0.5 whitespace-nowrap text-sm font-semibold tabular-nums">{normalLineTotal > 0 && item.line_total ? formatBazaarSignedCurrency(priceDifference) : '—'}</p>
         </div>
       </div>
+      {isBazaarLinePriceFarFromEstimate(item) && <p role="status" className="rounded-[10px] border border-[#f0d9a8] bg-[#fff8e6] px-4 py-2.5 text-[13px] leading-snug text-[#7a4a00]">{l.priceFarWarning}</p>}
 
       <div data-bazaar-line-notes="true">
         <Field label={l.lineNotes}>

@@ -1,4 +1,4 @@
-import { bazaarPricePerPiece, normalizeBazaarPiecesPerUnit } from './bazaar.js'
+import { bazaarPricePerPiece, getBazaarIngredientRecipePrice, normalizeBazaarPiecesPerUnit } from './bazaar.js'
 
 export const TECH_CARD_UNITS = ['g', 'kg', 'ml', 'l', 'piece']
 
@@ -68,7 +68,7 @@ function bazaarIngredientPiecesPerUnit(ingredient = {}) {
 export function getBazaarIngredientTechCardPatch(ingredient = {}, unit = '') {
   const catalogUnit = getBazaarIngredientTechCardUnit(ingredient)
   const targetUnit = getCompatibleTechCardUnits(catalogUnit).includes(unit) ? unit : catalogUnit
-  const price = ingredient.normalUnitPrice ?? ingredient.normal_unit_price
+  const { price } = getBazaarIngredientRecipePrice(ingredient)
   const pieces = bazaarIngredientPiecesPerUnit(ingredient)
   return {
     name: String(ingredient.name || ingredient.product_name || '').trim(),
@@ -79,6 +79,17 @@ export function getBazaarIngredientTechCardPatch(ingredient = {}, unit = '') {
       targetUnit,
     )),
   }
+}
+
+// Which catalog price a recipe row carries: 'bazaar' (cost price from the latest
+// purchase), 'estimate', or 'unlinked' when the row's unit cannot be converted
+// from the ingredient's unit, so the database leaves its price alone (313).
+export function getTechCardIngredientPriceSource(catalogIngredient, rowUnit) {
+  if (!catalogIngredient) return null
+  const recipePrice = getBazaarIngredientRecipePrice(catalogIngredient)
+  const linked = getCompatibleTechCardUnits(getBazaarIngredientTechCardUnit(catalogIngredient)).includes(rowUnit)
+  if (!linked || !(recipePrice.price > 0)) return { source: 'unlinked', date: '' }
+  return { source: recipePrice.source, date: recipePrice.date }
 }
 
 export function formatTechCardUnitPrice(value) {
