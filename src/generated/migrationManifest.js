@@ -1260,6 +1260,10 @@ export default {
   {
    "filename": "313_bazaar_ingredient_cost_price.sql",
    "sha256": "be192efed3e2c5214a2eb985dbaa86d3931d95d8e2e106f0308d4439b6da3272"
+  },
+  {
+   "filename": "314_stock_write_offs.sql",
+   "sha256": "59c2b68a41c438ed807dc7f4e82ed202bae8d197bae1d28dc784105165956ee8"
   }
  ],
  "functions": [
@@ -2172,6 +2176,46 @@ export default {
    "name": "tech_card_selling_price_of",
    "filename": "313_bazaar_ingredient_cost_price.sql",
    "md5": "bea452aa75e6c692dab42381f90762c0"
+  },
+  {
+   "name": "menu_item_variant_stock",
+   "filename": "314_stock_write_offs.sql",
+   "md5": "273d8db2a6cdd58c933bba8d9c46914a"
+  },
+  {
+   "name": "menu_item_set_variant_stock",
+   "filename": "314_stock_write_offs.sql",
+   "md5": "5c63ef4882481096aecc0dc08e45ebea"
+  },
+  {
+   "name": "stock_write_off_json",
+   "filename": "314_stock_write_offs.sql",
+   "md5": "5113cdfa70f8dd43435af36e71762f98"
+  },
+  {
+   "name": "queue_stock_write_off_investor_notification",
+   "filename": "314_stock_write_offs.sql",
+   "md5": "c565f5a320c04696416b80fa1ae1e0da"
+  },
+  {
+   "name": "write_off_stock",
+   "filename": "314_stock_write_offs.sql",
+   "md5": "5aeb05c18c2536144d3bb5b84fb50455"
+  },
+  {
+   "name": "cancel_stock_write_off",
+   "filename": "314_stock_write_offs.sql",
+   "md5": "a4141ef2fa6d79aff7bdd95f8227ea4f"
+  },
+  {
+   "name": "get_stock_write_offs",
+   "filename": "314_stock_write_offs.sql",
+   "md5": "740cf8c1b6c1201f2992845e64af7b71"
+  },
+  {
+   "name": "get_stock_write_off_totals",
+   "filename": "314_stock_write_offs.sql",
+   "md5": "93998447aece7a63e079ca41bb9e4eb6"
   }
  ]
 }

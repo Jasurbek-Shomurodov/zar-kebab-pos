@@ -67,7 +67,8 @@ export function buildDailyBreakEvenSnapshotRow(summary = {}, businessDate) {
     employee_meal_uzs: toAmount(summary.employeeMealTotal),
     tax_rate_pct: Math.max(0, Number(summary.estimatedTaxRatePercent ?? 4) || 0),
     tax_uzs: toAmount(summary.estimatedTaxTotal),
-    net_profit_uzs: toNullableAmount(summary.netProfit),
+    // Before stock write-offs (314): a one-off loss is not part of the listed running costs.
+    net_profit_uzs: toNullableAmount(summary.netProfitBeforeStockWriteOffs ?? summary.netProfit),
     fixed_costs_uzs: calculation.fixedCosts,
     break_even_income_uzs: calculation.breakEven,
   }

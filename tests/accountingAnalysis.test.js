@@ -168,7 +168,7 @@ test('profit and loss lists every category, groups them, and nets to the Sankey 
   assert.equal(pnl.expenseTotal, 690)
   assert.deepEqual(pnl.groups.map(group => [group.key, group.amount]), [['salaries', 400], ['bazaar', 250], ['other', 40]])
   assert.equal(pnl.net, 510)
-  assert.deepEqual(pnl.gross, { sales: 1000, cost: 350, profit: 650, marginPct: 65 })
+  assert.deepEqual(pnl.gross, { sales: 1000, cost: 350, writeOffs: 0, profit: 650, marginPct: 65 })
   assert.equal(buildAccountingProfitAndLoss({ incomeByCategory: { investor_support: 5 } }).gross, null)
   const sankey = buildAccountingSankey({ cafeIncome: 1000, investorSupport: 200, categories: pnl.expenseLines })
   assert.equal(sankey.targets.find(target => target.isLeft).amount, pnl.net)

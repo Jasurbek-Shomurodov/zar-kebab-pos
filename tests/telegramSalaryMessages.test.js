@@ -140,6 +140,8 @@ test('daily payroll group message reports aggregate earned salary and automatic 
     estimatedTaxRatePercent: 4,
     estimatedTaxTotal: 140_000,
     netProfit: 125_000,
+    netProfitBeforeStockWriteOffs: 125_000,
+    stockWriteOffTotal: 0,
   })
 
   const message = buildDailyPayrollGroupMessage(summary, '2026-07-29', 'ru')

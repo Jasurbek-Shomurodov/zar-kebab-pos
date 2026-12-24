@@ -26,7 +26,7 @@ Read it fully; more only when a task crosses areas.
 | App startup, auth, shared state, realtime, permissions, routes | `docs/agent/architecture.md` |
 | Waiter tables, cart, price mode, kitchen submission/checks, reservations | `docs/agent/ordering-kitchen.md` |
 | Products, categories, availability, media, stock, costs, tech cards | `docs/agent/menu-tech-cards.md` |
-| Equipment Inventory | `docs/agent/inventory.md` |
+| Equipment, write-offs | `docs/agent/inventory.md` |
 | Cashier, payments, service fees, Accounting, expenses, Daily Bazaar | `docs/agent/payments-accounting.md` |
 | Orders paid from salary, non-cash settlement, linked payroll | `docs/agent/salary-orders.md` |
 | Employees, salaries, fines, absences, advances, KPI, employee meals | `docs/agent/payroll.md` |

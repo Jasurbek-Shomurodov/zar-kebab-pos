@@ -15,6 +15,7 @@ import {
 } from '../../../src/lib/accountingAnalysis.js'
 import { matchesRange } from '../../../src/lib/analytics.js'
 import { loadPaidOrdersForRange } from '../../../src/lib/orderHistory.js'
+import { loadStockWriteOffTotals } from '../../../src/lib/stockWriteOffsData.js'
 import {
   categoriesTable,
   dailyTable,
@@ -79,12 +80,14 @@ export function createDatasetLoader({ dbClient, today }) {
   async function buildTable(query, period) {
     switch (query.dataset) {
       case 'summary': {
-        const [orderSummary, entries] = await Promise.all([
+        // Write-offs (314) are null when not set up or not readable: gross profit then stays as sold.
+        const [orderSummary, entries, writeOffs] = await Promise.all([
           paidOrderSummary(period.from, period.to),
           accountingEntries(period.from, period.to),
+          loadStockWriteOffTotals(period.from, period.to, { dbClient }),
         ])
         const summary = getAccountingPageSummaryFromOrderSummary(orderSummary, entries, period.from, period.to)
-        return summaryTable(summary, orderSummary)
+        return summaryTable(summary, orderSummary, writeOffs ? writeOffs.total : null)
       }
       case 'daily': {
         const [orders, entries] = await Promise.all([

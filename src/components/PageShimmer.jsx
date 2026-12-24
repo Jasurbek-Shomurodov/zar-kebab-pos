@@ -282,6 +282,27 @@ function InventoryPage() {
   )
 }
 
+// Write-off list rows: name and two detail lines on the left, value and a badge on the right.
+function WriteOffRows({ rows = 5 }) {
+  return (
+    <div>
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex items-start justify-between gap-4 border-b border-[#e4e1de] py-3 last:border-b-0">
+          <div className="min-w-0 flex-1 space-y-2">
+            <Shimmer className={`h-4 ${index % 2 ? 'w-2/5' : 'w-1/2'}`} />
+            <Shimmer className="h-3 w-3/4" />
+            <Shimmer className="h-3 w-1/3" />
+          </div>
+          <div className="flex flex-shrink-0 flex-col items-end gap-2">
+            <Shimmer className="h-4 w-24" />
+            <Shimmer className="h-5 w-20 rounded-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // Purchases & usage result cards: name + category, then bought / usage / paid / remaining.
 function IngredientMovementCards({ cards = 8 }) {
   return (
@@ -606,7 +627,7 @@ function SalariesPage() {
 // skeleton has exactly the loaded page's width, padding and gaps.
 const PAGE_CONTAINER_LAYOUTS = new Set(['salaries', 'estimate', 'techCards', 'techCardEditor', 'ingredients', 'ingredientUsage', 'ingredientSheet', 'inventory', 'employees'])
 // Result-area layouts placed inside a page panel below its live toolbar: no extra container.
-const INLINE_LAYOUTS = new Set(['ingredientCards', 'ingredientMovementCards', 'ingredientSheetGrid', 'inventoryCards', 'employeeCards'])
+const INLINE_LAYOUTS = new Set(['ingredientCards', 'ingredientMovementCards', 'ingredientSheetGrid', 'inventoryCards', 'employeeCards', 'writeOffRows'])
 
 const LAYOUTS = {
   table: () => <><Toolbar /><TableRows /></>,
@@ -641,6 +662,7 @@ const LAYOUTS = {
   ingredientUsage: () => <IngredientUsagePage />,
   ingredientCards: () => <IngredientCards />,
   ingredientMovementCards: () => <IngredientMovementCards />,
+  writeOffRows: () => <WriteOffRows />,
   ingredientSheet: () => <IngredientSheetPage />,
   ingredientSheetGrid: () => <IngredientSheetGrid />,
   inventory: () => <InventoryPage />,
@@ -665,6 +687,7 @@ export function layoutForPath(pathname = '') {
   if (pathname === '/admin' || pathname.startsWith('/admin/reports') || pathname === '/admin/accounting' || pathname === '/admin/financial-analysis') return 'dashboard'
   if (pathname.startsWith('/admin/accounting/salaries')) return 'salaries'
   if (pathname === '/admin/accounting/employees') return 'employees'
+  if (pathname.startsWith('/admin/ingredients/write-offs')) return 'ingredientUsage'
   if (pathname.startsWith('/admin/tech-cards/')) return 'techCardEditor'
   if (pathname.startsWith('/admin/tech-cards')) return 'techCards'
   if (pathname.startsWith('/admin/ingredients/usage')) return 'ingredientUsage'

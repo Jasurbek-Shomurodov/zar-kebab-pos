@@ -40,6 +40,8 @@ import ProductContributionCard from '../components/ProductContributionCard'
 import { loadPaidOrdersForRange, mergePaidOrderHistory } from '../lib/orderHistory'
 import { collectOrderIds, loadOrderItemCosts, withOrderItemCosts } from '../lib/orderItemColumns'
 import { getOrdersNetProfit, getSaleProfitSummary, hasOrdersCostCoverage } from '../lib/profit'
+import { profitAfterStockWriteOffs } from '../lib/stockWriteOffs'
+import { loadStockWriteOffTotals } from '../lib/stockWriteOffsData'
 import { RollingValue } from '../components/RollingNumber'
 
 // ── Localisation ──────────────────────────────────────────────────────────────
@@ -51,6 +53,7 @@ const L = {
     activeBills:    'Faol hisoblar',
     needAttention:  'Diqqat talab qiladi',
     partialCost:    'Sotilgan ayrim taomlarda saqlangan tannarx yo‘q, foyda hisoblanmaydi',
+    writeOffs:      'Hisobdan chiqarilgan',
     comparisonFailed:'Kechagi kun bilan taqqoslashni yuklab bo‘lmadi. Bugungi raqamlar to‘g‘ri.',
     retry:          'Qayta urinish',
     loyalty:        'Sodiqlik',
@@ -89,6 +92,7 @@ const L = {
     activeBills:    'Активные счета',
     needAttention:  'Требует внимания',
     partialCost:    'У части проданных блюд нет сохранённой себестоимости, прибыль не считается',
+    writeOffs:      'Списания',
     comparisonFailed:'Не удалось загрузить сравнение со вчерашним днём. Сегодняшние цифры верны.',
     retry:          'Повторить',
     loyalty:        'Лояльность',
@@ -127,6 +131,7 @@ const L = {
     activeBills:    'Active bills',
     needAttention:  'Needs attention',
     partialCost:    'Some sold items have no saved cost, so profit is not shown',
+    writeOffs:      'Write-offs',
     comparisonFailed:'Could not load yesterday for comparison. Today’s figures are correct.',
     retry:          'Retry',
     loyalty:        'Loyalty',
@@ -412,6 +417,18 @@ export default function AdminDashboard() {
     [state.menuItems]
   )
 
+  // Stock written off yesterday and today (314). Sold-item costs hold nothing
+  // for goods that were never sold, so net profit subtracts them. null = not
+  // known (no access or not set up yet): profit then shows without them.
+  const [writeOffTotals, setWriteOffTotals] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    loadStockWriteOffTotals(yesterdayStr(), todayStr()).then(totals => { if (!cancelled) setWriteOffTotals(totals) })
+    return () => { cancelled = true }
+  }, [comparisonRetry])
+  const todayWriteOffs = writeOffTotals?.byDate[todayStr()] || 0
+  const yesterdayWriteOffs = writeOffTotals?.byDate[yesterdayStr()] || 0
+
   const categoryMap = useMemo(
     () => Object.fromEntries(state.categories.filter(c => c.id !== 'all').map(c => [c.id, c])),
     [state.categories]
@@ -426,8 +443,8 @@ export default function AdminDashboard() {
     const currentRevenue = todayPaidOrders.reduce((sum, order) => sum + getOrderRevenueTotal(order), 0)
     const currentLoyaltyIncome = todayPaidOrders.reduce((sum, order) => sum + getOrderLoyaltyIncomeTotal(order), 0)
     const previousRevenue = yesterdayPaidOrders.reduce((sum, order) => sum + getOrderRevenueTotal(order), 0)
-    const currentNetProfit = getOrdersNetProfit(todayPaidOrders, menuItemMap)
-    const previousNetProfit = getOrdersNetProfit(yesterdayPaidOrders, menuItemMap)
+    const currentNetProfit = profitAfterStockWriteOffs(getOrdersNetProfit(todayPaidOrders, menuItemMap), todayWriteOffs)
+    const previousNetProfit = profitAfterStockWriteOffs(getOrdersNetProfit(yesterdayPaidOrders, menuItemMap), yesterdayWriteOffs)
     const currentOrderCount = todayPaidOrders.length
     const previousCount = yesterdayPaidOrders.length
     return {
@@ -452,7 +469,7 @@ export default function AdminDashboard() {
         ? Math.round(((currentOrderCount - previousCount) / previousCount) * 100)
         : null,
     }
-  }, [todayPaidOrders, yesterdayPaidOrders, menuItemMap])
+  }, [todayPaidOrders, yesterdayPaidOrders, menuItemMap, todayWriteOffs, yesterdayWriteOffs])
 
   // Net profit is only a number when every sold item carries its cost snapshot;
   // a missing cost would count as zero and overstate the profit.
@@ -562,7 +579,7 @@ export default function AdminDashboard() {
             label={`${l.netProfit} · ${l.today}`}
             value={todayCostCovered ? formatCurrencyWithPercentage(todayNetProfit, todayProfitMargin, lang) : '—'}
             sub={todayCostCovered
-              ? `${l.yesterday}: ${yesterdayKnown && yesterdayCostCovered ? formatCurrency(yesterdayNetProfit) : '—'}`
+              ? `${todayWriteOffs > 0 ? `${l.writeOffs}: −${formatCurrency(todayWriteOffs)} · ` : ''}${l.yesterday}: ${yesterdayKnown && yesterdayCostCovered ? formatCurrency(yesterdayNetProfit) : '—'}`
               : l.partialCost}
             subColor={todayCostCovered ? '' : '!text-[#9a5a00]'}
             badge={todayCostCovered && yesterdayKnown && yesterdayCostCovered ? pctBadge(netProfitChange) : null}

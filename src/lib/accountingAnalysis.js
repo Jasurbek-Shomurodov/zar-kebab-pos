@@ -1,4 +1,5 @@
 import { getAccountingPageSummaryFromOrderSummary, normalizeAccountingPaidOrderSummary } from './accounting.js'
+import { profitAfterStockWriteOffs } from './stockWriteOffs.js'
 import {
   buildFinalizedEmployeeMealExpenseRows,
   isEmployeeMealRow,
@@ -344,7 +345,7 @@ function amountLines(byCategory = {}) {
 // Profit and loss for the Money flow card: cafe income plus recorded income,
 // every expense category (no "Other" folding), and the same spending groups the
 // daily chart uses. Net equals the Sankey's Left (or minus its reserves).
-export function buildAccountingProfitAndLoss({ cafeIncome = 0, salesCost = 0, incomeByCategory = {}, expenseByCategory = {} } = {}) {
+export function buildAccountingProfitAndLoss({ cafeIncome = 0, salesCost = 0, stockWriteOffs = 0, incomeByCategory = {}, expenseByCategory = {} } = {}) {
   const incomeLines = [
     ...(normalizeExpenseAmount(cafeIncome) > 0 ? [{ key: '__cafe__', amount: normalizeExpenseAmount(cafeIncome) }] : []),
     ...amountLines(incomeByCategory),
@@ -363,7 +364,12 @@ export function buildAccountingProfitAndLoss({ cafeIncome = 0, salesCost = 0, in
   // cash view, never subtracted from it: Bazaar purchases already pay for that food.
   const sales = normalizeExpenseAmount(cafeIncome)
   const cost = normalizeExpenseAmount(salesCost)
-  const gross = sales > 0 ? { sales, cost, profit: sales - cost, marginPct: ratioPct(sales - cost, sales) } : null
+  // Stock written off in the period (314) was never sold, so no order cost holds
+  // it: gross profit subtracts it. The cash view below does not, because the
+  // purchase is already among the expenses.
+  const writeOffs = normalizeExpenseAmount(stockWriteOffs)
+  const grossProfit = profitAfterStockWriteOffs(sales - cost, writeOffs)
+  const gross = sales > 0 ? { sales, cost, writeOffs, profit: grossProfit, marginPct: ratioPct(grossProfit, sales) } : null
   return { gross, incomeLines, incomeTotal, expenseLines, expenseTotal, groups, net: incomeTotal - expenseTotal }
 }
 
@@ -547,7 +553,9 @@ export function buildGrowthOverview(monthRows = [], tenDayRows = []) {
 // Monthly cash rows (migration 229) shaped like Trends rows so the same chart
 // draws them. Investor support is kept out of income: profit is what the cafe
 // earned, not what it was given.
-export function buildMonthlyProfitRows(months = [], today = null) {
+// `writeOffsByMonth` ('YYYY-MM' → value, 314) lowers gross profit only: the cash
+// result already holds the purchase.
+export function buildMonthlyProfitRows(months = [], today = null, writeOffsByMonth = null) {
   const rows = (months || []).filter(row => /^\d{4}-\d{2}-01$/.test(String(row?.monthStart || '')))
   const firstActive = rows.findIndex(row => row.cafeIncome > 0 || row.spent > 0 || row.otherIncome > 0)
   return (firstActive < 0 ? [] : rows.slice(firstActive)).map(row => {
@@ -555,6 +563,8 @@ export function buildMonthlyProfitRows(months = [], today = null) {
     const dateTo = today && today < lastDay && today >= row.monthStart ? today : lastDay
     const days = listIsoDates(row.monthStart, dateTo).length
     const income = row.cafeIncome + row.otherIncome
+    const stockWriteOffs = normalizeExpenseAmount(writeOffsByMonth?.[row.monthStart.slice(0, 7)])
+    const grossProfit = profitAfterStockWriteOffs(row.cafeIncome - row.salesCost, stockWriteOffs)
     return {
       key: row.monthStart.slice(0, 7),
       dateFrom: row.monthStart,
@@ -564,13 +574,14 @@ export function buildMonthlyProfitRows(months = [], today = null) {
       otherIncome: row.otherIncome,
       orderCount: row.orderCount,
       salesCost: row.salesCost,
-      grossProfit: row.cafeIncome - row.salesCost,
+      stockWriteOffs,
+      grossProfit,
       salaries: row.salaries || 0,
       income,
       spent: row.spent,
       left: income - row.spent,
       marginPct: ratioPct(income - row.spent, income),
-      grossMarginPct: ratioPct(row.cafeIncome - row.salesCost, row.cafeIncome),
+      grossMarginPct: ratioPct(grossProfit, row.cafeIncome),
       averageDaily: days > 0 ? Math.round(row.cafeIncome / days) : 0,
       investorSupport: row.investorSupport,
     }

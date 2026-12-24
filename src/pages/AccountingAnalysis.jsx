@@ -123,6 +123,8 @@ import {
   normalizeBusinessDebts,
   saveBusinessDebt,
 } from '../lib/businessDebts'
+import { profitAfterStockWriteOffs, stockWriteOffsByMonth } from '../lib/stockWriteOffs'
+import { loadStockWriteOffTotals } from '../lib/stockWriteOffsData'
 import {
   buildExpensePlan,
   buildInvestorSupport,
@@ -330,7 +332,21 @@ export default function AccountingAnalysis() {
   }, [dateFrom, dateTo, previousPeriod, reloadKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const growthOverview = useMemo(() => buildGrowthOverview(growth.months, growth.tenDay), [growth.months, growth.tenDay])
-  const profitRows = useMemo(() => buildMonthlyProfitRows(growth.cashflow?.months, growth.today), [growth.cashflow, growth.today])
+  // Stock written off per month (314) for the Overall rows; unknown = rows without write-offs.
+  const growthFirstMonth = growth.cashflow?.months?.[0]?.monthStart || ''
+  const [growthWriteOffs, setGrowthWriteOffs] = useState({ key: '', months: null })
+  const growthWriteOffKey = growthFirstMonth && growth.today ? `${growthFirstMonth}|${growth.today}` : ''
+  useEffect(() => {
+    if (!growthWriteOffKey) return undefined
+    let active = true
+    const key = growthWriteOffKey
+    loadStockWriteOffTotals(growthFirstMonth, growth.today).then(totals => {
+      if (active) setGrowthWriteOffs({ key, months: totals ? stockWriteOffsByMonth(totals.byDate) : null })
+    })
+    return () => { active = false }
+  }, [growthWriteOffKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const monthWriteOffs = growthWriteOffs.key === growthWriteOffKey ? growthWriteOffs.months : null
+  const profitRows = useMemo(() => buildMonthlyProfitRows(growth.cashflow?.months, growth.today, monthWriteOffs), [growth.cashflow, growth.today, monthWriteOffs])
   const payback = useMemo(() => (growth.cashflow ? buildPaybackSummary(growth.cashflow.totals, profitRows) : null), [growth.cashflow, profitRows])
   // Overall shows a year: the cash flow loads 13 months so payback has a full pace window.
   const yearProfitRows = useMemo(() => profitRows.slice(-12), [profitRows])
@@ -586,6 +602,18 @@ export default function AccountingAnalysis() {
     setPlanTargets(current => (current.key === key ? { key, status: 'ready', data: saved } : current))
   }, [planKey, planMonth])
 
+  // Stock written off in the picked period (314). null = not known (not set up
+  // yet or the read failed): gross profit then shows without write-offs.
+  const writeOffKey = `${dateFrom}|${dateTo}|${reloadKey}`
+  const [periodWriteOffs, setPeriodWriteOffs] = useState({ key: '', totals: null })
+  useEffect(() => {
+    let active = true
+    const key = writeOffKey
+    loadStockWriteOffTotals(dateFrom, dateTo).then(totals => { if (active) setPeriodWriteOffs({ key, totals }) })
+    return () => { active = false }
+  }, [writeOffKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const stockWriteOffTotal = periodWriteOffs.key === writeOffKey ? (periodWriteOffs.totals?.total || 0) : 0
+
   const analysis = useMemo(() => {
     if (!data) return null
     const currentEntries = [
@@ -611,6 +639,7 @@ export default function AccountingAnalysis() {
       pnl: buildAccountingProfitAndLoss({
         cafeIncome: summary.cafeIncome,
         salesCost: summary.cafeIncome - summary.netProfit,
+        stockWriteOffs: stockWriteOffTotal,
         incomeByCategory: summary.incomeSummary.byCategory,
         expenseByCategory: summary.expenseSummary.byCategory,
       }),
@@ -628,7 +657,7 @@ export default function AccountingAnalysis() {
       largest: buildLargestPayments(currentEntries, dateFrom, dateTo),
       comparison: buildCategoryComparison(groupSalaryCategories(summary.expenseSummary.byCategory), groupSalaryCategories(previousSummary.expenseSummary.byCategory)),
     }
-  }, [data, dateFrom, dateTo, previousPeriod, feesForPeriod.current, feesForPeriod.previous])
+  }, [data, dateFrom, dateTo, previousPeriod, feesForPeriod.current, feesForPeriod.previous, stockWriteOffTotal])
 
   function openCategoryHistory(category) {
     openHistory(category, 'expense')
@@ -673,8 +702,11 @@ export default function AccountingAnalysis() {
   }, [analysis, dateFrom, dateTo, planReady, planMonth, planMonthData.data])
   const cafeIncome = accountingSummary?.cafeIncome || 0
   const loyaltyIncome = accountingSummary?.loyaltyIncome || 0
-  const netProfit = accountingSummary?.netProfit || 0
-  const profitMarginPct = accountingSummary?.profitMarginPct ?? null
+  // Gross profit: cafe income minus the cost of what was sold, minus stock written off.
+  const netProfit = profitAfterStockWriteOffs(accountingSummary?.netProfit || 0, stockWriteOffTotal)
+  const profitMarginPct = stockWriteOffTotal > 0
+    ? (accountingSummary?.cafeIncome > 0 ? Math.round((netProfit / accountingSummary.cafeIncome) * 1000) / 10 : null)
+    : accountingSummary?.profitMarginPct ?? null
   const selectedRangeCafeIncome = accountingSummary?.cafeIncomeSummary || { total: 0, loyaltyTotal: 0, averageDaily: 0, dayCount: 0 }
   const investorSupportTotal = accountingSummary?.investorSupportTotal || 0
   const otherIncomeTotal = accountingSummary?.otherIncomeTotal || 0
@@ -682,22 +714,23 @@ export default function AccountingAnalysis() {
   const costTotal = Math.max(0, Number(paidOrderSummary.costTotal ?? paidOrderSummary.cost_total) || 0)
   const periodLabel = `${formatLongDate(dateFrom, lang, dateFrom)} — ${formatLongDate(dateTo, lang, dateTo)}`
   const kpiDetails = useMemo(() => {
+    const profitFormula = `${formatCurrency(cafeIncome)} − ${formatCurrency(costTotal)}${stockWriteOffTotal > 0 ? ` − ${formatCurrency(stockWriteOffTotal)}` : ''} = ${formatCurrency(netProfit)}`
     const text = {
       uz: {
         cafeIncome: ['Tanlangan davrdagi to‘langan buyurtmalardan olingan haqiqiy tushum.', ['Naqd, karta va terminal orqali olingan to‘lovlar', `Loyallik mablag‘i (${formatCurrency(loyaltyIncome)}) alohida ko‘rsatiladi va sarflanadigan tushumga qo‘shilmaydi`]],
-        netProfit: [`${formatCurrency(cafeIncome)} − ${formatCurrency(costTotal)} = ${formatCurrency(netProfit)}`, ['Kafe daromadi', 'Sotilgan mahsulotlarning buyurtma vaqtida saqlangan tannarxi', `Foiz: yalpi foyda ÷ kafe daromadi = ${formatPct(profitMarginPct, 'uz')}`]],
+        netProfit: [profitFormula, ['Kafe daromadi', 'Sotilgan mahsulotlarning buyurtma vaqtida saqlangan tannarxi', ...(stockWriteOffTotal > 0 ? ['Hisobdan chiqarilgan mahsulotlar qiymati'] : []), `Foiz: yalpi foyda ÷ kafe daromadi = ${formatPct(profitMarginPct, 'uz')}`]],
         average: [`${formatCurrency(selectedRangeCafeIncome.total)} ÷ ${selectedRangeCafeIncome.dayCount} kun = ${formatCurrency(selectedRangeCafeIncome.averageDaily)}`, ['Tanlangan davrning barcha kalendar kunlari (savdo bo‘lmagan kunlar ham)', 'Faqat kafe daromadi; loyallik mablag‘i kiritilmaydi']],
         investor: ['Tanlangan davrdagi “Investor yordami” turidagi daromad yozuvlari yig‘indisi.', ['Investor yordami yozuvlari', `Boshqa daromad (${formatCurrency(otherIncomeTotal)}) alohida hisoblanadi va bu kartaga qo‘shilmaydi`]],
       },
       ru: {
         cafeIncome: ['Фактически полученные деньги по оплаченным заказам за выбранный период.', ['Оплаты наличными, картой и терминалом', `Оплата лояльностью (${formatCurrency(loyaltyIncome)}) показана отдельно и не входит в доступную выручку`]],
-        netProfit: [`${formatCurrency(cafeIncome)} − ${formatCurrency(costTotal)} = ${formatCurrency(netProfit)}`, ['Доход кафе', 'Историческая себестоимость проданных позиций, сохранённая в заказах', `Процент: валовая прибыль ÷ доход кафе = ${formatPct(profitMarginPct, 'ru')}`]],
+        netProfit: [profitFormula, ['Доход кафе', 'Историческая себестоимость проданных позиций, сохранённая в заказах', ...(stockWriteOffTotal > 0 ? ['Стоимость списанных товаров'] : []), `Процент: валовая прибыль ÷ доход кафе = ${formatPct(profitMarginPct, 'ru')}`]],
         average: [`${formatCurrency(selectedRangeCafeIncome.total)} ÷ ${selectedRangeCafeIncome.dayCount} дн. = ${formatCurrency(selectedRangeCafeIncome.averageDaily)}`, ['Все календарные дни выбранного периода, включая дни без продаж', 'Только доход кафе; оплата лояльностью не включена']],
         investor: ['Сумма записей дохода с категорией «Поддержка инвестора» за выбранный период.', ['Внесённая поддержка инвестора', `Другой доход (${formatCurrency(otherIncomeTotal)}) считается отдельно и в эту карточку не входит`]],
       },
       en: {
         cafeIncome: ['Money actually received from paid orders in the selected period.', ['Cash, card, and terminal payments', `Loyalty value (${formatCurrency(loyaltyIncome)}) is shown separately and is not spendable revenue`]],
-        netProfit: [`${formatCurrency(cafeIncome)} − ${formatCurrency(costTotal)} = ${formatCurrency(netProfit)}`, ['Cafe income', 'Historical cost of sold items saved with the orders', `Percentage: gross profit ÷ cafe income = ${formatPct(profitMarginPct, 'en')}`]],
+        netProfit: [profitFormula, ['Cafe income', 'Historical cost of sold items saved with the orders', ...(stockWriteOffTotal > 0 ? ['Value of stock written off'] : []), `Percentage: gross profit ÷ cafe income = ${formatPct(profitMarginPct, 'en')}`]],
         average: [`${formatCurrency(selectedRangeCafeIncome.total)} ÷ ${selectedRangeCafeIncome.dayCount} days = ${formatCurrency(selectedRangeCafeIncome.averageDaily)}`, ['Every calendar day in the selected period, including days with no sales', 'Cafe income only; loyalty value is excluded']],
         investor: ['Total income entries categorized as Investor support in the selected period.', ['Recorded investor support', `Other income (${formatCurrency(otherIncomeTotal)}) is separate and excluded from this card`]],
       },
@@ -709,7 +742,7 @@ export default function AccountingAnalysis() {
       average: { title: l.avgDailyCafeIncome, value: formatCurrency(selectedRangeCafeIncome.averageDaily), ...toKpiDetail(text.average) },
       investor: { title: l.investorSupport, value: formatCurrency(investorSupportTotal), ...toKpiDetail(text.investor) },
     }
-  }, [lang, l, cafeIncome, loyaltyIncome, costTotal, netProfit, profitMarginPct, selectedRangeCafeIncome, otherIncomeTotal, investorSupportTotal])
+  }, [lang, l, cafeIncome, loyaltyIncome, costTotal, netProfit, profitMarginPct, selectedRangeCafeIncome, otherIncomeTotal, investorSupportTotal, stockWriteOffTotal])
 
   // The earliest month with sales or investor money; before it there is nothing to show.
   const firstMonth = [growth.cashflow?.totals?.firstOrderMonth, growth.cashflow?.totals?.firstInvestmentMonth].filter(Boolean).sort()[0] || ''
@@ -877,7 +910,7 @@ export default function AccountingAnalysis() {
                 icon={BadgeDollarSign}
                 label={l.netProfit}
                 value={loading ? '—' : formatCurrencyWithPercentage(netProfit, profitMarginPct, lang)}
-                sub={l.netProfitSub}
+                sub={stockWriteOffTotal > 0 ? <>{l.netProfitSub} · {l.stockWriteOffs}: <Money value={stockWriteOffTotal} /></> : l.netProfitSub}
                 tone={netProfit >= 0 ? 'green' : 'red'}
                 emphasizeValue
                 detailHint={l.tapForDetails}

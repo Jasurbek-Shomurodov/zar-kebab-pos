@@ -44,6 +44,7 @@ const STAFF_PAGES = {
   DailyBazaar: () => import('./pages/DailyBazaar'),
   IngredientUsage: () => import('./pages/IngredientUsage'),
   IngredientPurchases: () => import('./pages/IngredientPurchases'),
+  IngredientWriteOffs: () => import('./pages/IngredientWriteOffs'),
   BazaarIngredients: () => import('./pages/BazaarIngredients'),
   Inventory: () => import('./pages/Inventory'),
   AccountingHistory: () => import('./pages/AccountingHistory'),
@@ -77,6 +78,7 @@ const Expenses = lazy(() => import('./pages/Expenses'))
 const DailyBazaar = lazy(() => import('./pages/DailyBazaar'))
 const IngredientUsage = lazy(() => import('./pages/IngredientUsage'))
 const IngredientPurchases = lazy(() => import('./pages/IngredientPurchases'))
+const IngredientWriteOffs = lazy(() => import('./pages/IngredientWriteOffs'))
 const BazaarIngredients = lazy(() => import('./pages/BazaarIngredients'))
 const Inventory = lazy(() => import('./pages/Inventory'))
 const AccountingHistory = lazy(() => import('./pages/AccountingHistory'))
@@ -495,6 +497,9 @@ function InternalAppRoutes({ adminHost = false }) {
         } />
         <Route path="/admin/ingredients/sheet" element={
           <LazyProtectedRoute page="ingredients"><IngredientPurchases /></LazyProtectedRoute>
+        } />
+        <Route path="/admin/ingredients/write-offs" element={
+          <LazyProtectedRoute page="ingredients"><IngredientWriteOffs /></LazyProtectedRoute>
         } />
         <Route path="/admin/ingredients" element={
           <LazyProtectedRoute page="ingredients"><BazaarIngredients /></LazyProtectedRoute>

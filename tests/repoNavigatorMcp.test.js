@@ -277,8 +277,8 @@ test('indexes complete large components, PL/pgSQL bodies, and multiline protecte
   assert.ok(Number(menuFunction[3].split('-')[1]) > 2_400)
 
   const menuOutline = await navigator.run({ op: 'outline', path: 'src/pages/AdminMenu.jsx', limit: 50, max_chars: 16_000 })
-  assert.equal(menuOutline.rows.find((row) => row[4] === 'OrangeBtn')?.[3], 'L142-152')
-  assert.equal(menuOutline.rows.find((row) => row[4] === 'VisibilityToggleButton')?.[3], 'L327-345')
+  assert.equal(menuOutline.rows.find((row) => row[4] === 'OrangeBtn')?.[3], 'L143-153')
+  assert.equal(menuOutline.rows.find((row) => row[4] === 'VisibilityToggleButton')?.[3], 'L328-346')
   // The media fields moved into their own module and are indexed there.
   const mediaOutline = await navigator.run({ op: 'outline', path: 'src/components/adminMenu/menuMediaUpload.jsx', limit: 50, max_chars: 16_000 })
   assert.equal(mediaOutline.rows.find((row) => row[4] === 'ImageUploadField')?.[3], 'L90-155')

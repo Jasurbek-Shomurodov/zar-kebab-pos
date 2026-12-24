@@ -8,6 +8,7 @@ import {
   normalizeExpenseAmount,
 } from '../../../src/lib/expenses.js'
 import { formatLongDate } from '../../../src/lib/dateFormat.js'
+import { profitAfterStockWriteOffs } from '../../../src/lib/stockWriteOffs.js'
 import { escapeTelegramHtml } from './telegram.js'
 
 const COPY = {
@@ -43,6 +44,7 @@ const COPY = {
     groupUtilities: 'Kommunal xarajatlar',
     groupEmployeeMeals: 'Xodimlar ovqatining o‘rtacha qiymati',
     groupEstimatedTax: 'Taxminiy soliq (4%)',
+    groupStockWriteOffs: 'Hisobdan chiqarilgan mahsulotlar',
     groupNetProfit: 'Kunlik sof foyda',
     unavailable: 'Mavjud emas',
   },
@@ -78,6 +80,7 @@ const COPY = {
     groupUtilities: 'Коммуналка',
     groupEmployeeMeals: 'Среднее питание сотрудников',
     groupEstimatedTax: 'Оценочный soliq (4%)',
+    groupStockWriteOffs: 'Списания товаров',
     groupNetProfit: 'Чистая прибыль за день',
     unavailable: 'Недоступно',
   },
@@ -113,6 +116,7 @@ const COPY = {
     groupUtilities: 'Utilities',
     groupEmployeeMeals: 'Avg employees meal',
     groupEstimatedTax: 'Estimated soliq (4%)',
+    groupStockWriteOffs: 'Stock write-offs',
     groupNetProfit: 'Daily net profit',
     unavailable: 'Unavailable',
   },
@@ -280,6 +284,7 @@ export function getDailyPayrollGroupSummary(salaryProfiles, kpiResults, date, {
   utilities = 0,
   employeeMealPerEmployee = 0,
   employeeMealPresentEmployeeCount = null,
+  stockWriteOffTotal = 0,
 } = {}) {
   const profiles = Array.isArray(salaryProfiles) ? salaryProfiles : []
   const results = Array.isArray(kpiResults) ? kpiResults : []
@@ -312,6 +317,8 @@ export function getDailyPayrollGroupSummary(salaryProfiles, kpiResults, date, {
     ? Math.round(Number(grossProfit))
     : null
   const cafeIncomeTotal = normalizeExpenseAmount(cafeIncome)
+  // Goods written off that day (314). They were never sold, so no order cost holds them.
+  const stockWriteOffs = normalizeExpenseAmount(stockWriteOffTotal)
   const estimatedTaxRatePercent = 4
   const estimatedTaxTotal = Math.round(cafeIncomeTotal * estimatedTaxRatePercent / 100)
   const cashIncomeTotal = normalizeExpenseAmount(cashIncome)
@@ -336,6 +343,11 @@ export function getDailyPayrollGroupSummary(salaryProfiles, kpiResults, date, {
   const touristPercentage = classifiedIncomeTotal > 0
     ? Math.round((100 - dineInPercentage - offPremisePercentage - gameClubPercentage) * 10) / 10
     : 0
+
+  const netProfitBeforeStockWriteOffs = normalizedGrossProfit == null
+    ? null
+    : normalizedGrossProfit - salaryTotal - kpiBonusTotal - rentTotal - utilitiesTotal - employeeMealTotal - estimatedTaxTotal
+      - manualBonusTotal + fineTotal
 
   return {
     date,
@@ -364,10 +376,10 @@ export function getDailyPayrollGroupSummary(salaryProfiles, kpiResults, date, {
     employeeMealTotal,
     estimatedTaxRatePercent,
     estimatedTaxTotal,
-    netProfit: normalizedGrossProfit == null
-      ? null
-      : normalizedGrossProfit - salaryTotal - kpiBonusTotal - rentTotal - utilitiesTotal - employeeMealTotal - estimatedTaxTotal
-        - manualBonusTotal + fineTotal,
+    stockWriteOffTotal: stockWriteOffs,
+    // Break-even snapshots keep this one: a write-off is a one-off, not a running cost.
+    netProfitBeforeStockWriteOffs,
+    netProfit: profitAfterStockWriteOffs(netProfitBeforeStockWriteOffs, stockWriteOffs),
   }
 }
 
@@ -382,6 +394,7 @@ export function buildDailyPayrollGroupMessage(summary, date, language = 'ru') {
   const utilitiesTotal = normalizeExpenseAmount(summary?.utilitiesTotal)
   const employeeMealTotal = normalizeExpenseAmount(summary?.employeeMealTotal)
   const estimatedTaxTotal = normalizeExpenseAmount(summary?.estimatedTaxTotal)
+  const stockWriteOffTotal = normalizeExpenseAmount(summary?.stockWriteOffTotal)
   const employeeMealPerEmployeeTotal = normalizeExpenseAmount(summary?.employeeMealPerEmployeeTotal)
   const presentEmployeeCount = normalizeExpenseAmount(summary?.presentEmployeeCount)
   const cafeIncomeTotal = normalizeExpenseAmount(summary?.cafeIncomeTotal)
@@ -426,6 +439,9 @@ export function buildDailyPayrollGroupMessage(summary, date, language = 'ru') {
     `<b>${copy.groupUtilities}:</b> ${formatSalaryNotificationAmount(utilitiesTotal)} ${copy.currency}`,
     `<b>${copy.groupEmployeeMeals} (${presentEmployeeCount} × ${formatSalaryNotificationAmount(employeeMealPerEmployeeTotal)}):</b> ${formatSalaryNotificationAmount(employeeMealTotal)} ${copy.currency}`,
     `<b>${copy.groupEstimatedTax}:</b> ${formatSalaryNotificationAmount(estimatedTaxTotal)} ${copy.currency}`,
+    ...(stockWriteOffTotal > 0
+      ? [`<b>${copy.groupStockWriteOffs}:</b> ${formatSalaryNotificationAmount(stockWriteOffTotal)} ${copy.currency}`]
+      : []),
     '',
     '────────────',
     '',

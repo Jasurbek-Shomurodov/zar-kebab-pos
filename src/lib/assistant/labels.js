@@ -47,6 +47,7 @@ const METRIC_LABELS = {
   averageDailyIncome: { uz: 'Kunlik o‘rtacha daromad', ru: 'Средний доход в день', en: 'Average daily income' },
   loyaltyIncome: { uz: 'Sodiqlik kartasi bilan to‘lov', ru: 'Оплата картой лояльности', en: 'Paid with loyalty card' },
   salesCost: COLUMN_LABELS.salesCost,
+  stockWriteOffs: { uz: 'Hisobdan chiqarilgan mahsulotlar', ru: 'Списания товаров', en: 'Stock write-offs' },
   grossProfit: { uz: 'Yalpi foyda', ru: 'Валовая прибыль', en: 'Gross profit' },
   grossMarginPct: { uz: 'Yalpi marja', ru: 'Валовая маржа', en: 'Gross margin' },
   incomeCash: { uz: 'Naqd tushum', ru: 'Наличные', en: 'Cash income' },

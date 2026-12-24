@@ -155,6 +155,7 @@ function ProfitLossTable({ pnl, breakdown, l, lang, categoryName, onOpenHistory,
                 <>
                   {row({ key: 'gross:sales', label: l.cafeIncome, amount: pnl.gross.sales, level: 1 })}
                   {row({ key: 'gross:cost', label: l.costOfSold, amount: pnl.gross.cost, level: 1, tone: 'negative' })}
+                  {pnl.gross.writeOffs > 0 && row({ key: 'gross:writeOffs', label: l.stockWriteOffs, amount: pnl.gross.writeOffs, level: 1, tone: 'negative' })}
                 </>
               )}
               <tr aria-hidden="true"><td colSpan={2} className="h-4" /></tr>
@@ -170,6 +171,9 @@ function ProfitLossTable({ pnl, breakdown, l, lang, categoryName, onOpenHistory,
           {row({ key: 'net', label: l.left, amount: Math.abs(pnl.net), level: 0, kind: 'total', tone: pnl.net < 0 ? 'negative' : 'positive' })}
         </tbody>
       </table>
+      {pnl.gross?.writeOffs > 0 && (
+        <p className="ws-caption px-3 pt-3">{l.stockWriteOffsCashNote} <span className="whitespace-nowrap font-semibold tabular-nums text-[#22201d]">{formatCurrency(pnl.gross.writeOffs)}</span></p>
+      )}
     </div>
   )
 }

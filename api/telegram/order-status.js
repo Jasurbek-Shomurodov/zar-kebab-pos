@@ -20,6 +20,8 @@ import {
   mergeCompletedOrders,
   shouldNotifyCompletedOrderGroup,
 } from './_lib/orderStatusMessages.js'
+import { loadDailyStockWriteOffTotal } from './_lib/stockWriteOffMessages.js'
+import { profitAfterStockWriteOffs } from '../../src/lib/stockWriteOffs.js'
 
 const ITEM_STATUS_TO_TELEGRAM_STATUS = {
   preparing: 'preparing',
@@ -93,11 +95,31 @@ async function loadPaidTotalsForRestaurantDay(supabase, paidAt) {
 
   const costTotal = getOrdersCostTotal(orders)
   const profitSummary = getSaleProfitSummary(revenueTotal, costTotal)
-  return {
+  // The day's stock write-offs (314) lower the day profit, as on the Dashboard.
+  // A failed read never holds the order message back.
+  const businessDate = new Date(Date.parse(start) + RESTAURANT_UTC_OFFSET_MS).toISOString().slice(0, 10)
+  const stockWriteOffTotal = await loadDailyStockWriteOffTotal(supabase, businessDate).catch(error => {
+    console.error('[telegram/order-status] stock write-off total failed to load:', error)
+    return 0
+  })
+  return applyDayStockWriteOffs({
     revenueTotal,
     loyaltyIncomeTotal,
     netProfitTotal: profitSummary?.profit ?? Math.round(revenueTotal - costTotal),
     profitMarginPct: profitSummary?.marginPct ?? null,
+  }, stockWriteOffTotal)
+}
+
+// Day profit after stock write-offs, with the margin recalculated on the same revenue.
+export function applyDayStockWriteOffs(totals, stockWriteOffTotal) {
+  const writeOffs = Math.max(0, Math.round(Number(stockWriteOffTotal) || 0))
+  if (writeOffs <= 0 || totals?.netProfitTotal == null) return totals
+  const netProfitTotal = profitAfterStockWriteOffs(totals.netProfitTotal, writeOffs)
+  const revenue = Number(totals.revenueTotal)
+  return {
+    ...totals,
+    netProfitTotal,
+    profitMarginPct: totals.profitMarginPct == null || !(revenue > 0) ? totals.profitMarginPct : Math.round((netProfitTotal / revenue) * 1000) / 10,
   }
 }
 

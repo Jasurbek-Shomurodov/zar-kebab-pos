@@ -11,7 +11,9 @@ const SANKEY_CARD_HEIGHT = 720
 const SANKEY_SECTION_SHIFT = SANKEY_CARD_HEIGHT + 28
 // Two extra expense rows: manual bonuses and fines.
 const EXPENSE_EXTRA_ROWS_HEIGHT = 116
-const HEIGHT = 1460 + SANKEY_SECTION_SHIFT + EXPENSE_EXTRA_ROWS_HEIGHT
+// One more row on a day with stock write-offs (314).
+const EXPENSE_ROW_HEIGHT = 58
+const BASE_HEIGHT = 1460 + SANKEY_SECTION_SHIFT + EXPENSE_EXTRA_ROWS_HEIGHT
 const CIRCLE_RADIUS = 205
 const CIRCLE_LENGTH = 2 * Math.PI * CIRCLE_RADIUS
 let payrollFontsConfigured = false
@@ -297,8 +299,12 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
   const salaryTotal = normalizeAmount(summary?.salaryTotal)
   const manualBonusTotal = normalizeAmount(summary?.manualBonusTotal)
   const fineTotal = normalizeAmount(summary?.fineTotal)
+  const stockWriteOffTotal = Math.max(0, normalizeAmount(summary?.stockWriteOffTotal))
+  const extraRowsHeight = EXPENSE_EXTRA_ROWS_HEIGHT + (stockWriteOffTotal > 0 ? EXPENSE_ROW_HEIGHT : 0)
+  const height = BASE_HEIGHT + (stockWriteOffTotal > 0 ? EXPENSE_ROW_HEIGHT : 0)
   // Fines are deducted from salary, so they lower the day's total spending.
   const overallExpense = salaryTotal
+    + stockWriteOffTotal
     + normalizeAmount(summary?.kpiBonusTotal)
     + manualBonusTotal
     - fineTotal
@@ -313,15 +319,15 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
   const touristColor = '#C026D3'
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}">
   <defs>
     <linearGradient id="average" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#173B3F"/>
       <stop offset="1" stop-color="#0D766F"/>
     </linearGradient>
   </defs>
-  <rect width="${WIDTH}" height="${HEIGHT}" rx="52" fill="#EAF0EE"/>
-  <rect x="34" y="34" width="1132" height="${1392 + SANKEY_SECTION_SHIFT + EXPENSE_EXTRA_ROWS_HEIGHT}" rx="44" fill="#F8FAF9"/>
+  <rect width="${WIDTH}" height="${height}" rx="52" fill="#EAF0EE"/>
+  <rect x="34" y="34" width="1132" height="${1392 + SANKEY_SECTION_SHIFT + extraRowsHeight}" rx="44" fill="#F8FAF9"/>
   <g font-family="Noto Sans">
     <g transform="translate(0 -210)">
     <rect x="68" y="270" width="1064" height="642" rx="34" fill="#FFFFFF" stroke="#DDE8E5" stroke-width="2"/>
@@ -387,12 +393,13 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
         { label: 'Коммуналка', value: normalizeAmount(summary?.utilitiesTotal), color: '#EAB308' },
         { label: 'Питание сотрудников', value: normalizeAmount(summary?.employeeMealTotal), color: offPremiseColor },
         { label: 'Оценочный soliq', value: normalizeAmount(summary?.estimatedTaxTotal), color: '#EF4444' },
+        { label: 'Списания', value: stockWriteOffTotal, color: '#B45309' },
       ],
     })}
     </g>
 
     <g transform="translate(0 ${SANKEY_SECTION_SHIFT})">
-    <rect x="68" y="940" width="1064" height="${448 + EXPENSE_EXTRA_ROWS_HEIGHT}" rx="34" fill="#FFFFFF" stroke="#DDE8E5" stroke-width="2"/>
+    <rect x="68" y="940" width="1064" height="${448 + extraRowsHeight}" rx="34" fill="#FFFFFF" stroke="#DDE8E5" stroke-width="2"/>
     <circle cx="112" cy="992" r="22" fill="#FFF0E7"/>
     <path d="M102 992h20 M106 982v20 M118 982v20" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
     <text x="150" y="1003" font-size="24" font-weight="800" letter-spacing="2" fill="#173B3F">РАСХОДЫ И НАЧИСЛЕНИЯ</text>
@@ -406,8 +413,9 @@ export function buildDailyPayrollGroupReportSvg(summary, date) {
     ${expenseRow('Коммуналка', formatMoney(summary?.utilitiesTotal), 1366, { accent: '#EAB308' })}
     ${expenseRow(employeeMealLabel, formatMoney(summary?.employeeMealTotal), 1424, { labelSize: 26, accent: offPremiseColor })}
     ${expenseRow('Оценочный soliq (4%)', formatMoney(summary?.estimatedTaxTotal), 1482, { labelSize: 26, accent: '#EF4444' })}
+    ${stockWriteOffTotal > 0 ? expenseRow('Списания товаров', formatMoney(stockWriteOffTotal), 1540, { labelSize: 26, accent: '#B45309' }) : ''}
 
-    <g transform="translate(0 ${EXPENSE_EXTRA_ROWS_HEIGHT})">
+    <g transform="translate(0 ${extraRowsHeight})">
     <rect x="68" y="1418" width="1064" height="190" rx="32" fill="url(#average)"/>
     <line x1="600" y1="1448" x2="600" y2="1578" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
 

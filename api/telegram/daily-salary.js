@@ -15,6 +15,7 @@ import {
 } from './_lib/salaryMessages.js'
 import { loadSalaryProfiles } from './_lib/salaryProfileData.js'
 import { loadSalaryRows } from '../../src/lib/salaryData.js'
+import { loadDailyStockWriteOffTotal } from './_lib/stockWriteOffMessages.js'
 import {
   escapeTelegramHtml,
   sendTelegramMediaGroup,
@@ -629,6 +630,10 @@ async function sendDailyUnavailableMenuNotification(supabase, businessDate, kpiD
   }
 }
 
+// The value of the day's standing stock write-offs (314). Before the migration
+// is applied the table does not exist: that is zero, not a failed report.
+export { loadDailyStockWriteOffTotal }
+
 export async function loadDailyPayrollGroupSummary(supabase, businessDate, kpiResults) {
   const monthStart = `${businessDate.slice(0, 8)}01`
   const { data: profileRows, error: profilesError } = await loadSalaryRows(() => supabase
@@ -641,7 +646,7 @@ export async function loadDailyPayrollGroupSummary(supabase, businessDate, kpiRe
   ))
   const profileIds = eligibleProfiles.map(profile => profile.id)
   const emptyRelatedResult = { data: [], error: null }
-  const [ratesResult, absencesResult, bonusesResult, finesResult, salesResult, monthlySalesResult, settingsResult, employeeMealResult, openOrdersResult] = await Promise.all([
+  const [ratesResult, absencesResult, bonusesResult, finesResult, salesResult, monthlySalesResult, settingsResult, employeeMealResult, openOrdersResult, stockWriteOffTotal] = await Promise.all([
     profileIds.length > 0
       ? loadSalaryRows(() => supabase
           .from('employee_salary_rates')
@@ -700,6 +705,7 @@ export async function loadDailyPayrollGroupSummary(supabase, businessDate, kpiRe
       .eq('payment_status', 'unpaid')
       .neq('status', 'cancelled')
       .order('created_at', { ascending: true }),
+    loadDailyStockWriteOffTotal(supabase, businessDate),
   ])
   if (ratesResult.error) throw ratesResult.error
   if (absencesResult.error) throw absencesResult.error
@@ -795,6 +801,7 @@ export async function loadDailyPayrollGroupSummary(supabase, businessDate, kpiRe
     utilities: dailyUtilities,
     employeeMealPerEmployee: employeeMealResult.data.average_daily_amount,
     employeeMealPresentEmployeeCount: employeeMealResult.data.present_employee_count,
+    stockWriteOffTotal,
   })
   return {
     ...summary,

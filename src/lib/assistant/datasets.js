@@ -1,6 +1,7 @@
 import { canViewPage } from '../permissions.js'
 import { normalizeExpenseAmount, normalizeExpenseEntryType } from '../expenses.js'
 import { getDishSalesAnalysis } from '../dishSales.js'
+import { profitAfterStockWriteOffs } from '../stockWriteOffs.js'
 
 /**
  * Datasets the assistant can read and export. Every one is built from the
@@ -52,10 +53,13 @@ function pct(part, whole) {
  * Headline totals for a period from the Accounting page summary
  * (getAccountingPageSummaryFromOrderSummary) and its normalized paid-order summary.
  */
-export function summaryTable(summary, orderSummary) {
+// `stockWriteOffTotal` (314): value of goods written off in the period, or null when not known.
+export function summaryTable(summary, orderSummary, stockWriteOffTotal = null) {
   const cafeIncome = amount(summary.cafeIncome)
   const orderCount = amount(orderSummary.orderCount)
   const costTotal = amount(orderSummary.costTotal)
+  const writeOffs = stockWriteOffTotal == null ? 0 : amount(stockWriteOffTotal)
+  const grossProfit = profitAfterStockWriteOffs(cafeIncome - costTotal, writeOffs)
   const methods = orderSummary.paymentMethodIncome || {}
   const metrics = [
     ['cafeIncome', cafeIncome, 'UZS'],
@@ -64,8 +68,9 @@ export function summaryTable(summary, orderSummary) {
     ['averageDailyIncome', amount(orderSummary.cafeIncomeSummary?.averageDaily), 'UZS'],
     ['loyaltyIncome', amount(summary.loyaltyIncome), 'UZS'],
     ['salesCost', costTotal, 'UZS'],
-    ['grossProfit', cafeIncome - costTotal, 'UZS'],
-    ['grossMarginPct', pct(cafeIncome - costTotal, cafeIncome), '%'],
+    ...(stockWriteOffTotal == null ? [] : [['stockWriteOffs', writeOffs, 'UZS']]),
+    ['grossProfit', grossProfit, 'UZS'],
+    ['grossMarginPct', pct(grossProfit, cafeIncome), '%'],
     ['incomeCash', amount(methods.cash), 'UZS'],
     ['incomeCard', amount(methods.card), 'UZS'],
     ['incomeTerminal', amount(methods.terminal), 'UZS'],

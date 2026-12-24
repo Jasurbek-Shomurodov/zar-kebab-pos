@@ -26,3 +26,28 @@ Register of the physical equipment the cafe owns (plates, spoons, forks), each w
 - Serverless functions are at the deployment limit, so photos reuse `api/menu-image/upload.js` and `api/menu-image/delete.js` with `?scope=inventory`. That scope needs `inventory` write access and can only touch keys under `menu/inventory/`; other scopes still need Manage Menu.
 - Phone photos exceed the 4 MB upload limit, so the browser shrinks them to 1280px JPEG first. Menu media is never recompressed.
 - A replaced photo is deleted only after the save succeeds. A photo uploaded in the popup is removed on cancel, unless the last save's outcome is unknown.
+
+## Stock write-offs (`314`)
+
+Goods that were lost, spoiled or broken: an ingredient (10 kg of meat) or a menu product (100 Coca-Cola). Unrelated to the equipment register above.
+
+- Page: `src/pages/IngredientWriteOffs.jsx` at `/admin/ingredients/write-offs` (the Write-offs tab of Ingredients, `ingredients` access), body `src/components/StockWriteOffs.jsx`
+- Helpers: `src/lib/stockWriteOffs.js` (pure rules, `profitAfterStockWriteOffs`, `menuItemStockSummary`), `src/lib/stockWriteOffsData.js` (RPC calls)
+- Database: `migrations/314_stock_write_offs.sql`: table `stock_write_offs` (RPC-only, no grants), `write_off_stock`, `cancel_stock_write_off`, `get_stock_write_offs`, `get_stock_write_off_totals`
+- Investor alerts: `api/telegram/_lib/stockWriteOffMessages.js` through the `189` queue; deploy the sender before applying 314
+- Tests: `tests/stockWriteOffs.test.js` (database), `tests/stockWriteOffReports.test.js` (reports, Telegram, page rules)
+
+Rules:
+
+- Owners/admins with `ingredients` write and cancel. The totals RPC also answers Dashboard, Accounting, Reports and Financial analysis holders. Values are cost data: never send them to waiter, cashier or public payloads.
+- The database prices every write-off and freezes it: ingredient = Daily Bazaar cost price, else the estimate; product = its variant cost, else its cost price.
+- A counted product or variant (`stock_count` > 0) is lowered by the write-off, and a variant write-off lowers the product count as a sale does. More than the count is refused. A count of 0 means "not counted": the loss is recorded, no count changes. Ingredients have no on-hand count.
+- A product with variants needs the variant. Piece products take whole numbers, kg products decimals.
+- Date: today or up to 3 days back (Tashkent), never in a closed month. Rows are never deleted or edited: cancel keeps the row, restores the counts once and leaves the totals.
+- The id is made by the client. The same id with the same data returns the saved row; a timed-out save is reconciled against the list before any retry.
+- A write-off is never an `expenses` row. The purchase is already an expense, so cash figures (Accounting "Left", Reports net income, Monthly estimate, Plan, Where we stand, Owner profit) only mention write-offs and never subtract them.
+- Figures built on the cost of what was sold subtract them once, through `profitAfterStockWriteOffs`: Dashboard net profit, Financial analysis gross profit (period KPI, statement and the Overall month rows), the assistant summary, the day profit in the completed-order Telegram message, and the daily Investor report (text and image). An unknown total (RPC missing or refused) is shown as no line, never as a made-up zero line.
+- The daily Investor report is sent once: a write-off backdated after it went out reaches Investor only as its own queue message.
+- The page keeps the client id across edits until a save is known to be stored; an id the database already holds with other data is refused (`alreadySaved`) instead of saved twice.
+- Break-even snapshots store the profit before write-offs (`netProfitBeforeStockWriteOffs`), so the saved day still adds up from its listed costs.
+- The admin menu card shows "Available: N" for a counted product and one badge per counted variant.

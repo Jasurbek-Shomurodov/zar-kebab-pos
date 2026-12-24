@@ -94,6 +94,7 @@ import { getMenuItemMediaUrls, hasMenuItemImage, normalizeMenuMediaUrls } from '
 import { invalidMenuNameFields, trimMenuItemTextFields, trimMenuItemTextValue } from '../lib/menuItemText'
 import { MENU_SALE_UNIT_PIECE, menuPriceUnitSuffix, normalizeMenuSaleUnit } from '../lib/menuSaleUnits'
 import { optionGroupsToEditor, editorToOptionGroups, editorToVariantCosts } from '../lib/menuOptionGroups'
+import { menuItemStockSummary } from '../lib/stockWriteOffs'
 import {
   deleteMenuImageFromR2,
   SafeMenuImage,
@@ -411,7 +412,8 @@ function SortableItemCard({ item, lang, onEdit, onDelete, onToggleVisibility, vi
   }
 
   const scheduleLabel = scheduleBadgeLabel(item)
-  const shelfCount = Number(item.stock_count ?? item.stockCount ?? 0)
+  // Counted stock: the product count and each counted variant (0 = not counted).
+  const stockSummary = menuItemStockSummary(item, lang)
 
   return (
     <LuxMenuCard
@@ -445,11 +447,16 @@ function SortableItemCard({ item, lang, onEdit, onDelete, onToggleVisibility, vi
             <Clock3 size={12} />
             {menuPrepTimeLabel(item, lang)}
           </span>
-          {shelfCount > 0 && (
+          {stockSummary.product > 0 && (
             <span className="ws-badge ws-tone-caution">
-              {lang === 'uz' ? 'Tokcha' : lang === 'ru' ? 'Полка' : 'Shelf'}: {shelfCount}
+              {lang === 'uz' ? 'Mavjud' : lang === 'ru' ? 'В наличии' : 'Available'}: <span className="tabular-nums">{stockSummary.product}</span>
             </span>
           )}
+          {stockSummary.variants.map(variant => (
+            <span key={`${variant.groupId}:${variant.optionId}`} className="ws-badge ws-tone-caution">
+              {variant.label}: <span className="tabular-nums">{variant.stock}</span>
+            </span>
+          ))}
           {item.public_hidden && (
             <span className="ws-badge ws-tone-info">
               {hiddenFromPublicMenuLabel(lang)}

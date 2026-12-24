@@ -39,6 +39,7 @@ import {
 } from '../lib/accounting'
 import { loadAccountingAllTimeBalance, loadAccountingPaidOrderSummary } from '../lib/accountingSummary'
 import { formatCurrency } from '../lib/formatCurrency'
+import { loadStockWriteOffTotals } from '../lib/stockWriteOffsData'
 import { formatLongDate, formatTime } from '../lib/dateFormat'
 import { formatMoneyInput, normalizeMoneyInput } from '../lib/moneyInput'
 import {
@@ -710,26 +711,42 @@ export default function Expenses() {
   const salaryKnown = !loading && !loadFailures.salary
   const investorKnown = !loading && !loadFailures.expenses
   const money = (known, amount) => known ? formatCurrency(amount) : '—'
+  // Stock written off in the period (314): information only here. The goods
+  // are already among the expenses from the day they were bought, so "Left"
+  // never subtracts them a second time.
+  const [periodWriteOffs, setPeriodWriteOffs] = useState({ key: '', total: 0 })
+  useEffect(() => {
+    let active = true
+    const key = `${dateFrom}|${dateTo}`
+    loadStockWriteOffTotals(dateFrom, dateTo).then(totals => { if (active) setPeriodWriteOffs({ key, total: totals?.total || 0 }) })
+    return () => { active = false }
+  }, [dateFrom, dateTo])
+  const stockWriteOffTotal = periodWriteOffs.key === `${dateFrom}|${dateTo}` ? periodWriteOffs.total : 0
   const kpiDetails = useMemo(() => {
+    const writeOffNote = stockWriteOffTotal > 0 ? {
+      uz: `Hisobdan chiqarilgan mahsulotlar (${formatCurrency(stockWriteOffTotal)}) ayirilmaydi: ular xarid paytida xarajatlarga kirgan`,
+      ru: `Списания товаров (${formatCurrency(stockWriteOffTotal)}) не вычитаются: они уже вошли в расходы при закупке`,
+      en: `Stock write-offs (${formatCurrency(stockWriteOffTotal)}) are not subtracted: they were already counted as expenses when bought`,
+    } : null
     const text = {
       uz: {
         expenses: ['Tanlangan davrdagi barcha xarajat yozuvlari yig‘indisi.', ['Qo‘lda kiritilgan xarajatlar va Kunlik bozor', 'To‘langan maoshlar va bonuslar', 'Yakunlangan xodimlar ovqati hisoblari', 'Daromad yozuvlari kiritilmaydi']],
         meals: ['Tanlangan davrdagi yakunlangan kunlik ovqat xarajatlari yig‘indisi.', ['Har kun uchun: o‘rtacha ovqat summasi × qatnashgan xodimlar soni', 'Faqat yakunlangan kunlik snapshotlar', 'Ma’lumot uchun: mahsulotlar bozor orqali olingan, shuning uchun xarajatlar va qoldiqdan qayta ayirilmaydi']],
-        left: [`${formatCurrency(cafeIncome)} + ${formatCurrency(incomeSummary.total)} − ${formatCurrency(summary.total)} = ${formatCurrency(netIncome)}`, ['Kafe daromadi', 'Investor yordami va boshqa tashqi daromadlar', 'Barcha qayd etilgan xarajatlar', 'Loyallik mablag‘i kiritilmaydi']],
+        left: [`${formatCurrency(cafeIncome)} + ${formatCurrency(incomeSummary.total)} − ${formatCurrency(summary.total)} = ${formatCurrency(netIncome)}`, ['Kafe daromadi', 'Investor yordami va boshqa tashqi daromadlar', 'Barcha qayd etilgan xarajatlar', 'Loyallik mablag‘i kiritilmaydi', ...(writeOffNote ? [writeOffNote.uz] : [])]],
         salaryDue: ['Hisoblangan maosh + bonuslar − jarimalar − to‘lovlar.', ['Ish boshlagan kundan ko‘rsatilgan sanagacha kunlik stavkalar', 'Yo‘qlik kunlari hisoblanmaydi', 'Oldingi qarzlar, bonuslar, jarimalar va amalga oshirilgan to‘lovlar']],
         salaryMonthEnd: ['Oy oxirigacha prognoz maosh + bonuslar − jarimalar − to‘lovlar.', ['Joriy maosh stavkalari oy oxirigacha davom etadi deb olinadi', 'Ma’lum yo‘qlik kunlari hisoblanmaydi', 'Oldingi qarzlar va qayd etilgan tuzatishlar']],
       },
       ru: {
         expenses: ['Сумма всех расходных записей за выбранный период.', ['Ручные расходы и Ежедневный базар', 'Выплаченные зарплаты и бонусы', 'Завершённые расчёты питания сотрудников', 'Записи дохода не включены']],
         meals: ['Сумма завершённых дневных расчётов питания за выбранный период.', ['За каждый день: средняя стоимость питания × количество присутствовавших сотрудников', 'Только финализированные дневные снимки', 'Справочно: продукты куплены через базар, поэтому из расходов и остатка повторно не вычитается']],
-        left: [`${formatCurrency(cafeIncome)} + ${formatCurrency(incomeSummary.total)} − ${formatCurrency(summary.total)} = ${formatCurrency(netIncome)}`, ['Доход кафе', 'Поддержка инвестора и другой внешний доход', 'Все учтённые расходы', 'Оплата лояльностью не включена']],
+        left: [`${formatCurrency(cafeIncome)} + ${formatCurrency(incomeSummary.total)} − ${formatCurrency(summary.total)} = ${formatCurrency(netIncome)}`, ['Доход кафе', 'Поддержка инвестора и другой внешний доход', 'Все учтённые расходы', 'Оплата лояльностью не включена', ...(writeOffNote ? [writeOffNote.ru] : [])]],
         salaryDue: ['Начисленная зарплата + бонусы − штрафы − выплаты.', ['Дневные ставки с даты начала работы по указанную дату', 'Дни отсутствия не начисляются', 'Прошлый долг, бонусы, штрафы и произведённые выплаты']],
         salaryMonthEnd: ['Прогноз начислений до конца месяца + бонусы − штрафы − выплаты.', ['Текущие ставки продолжаются до конца месяца', 'Известные дни отсутствия не начисляются', 'Прошлый долг и записанные корректировки']],
       },
       en: {
         expenses: ['Total of all expense entries in the selected period.', ['Manual expenses and Daily Bazaar', 'Paid salaries and bonuses', 'Finalized employee meal calculations', 'Income entries are excluded']],
         meals: ['Total finalized daily employee-meal calculations in the selected period.', ['Per day: average meal amount × employees present', 'Finalized daily snapshots only', 'For information: the food was bought through Bazaar, so it is not subtracted again from expenses or what is left']],
-        left: [`${formatCurrency(cafeIncome)} + ${formatCurrency(incomeSummary.total)} − ${formatCurrency(summary.total)} = ${formatCurrency(netIncome)}`, ['Cafe income', 'Investor support and other external income', 'All recorded expenses', 'Loyalty value is excluded']],
+        left: [`${formatCurrency(cafeIncome)} + ${formatCurrency(incomeSummary.total)} − ${formatCurrency(summary.total)} = ${formatCurrency(netIncome)}`, ['Cafe income', 'Investor support and other external income', 'All recorded expenses', 'Loyalty value is excluded', ...(writeOffNote ? [writeOffNote.en] : [])]],
         salaryDue: ['Accrued salary + bonuses − fines − payments.', ['Daily rates from employment start through the as-of date', 'Absence days are not accrued', 'Earlier debt, bonuses, fines, and completed payments']],
         salaryMonthEnd: ['Projected accrual through month end + bonuses − fines − payments.', ['Current rates are projected through month end', 'Known absence days are not accrued', 'Earlier debt and recorded adjustments']],
       },
@@ -741,7 +758,7 @@ export default function Expenses() {
       salaryDue: { title: l.salaryDue, value: formatCurrency(totalSalaryDue), ...toKpiDetail(text.salaryDue) },
       salaryMonthEnd: { title: l.salaryDueMonthEnd, value: formatCurrency(totalSalaryDueByMonthEnd), ...toKpiDetail(text.salaryMonthEnd) },
     }
-  }, [lang, l, cafeIncome, incomeSummary.total, summary.total, employeeMealExpensesTotal, netIncome, totalSalaryDue, totalSalaryDueByMonthEnd])
+  }, [lang, l, cafeIncome, incomeSummary.total, summary.total, employeeMealExpensesTotal, netIncome, totalSalaryDue, totalSalaryDueByMonthEnd, stockWriteOffTotal])
 
   function selectQuickRange(key) {
     const range = getAccountingQuickRange(key)
