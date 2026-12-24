@@ -1,9 +1,10 @@
 import sharp from 'sharp'
 import { configurePayrollFonts } from './payrollReportImage.js'
 
-// Russian Team-group card sent after the daily maps task has answered every review
-// (docs/agent/maps-sync.md "Daily map reports"): new reviews since the last card, each map's
-// rating and counts, and the overall totals. Public map numbers only.
+// The daily maps overview for the Team group: ONE Russian image sent after the daily maps task has answered
+// every review (docs/agent/maps-sync.md "Daily map reports"; owner rule 2026-12-24): new reviews since the
+// last card, each map's rating, counts and menu status, and the overall totals. Reviews and our replies are
+// NOT drawn here: they go as their own text messages. Public map numbers only.
 export const RATING_CARD_MAPS = [
   { key: 'google', label: 'Google' },
   { key: 'yandex', label: 'Яндекс' },
@@ -87,7 +88,36 @@ function starPoints(cx, cy, r) {
   }).join(' ')
 }
 
-export function buildMapsRatingsCardSvg({ stats = {}, date = '' } = {}) {
+// Noto Sans is about 0.56 em per character on average (Latin and Cyrillic), so lines are cut by length.
+export function wrapText(value, size, width, maxLines = 6) {
+  const words = String(value ?? '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
+  const perLine = Math.max(10, Math.floor(width / (size * 0.56)))
+  const lines = []
+  let line = ''
+  for (let word of words) {
+    while (word.length > perLine) {
+      if (line) { lines.push(line); line = '' }
+      lines.push(word.slice(0, perLine))
+      word = word.slice(perLine)
+    }
+    if (!line) line = word
+    else if (`${line} ${word}`.length <= perLine) line = `${line} ${word}`
+    else { lines.push(line); line = word }
+  }
+  if (line) lines.push(line)
+  if (lines.length <= maxLines) return lines
+  const kept = lines.slice(0, maxLines)
+  kept[maxLines - 1] = `${kept[maxLines - 1].slice(0, perLine - 1).replace(/\s+$/, '')}…`
+  return kept
+}
+
+// The section is titled "Меню на картах", so each line drops its "Меню: " prefix.
+const menuStatus = (menu = '') => {
+  const rest = String(menu || 'не проверялось').replace(/^Меню:\s*/, '')
+  return rest.charAt(0).toUpperCase() + rest.slice(1)
+}
+
+export function buildMapsRatingsCardSvg({ stats = {}, date = '', maps = null } = {}) {
   const parts = []
   // Written out so the deployment font check sees each weight.
   const weights = { 400: 'font-weight="400"', 700: 'font-weight="700"', 800: 'font-weight="800"' }
@@ -131,7 +161,8 @@ export function buildMapsRatingsCardSvg({ stats = {}, date = '' } = {}) {
   text(X, y, 'Рейтинг на картах', 26, INK, 700)
   y += 25
   for (const row of rows) {
-    rect(X, y, INNER, 78, 18, CARD, BORDER)
+    const rowHeight = 78
+    rect(X, y, INNER, rowHeight, 18, CARD, BORDER)
     parts.push(`<circle cx="${X + 38}" cy="${y + 39}" r="11" fill="${ORANGE}"/>`)
     text(X + 64, y + 48, row.label, 30, INK, 700)
     const s = row.stats
@@ -148,10 +179,10 @@ export function buildMapsRatingsCardSvg({ stats = {}, date = '' } = {}) {
       }
       text(WIDTH - X - 30, y + 52, formatRating(s.rating), 40, INK, 800, 'end')
     }
-    y += 92
+    y += rowHeight + 14
   }
 
-  y += 14
+  y += 30
   rect(X, y, INNER, 180, 24, ACCENT_BG, ACCENT_LINE)
   text(X + 30, y + 50, 'Общая статистика', 26, INK, 700)
   text(X + 30, y + 110, totals.average === null ? '—' : formatRating(totals.average), 64, ORANGE, 800)
@@ -175,6 +206,28 @@ export function buildMapsRatingsCardSvg({ stats = {}, date = '' } = {}) {
   }
   y += 100
   text(X, y, 'Вместе сделаем Zar Kebab №1 на картах!', 34, ORANGE_INK, 800)
+
+  // Owner rule 2026-12-24: the menu status of each map closes the card (changes in orange).
+  if (maps) {
+    y += 90
+    text(X, y, 'Меню на картах', 26, INK, 700)
+    y += 25
+    for (const row of rows) {
+      const day = maps[row.key]
+      const lines = (!day ? [['Не проверено: нет данных за сегодня', ORANGE_INK]] : [
+        [menuStatus(day.menu), day.menuChanged ? ORANGE_INK : MUTED],
+        ...(day.menuLines || []).slice(0, 4).map(line => [`· ${line}`, MUTED]),
+        ...((day.menuLines || []).length > 4 ? [[`…и ещё ${day.menuLines.length - 4}`, MUTED]] : []),
+        ...(day.blocked ? [[`Не удалось проверить: ${day.blocked}`, ORANGE_INK]] : []),
+      ]).flatMap(([line, fill]) => wrapText(line, 22, INNER - 300, 2).map(part => [part, fill]))
+      const boxHeight = 34 + lines.length * 32
+      rect(X, y, INNER, boxHeight, 18, CARD, BORDER)
+      text(X + 30, y + 44, row.label, 24, INK, 700)
+      lines.forEach(([line, fill], index) => text(X + 240, y + 44 + index * 32, line, 22, fill))
+      y += boxHeight + 12
+    }
+    y += 10
+  }
   const height = y + 60
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}">

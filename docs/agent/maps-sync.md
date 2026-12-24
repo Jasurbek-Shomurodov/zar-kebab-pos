@@ -14,7 +14,7 @@ Yandex Business company `34684464035`. Yandex, 2GIS, TripAdvisor: no write API; 
 
 ## Daily map reports
 
-After replies, `npm run maps:report -- --all --dir=/tmp` (`scripts/maps-report.mjs`) reads `/tmp/zar-maps-<map>.json` and sends ONE daily Team message (menu, replies, what to improve), then the ratings card (`mapsRatingsCardImage.js`; `--no-card`): day-file `stats` `{rating, ratings, reviews}` (Google: API); new = rise since `~/.zar-kebab/maps-ratings-state.json`. Ad-hoc: `--provider=<map>`. New map: runbook, task row, `MAP_REPORTS`, here.
+After replies, `npm run maps:report -- --all --dir=/tmp` (`scripts/maps-report.mjs`) reads `/tmp/zar-maps-<map>.json` and sends reviews + replies as text, then ONE image (`mapsRatingsCardImage.js`: menus, ratings, totals). Card failed: full text. Day file `stats` `{rating, ratings, reviews}` (Google: API); new = rise since `~/.zar-kebab/maps-ratings-state.json`. Ad-hoc `--provider=<map>`. New map: runbook, task row, `MAP_REPORTS`, here.
 
 ## Cabinet pages
 

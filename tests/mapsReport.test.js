@@ -138,3 +138,47 @@ test('card stats: day-file numbers win, new reviews come from the file or the ri
   assert.equal(stats.tripadvisor.new, 1)
   assert.equal(ratingStatsFromReports({}, {}, {}).google, undefined)
 })
+
+test('the card gets each map menu status, reviews go as their own messages, the caption links waiting reviews', async () => {
+  const { cardMapsFromReports, dailyCardCaption, buildReviewMessages } = await import('../scripts/maps-report.mjs')
+  const reports = {
+    google: { menu: { status: 'unchanged', offers: 143 }, replies: [{ author: 'Anna', stars: 5, text: 'Отлично', reply: 'Спасибо!' }] },
+    yandex: { menu: { status: 'updated', offers: 186, added: 1, lines: ['+ Fanta'] }, flagged: [{ author: 'Евгений', stars: 2, text: 'Долго' }] },
+    '2gis': { menu: { status: 'unchanged', offers: 170 }, replies: [], flagged: [] },
+    tripadvisor: { menu: null, replies: [] },
+    unknown: { menu: { status: 'unchanged' } },
+  }
+  const maps = cardMapsFromReports(reports)
+  assert.deepEqual(Object.keys(maps), ['google', 'yandex', '2gis', 'tripadvisor'])
+  assert.equal(maps.google.menu, 'Меню: без изменений (143 блюда)')
+  assert.equal(maps.google.replies, undefined)
+  assert.equal(maps.yandex.menuChanged, true)
+  assert.deepEqual(maps.yandex.menuLines, ['+ Fanta'])
+  assert.equal(maps.tripadvisor.menu, '')
+  const [message, ...rest] = buildReviewMessages(reports, { date: '2026-12-24' })
+  assert.equal(rest.length, 0)
+  for (const part of ['Отзывы на картах · 2026-12-24', 'Google Maps', '«Отлично»', 'Наш ответ: Спасибо!', 'Яндекс Карты', 'Ждут ответа владельца: 1']) assert.ok(message.includes(part), part)
+  assert.doesNotMatch(message, /Меню|2GIS|TripAdvisor/)
+  assert.deepEqual(buildReviewMessages({ google: { menu: { status: 'unchanged' }, replies: [] } }), [])
+  const caption = dailyCardCaption('⭐ base', { yandex: { flagged: [{}] }, google: { flagged: [] } })
+  assert.equal(caption, `⭐ base\nОтветить (Яндекс Карты): ${MAP_REPORTS.yandex.reviewsUrl}`)
+})
+
+test('review messages split only between whole reviews, so long days lose none', async () => {
+  const { buildReviewMessages, withoutReviews, buildAllMapsMessages } = await import('../scripts/maps-report.mjs')
+  const long = Array.from({ length: 6 }, (_, i) => ({ author: `Гость ${i}`, stars: 2, text: 'т'.repeat(300), reply: `ответ ${i} & ${'о'.repeat(990)}`, improve: 'у'.repeat(200) }))
+  const reports = { yandex: { menu: { status: 'unchanged' }, replies: long, flagged: [{ author: 'Ева', stars: 1, text: 'плохо' }] } }
+  const messages = buildReviewMessages(reports, { date: '2026-12-24' })
+  assert.ok(messages.length > 1)
+  for (const message of messages) {
+    assert.ok(message.length <= 4000, `${message.length}`)
+    assert.equal((message.match(/<b>/g) || []).length, (message.match(/<\/b>/g) || []).length)
+    assert.doesNotMatch(message, /сокращено/)
+  }
+  const all = messages.join('\n')
+  for (let i = 0; i < 6; i += 1) assert.ok(all.includes(`ответ ${i} &amp; `), `review ${i}`)
+  assert.ok(all.includes('Ждут ответа владельца: 1') && all.includes('Ответить: https://yandex.ru/sprav/'))
+  const fallback = buildAllMapsMessages(withoutReviews(reports), { date: '2026-12-24' }).join('\n')
+  assert.match(fallback, /Отзывы: отправлены отдельными сообщениями выше/)
+  assert.doesNotMatch(fallback, /Наш ответ/)
+})

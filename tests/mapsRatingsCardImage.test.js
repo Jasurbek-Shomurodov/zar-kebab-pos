@@ -36,3 +36,25 @@ test('caption names the maps with new reviews and a quiet day says so', () => {
   assert.equal(ratingCardCaption(stats, '21 декабря'), '⭐ Zar Kebab: отзывы на картах · 21 декабря. Новых: +3 (Google +2, Яндекс +1). Средний рейтинг 4,8 · 384 оценки. Цель на сегодня: +2 отзыва!')
   assert.match(ratingCardCaption({ google: { ...stats.google, new: 0 } }), /Новых отзывов пока нет\./)
 })
+
+test('with the day\'s map data the card shows each menu status but no review text', async () => {
+  const { wrapText } = await import('../api/telegram/_lib/mapsRatingsCardImage.js')
+  const maps = {
+    google: { menu: 'Меню: без изменений (143 блюда)' },
+    yandex: { menu: 'Меню: обновлено (186 блюд): добавлено 1', menuChanged: true, menuLines: ['+ Fanta 0.5 L 24 000'] },
+    '2gis': { menu: 'Меню: без изменений (170 блюд)', blocked: 'страница входа & капча' },
+  }
+  const svg = buildMapsRatingsCardSvg({ stats, date: '24 декабря', maps })
+  for (const label of ['Меню на картах', 'Без изменений (143 блюда)', 'Обновлено (186 блюд): добавлено 1', '+ Fanta 0.5 L 24 000', 'Не удалось проверить: страница входа &amp; капча', 'Не проверено: нет данных за сегодня']) assert.ok(svg.includes(label), label)
+  assert.doesNotMatch(svg, /Наш ответ|Ответили на/)
+  const lines = wrapText('слово '.repeat(200), 22, 900, 3)
+  assert.equal(lines.length, 3)
+  assert.ok(lines[2].endsWith('…'))
+  assert.deepEqual(wrapText('коротко', 22, 900), ['коротко'])
+})
+
+test('the menu section closes the card, after the goal', () => {
+  const svg = buildMapsRatingsCardSvg({ stats, date: '24 декабря', maps: { google: { menu: 'Меню: без изменений (143 блюда)' } } })
+  assert.ok(svg.indexOf('Меню на картах') > svg.indexOf('Вместе сделаем Zar Kebab №1 на картах!'))
+  assert.doesNotMatch(buildMapsRatingsCardSvg({ stats }), /Меню на картах/)
+})

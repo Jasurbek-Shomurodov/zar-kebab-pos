@@ -6,12 +6,15 @@
 //   npm run maps:report -- --provider=yandex --input=day.json      send that map's report
 //   npm run maps:report -- --provider=google                       Google: built from today's digest row
 //   npm run maps:report -- --provider=google --input=day.json      Google with the daily task's own replies (no cron since 306)
-//   npm run maps:report -- --all --dir=/tmp                        ONE message for every map (owner rule 2026-12-16):
+//   npm run maps:report -- --all --dir=/tmp                        ONE image post for every map (owner rules 2026-12-16, 2026-12-24):
 //                                                                  reads <dir>/zar-maps-<map>.json per map in MAP_REPORTS
-//   --dry-run                                                      print the message, send nothing (the card goes to /tmp/zar-maps-card.png)
-//   --no-card                                                      with --all: skip the ratings card
-// With --all, after the text report it sends the ratings card (api/telegram/_lib/mapsRatingsCardImage.js): the daily task
-// runs this last, once every review is answered. Each day file may carry "stats" (read on the map's public page):
+//   --dry-run                                                      send nothing: the card goes to /tmp/zar-maps-card.png
+//   --no-card                                                      with --all: send the text report instead of the card
+// With --all (owner rule 2026-12-24): each review and our reply go as text messages (only maps that had reviews;
+// nothing on a quiet day), then ONE overview card (api/telegram/_lib/mapsRatingsCardImage.js) with each map's menu
+// status, rating and the totals. If the card fails, the full text report goes instead. The daily task runs this
+// last, once every review is answered.
+// Each day file may carry "stats" (read on the map's public page):
 //   "stats": { "rating": 4.3, "ratings": 10, "reviews": 8, "new": 0 }   ("new" optional: else the change in reviews since
 //   the last card, kept in ~/.zar-kebab/maps-ratings-state.json). Google comes from the API, Yandex falls back to its public page.
 //
@@ -62,7 +65,8 @@ function plural(n, one, few, many) {
   return many
 }
 
-export function menuLine(menu) {
+// Plain-text menu status (the card escapes it as SVG text; menuLine below for Telegram HTML).
+export function menuText(menu) {
   if (!menu) return 'Меню: не проверялось'
   const dishes = menu.offers ? ` (${menu.offers} ${plural(menu.offers, 'блюдо', 'блюда', 'блюд')})` : ''
   if (menu.status === 'updated') {
@@ -71,8 +75,85 @@ export function menuLine(menu) {
     return `Меню: обновлено${dishes}${parts.length ? `: ${parts.join(', ')}` : ''}`
   }
   if (menu.status === 'unchanged') return `Меню: без изменений${dishes}`
-  if (menu.status === 'failed') return `Меню: не обновлено${menu.note ? ` (${escapeHtml(clip(menu.note, 160))})` : ''}`
-  return `Меню: пропущено${menu.note ? ` (${escapeHtml(clip(menu.note, 160))})` : ''}`
+  if (menu.status === 'failed') return `Меню: не обновлено${menu.note ? ` (${clip(menu.note, 160)})` : ''}`
+  return `Меню: пропущено${menu.note ? ` (${clip(menu.note, 160)})` : ''}`
+}
+
+export function menuLine(menu) {
+  return escapeHtml(menuText(menu))
+}
+
+// The day files as the card draws them: menu status and changes, and anything blocked (no reviews).
+export function cardMapsFromReports(reports = {}) {
+  const maps = {}
+  for (const [provider, report] of Object.entries(reports)) {
+    if (!MAP_REPORTS[provider] || !report) continue
+    maps[provider] = {
+      menu: report.menu === null ? '' : menuText(report.menu),
+      menuChanged: report.menu?.status === 'updated',
+      menuLines: (report.menu?.lines || []).map(line => clip(line, 120)),
+      blocked: report.blocked ? clip(report.blocked, 160) : '',
+    }
+  }
+  return maps
+}
+
+// One review as Telegram HTML lines (whole tags only, so a message can be split between reviews).
+function answeredLines(r) {
+  const lines = [`${starDot(r.stars)} ${'⭐'.repeat(Math.max(0, Math.min(5, r.stars || 0)))} ${escapeHtml(clip(r.author, 60))}`]
+  if (r.text) lines.push(`«${escapeHtml(clip(r.text))}»`)
+  if (r.reply) lines.push(`Наш ответ: ${escapeHtml(clip(r.reply, MAX_REPLY))}`)
+  if (r.improve) lines.push(`Что улучшить: ${escapeHtml(clip(r.improve, 200))}`)
+  return lines
+}
+
+function waitingLines(r) {
+  const lines = [`${starDot(r.stars)} ${r.stars || '?'}/5 · ${escapeHtml(clip(r.author, 60))}${r.date ? ` · ${escapeHtml(clip(r.date, 12))}` : ''}`]
+  if (r.text) lines.push(`«${escapeHtml(clip(r.text))}»`)
+  if (r.improve) lines.push(`Что улучшить: ${escapeHtml(clip(r.improve, 200))}`)
+  return lines
+}
+
+// Reviews and our replies as their own Team text messages (owner rules 2026-12-15, 2026-12-24): only maps
+// that had reviews, without the menu part (the card carries it). A quiet day sends none. Messages split only
+// between whole reviews (one review is at most about 1,600 characters), so no review is cut or dropped.
+export function buildReviewMessages(reports = {}, { date = tashkentDate(), limit = MAX_MESSAGE } = {}) {
+  const header = `💬 <b>Отзывы на картах · ${escapeHtml(date)}</b>`
+  const blocks = []
+  for (const provider of Object.keys(MAP_REPORTS)) {
+    const label = `<b>${escapeHtml(MAP_REPORTS[provider].label)}</b>`
+    const replies = reports[provider]?.replies || []
+    const flagged = reports[provider]?.flagged || []
+    const answeredTitle = `${label}\n✅ <b>Ответили на ${replies.length} ${plural(replies.length, 'отзыв', 'отзыва', 'отзывов')}</b>`
+    for (const r of replies) blocks.push({ title: answeredTitle, body: answeredLines(r).join('\n') })
+    const waitingTitle = `${label}\n⚠️ <b>Ждут ответа владельца: ${flagged.length}</b>`
+    flagged.forEach((r, index) => blocks.push({
+      title: waitingTitle,
+      body: [...waitingLines(r), ...(index === flagged.length - 1 ? [`Ответить: ${escapeHtml(MAP_REPORTS[provider].reviewsUrl)}`] : [])].join('\n'),
+    }))
+  }
+  const messages = []
+  let current = ''
+  let title = ''
+  for (const block of blocks) {
+    const fresh = `${header}${messages.length ? ' (продолжение)' : ''}\n\n${block.title}\n${block.body}`
+    const next = !current ? fresh : `${current}\n\n${block.title === title ? '' : `${block.title}\n`}${block.body}`
+    if (current && next.length > limit) {
+      messages.push(current)
+      current = `${header} (продолжение)\n\n${block.title}\n${block.body}`
+    } else current = next
+    title = block.title
+  }
+  if (current) messages.push(current)
+  return messages
+}
+
+// The fallback text when the review messages already went out: menus, blocks and unchecked maps only.
+export function withoutReviews(reports = {}) {
+  return Object.fromEntries(Object.entries(reports).map(([provider, report]) => [provider, {
+    ...report, replies: [], flagged: [],
+    reviewsSent: Boolean((report?.replies || []).length || (report?.flagged || []).length),
+  }]))
 }
 
 // One map's report as Telegram HTML (Russian, like the other Team reports).
@@ -88,24 +169,16 @@ export function buildMapReportMessage(provider, report = {}, { date = tashkentDa
   const replies = report.replies || []
   const flagged = report.flagged || []
   lines.push('')
-  if (!replies.length && !flagged.length) lines.push('Отзывы: новых нет')
+  if (report.reviewsSent) lines.push('Отзывы: отправлены отдельными сообщениями выше')
+  else if (!replies.length && !flagged.length) lines.push('Отзывы: новых нет')
   if (replies.length) {
     lines.push(`✅ <b>Ответили на ${replies.length} ${plural(replies.length, 'отзыв', 'отзыва', 'отзывов')}</b>`)
-    for (const r of replies) {
-      lines.push(`${starDot(r.stars)} ${'⭐'.repeat(Math.max(0, Math.min(5, r.stars || 0)))} ${escapeHtml(clip(r.author, 60))}`)
-      if (r.text) lines.push(`«${escapeHtml(clip(r.text))}»`)
-      if (r.reply) lines.push(`Наш ответ: ${escapeHtml(clip(r.reply, MAX_REPLY))}`)
-      if (r.improve) lines.push(`Что улучшить: ${escapeHtml(clip(r.improve, 200))}`)
-    }
+    for (const r of replies) lines.push(...answeredLines(r))
   }
   if (flagged.length) {
     if (replies.length) lines.push('')
     lines.push(`⚠️ <b>Ждут ответа владельца: ${flagged.length}</b>`)
-    for (const r of flagged) {
-      lines.push(`${starDot(r.stars)} ${r.stars || '?'}/5 · ${escapeHtml(clip(r.author, 60))}${r.date ? ` · ${escapeHtml(r.date)}` : ''}`)
-      if (r.text) lines.push(`«${escapeHtml(clip(r.text))}»`)
-      if (r.improve) lines.push(`Что улучшить: ${escapeHtml(clip(r.improve, 200))}`)
-    }
+    for (const r of flagged) lines.push(...waitingLines(r))
     lines.push(`Ответить: ${escapeHtml(info.reviewsUrl)}`)
   }
   if (report.blocked) lines.push('', `⛔ Не удалось проверить: ${escapeHtml(clip(report.blocked, 200))}`)
@@ -245,13 +318,22 @@ async function fetchRatingFallbacks(reports) {
   return fetched
 }
 
+// Telegram photo captions stop at 1024 characters; links to reviews waiting for the owner go there.
+export function dailyCardCaption(baseCaption, reports = {}) {
+  const links = Object.keys(MAP_REPORTS).filter(provider => (reports[provider]?.flagged || []).length)
+    .map(provider => `Ответить (${MAP_REPORTS[provider].label}): ${MAP_REPORTS[provider].reviewsUrl}`)
+  const caption = [baseCaption, ...links].join('\n')
+  return caption.length > 1024 ? caption.slice(0, 1023) : caption
+}
+
 async function sendRatingsCard(reports, { dryRun = false } = {}) {
   const { renderMapsRatingsCard, ratingCardCaption } = await import('../api/telegram/_lib/mapsRatingsCardImage.js')
   const { formatLongDate } = await import('../src/lib/dateFormat.js')
   const stats = ratingStatsFromReports(reports, await fetchRatingFallbacks(reports), readRatingsState())
   const date = formatLongDate(tashkentDate(), 'ru', '', { includeYear: false })
-  const png = await renderMapsRatingsCard({ stats, date })
-  const caption = ratingCardCaption(stats, date)
+  const maps = cardMapsFromReports(reports)
+  const png = await renderMapsRatingsCard({ stats, date, maps })
+  const caption = dailyCardCaption(ratingCardCaption(stats, date), reports)
   if (dryRun) {
     writeFileSync('/tmp/zar-maps-card.png', png)
     console.log(`Ratings card written to /tmp/zar-maps-card.png\n${caption}`)
@@ -263,7 +345,11 @@ async function sendRatingsCard(reports, { dryRun = false } = {}) {
   const chatId = await loadGoogleTeamTarget(supabase)
   if (!chatId) throw new Error('Team group target is disabled or missing; card not sent')
   const response = await sendTelegramPhoto(chatId, png, { filename: 'zar-maps-reviews.png', caption })
-  writeRatingsState(stats)
+  try {
+    writeRatingsState(stats)
+  } catch (error) {
+    console.error(`Ratings state not saved (tomorrow's "new" counts may be off): ${error.message}`)
+  }
   console.log(`Sent the ratings card to the Team group (message ${response?.result?.message_id ?? '?'}).`)
 }
 
@@ -299,7 +385,7 @@ async function sendToTeam(message) {
   const { loadGoogleTeamTarget } = await import('../api/google-reviews/_lib/teamNotifications.js')
   const { sendTelegramMessage } = await import('../api/telegram/_lib/telegram.js')
   const chatId = await loadGoogleTeamTarget(supabase)
-  if (!chatId) throw new Error('Team group target is disabled or missing; nothing sent')
+  if (!chatId) throw Object.assign(new Error('Team group target is disabled or missing; nothing sent'), { notSent: true })
   const response = await sendTelegramMessage(chatId, message, { disable_web_page_preview: true })
   return response?.result?.message_id ?? '?'
 }
@@ -308,10 +394,53 @@ async function main() {
   const args = parseReportArgs(process.argv.slice(2))
   if (args.all) {
     const reports = readDayFiles(args.dir)
+    // Owner rule 2026-12-24: reviews and replies as their own messages, then one overview image
+    // (--no-card: the old full text report).
+    // Every send is caught, so one failure never stops the rest. A review message Telegram refused (or one
+    // never sent) is retried once at the end; one that may have arrived (connection dropped) is not resent.
+    // If the card fails, the text report goes instead, without the reviews already sent.
+    let unsent = 0
+    const send = async (message, what) => {
+      if (args.dryRun) {
+        console.log(`${message}\n\n-----\n`)
+        return 'sent'
+      }
+      try {
+        console.log(`Sent ${what} to the Team group (message ${await sendToTeam(message)}).`)
+        return 'sent'
+      } catch (error) {
+        const retry = Boolean(error.telegramRejected || error.notSent)
+        console.error(`${what} failed: ${error.message}${retry ? '' : ' (unknown outcome: not resent)'}`)
+        if (!retry) unsent += 1
+        return retry ? 'retry' : 'unknown'
+      }
+    }
+    if (args.card) {
+      const retry = []
+      for (const message of buildReviewMessages(reports)) {
+        if (await send(message, 'the reviews') === 'retry') retry.push(message)
+      }
+      let cardSent = false
+      try {
+        await sendRatingsCard(reports, { dryRun: args.dryRun })
+        cardSent = true
+      } catch (error) {
+        console.error(`Ratings card failed: ${error.message}; sending the text report instead.`)
+      }
+      if (!cardSent) {
+        for (const message of buildAllMapsMessages(withoutReviews(reports))) {
+          if (await send(message, 'the all-maps report') === 'retry') unsent += 1
+        }
+      }
+      for (const message of retry) {
+        if (await send(message, 'the reviews (retry)') === 'retry') unsent += 1
+      }
+      if (unsent) process.exitCode = 1
+      return
+    }
     const messages = buildAllMapsMessages(reports)
     if (args.dryRun) console.log(messages.join('\n\n-----\n\n'))
     else for (const message of messages) console.log(`Sent the all-maps report to the Team group (message ${await sendToTeam(message)}).`)
-    if (args.card) await sendRatingsCard(reports, { dryRun: args.dryRun })
     return
   }
   let report
