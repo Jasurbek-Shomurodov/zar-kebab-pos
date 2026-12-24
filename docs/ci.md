@@ -30,6 +30,29 @@ even when the failure predates your change. From 2 to 8 December 2026 twenty-thr
 pushes in a row landed on a red audit, and no test or build ran in CI for any of
 them.
 
+## Review before the push
+
+A push to `main` deploys to the live site, so another agent reviews every change
+before it is pushed (user's rule, 24 December 2026):
+
+1. After the checks pass, the author starts one fresh agent that did not write the
+   change and gives it the diff and the goal, not the author's own conclusions. It
+   reads and reports only; it edits, commits and pushes nothing.
+2. It reports important issues only: bugs, broken pages, wrong money or salary math,
+   permission or data leaks, unsafe migrations, and broken `AGENTS.md` invariants. No
+   style nits. The passes in `.claude/skills/cr/SKILL.md` that match the changed area
+   serve as its checklist; the full `/cr` stays a deeper review that the user starts.
+3. The author checks each finding against the code, fixes the real ones, reruns the
+   affected tests and has the fixes reviewed once more. Two rounds at most.
+4. If an important issue is still open after the second round, do not push; tell the
+   user what it is.
+5. Only then does the Haiku agent push. It does not do the review. The final report
+   says in one line what the review found and what was fixed.
+
+Changes to docs, comments or translation text only skip the review. An urgent fix for
+a broken live site may be pushed first and reviewed right after. The review runs in
+the author's session: do not add a CI job or workflow for it.
+
 ## Before the push
 
 `.githooks/pre-push` (turned on by `npm install`, through the `prepare` script)

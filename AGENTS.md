@@ -1,10 +1,10 @@
 # Zar Kebab POS Agent Guide
 
-Read this before changing code, then only the relevant guide.
+Read this before changing code.
 
 ## Project essentials
 
-Vite/React 18 on Supabase: menus, ordering, kitchen, billing, reporting, accounting, payroll, Telegram.
+Vite/React 18 on Supabase.
 
 Core: routes `src/App.jsx`; orchestration `src/store/AppContext.jsx`; reducers `src/store/`; Supabase `src/lib/db.js`; payment math `src/lib/analytics.js`; SQL `migrations/`; tests `tests/`.
 
@@ -13,13 +13,13 @@ Core: routes `src/App.jsx`; orchestration `src/store/AppContext.jsx`; reducers `
 Navigation:
 
 - If the symbol or filename is known, use `rg` and read only the matching range.
-- For an unfamiliar feature, use `repo_nav` (feature map, declarations, focused tests) before opening source.
-- Never start by reading a whole large page, `src/lib/db.js`, or a full source-guard suite.
-- `README.md` (operator runbook): only for Telegram setup or deploys.
+- For an unfamiliar feature, use `repo_nav` before opening source.
+- Never start by reading a whole large page, `src/lib/db.js` or source-guard suite.
+- `README.md`: only for Telegram setup or deploys.
 
 ## Read only the relevant guide
 
-Read it fully; read more only when a task crosses areas.
+Read it fully; more only when a task crosses areas.
 
 | Task area | Required guide |
 | --- | --- |
@@ -39,7 +39,7 @@ Read it fully; read more only when a task crosses areas.
 
 UI rules: `DESIGN.md`.
 
-`docs/agent/legacy-context.md` (former guide): only for regressions absent from focused guides.
+`docs/agent/legacy-context.md`: only for regressions absent from focused guides.
 
 ## Universal invariants
 
@@ -58,8 +58,9 @@ UI rules: `DESIGN.md`.
 
 ## Git publishing
 
-- Requested commits push to `origin` (`git@github.com:Jasurbek-Shomurodov/zar-kebab-pos.git`), including `main`, without re-confirming. Never force pushes, unrelated changes or secrets.
-- Push only via a Haiku (`claude-haiku-5-5`) agent or session, never the default.
+- Requested commits push to `origin` (`Jasurbek-Shomurodov/zar-kebab-pos`), including `main`, without re-confirming. Never force pushes, unrelated changes or secrets.
+- Review every push first: after the checks, another, read-only agent reviews the diff for important issues. Fix the real ones, rerun affected tests, have the fixes reviewed once more. Any still open: don't push, tell the user. Details, exceptions: `docs/ci.md`.
+- Push only via a Haiku (`claude-haiku-5-5`) agent or session.
 
 ## Validation
 
@@ -69,7 +70,7 @@ The Vite large-chunk warning is not a failure. Protected pages need a signed-in 
 
 When a change alters a documented invariant, route, RPC contract, historical-data rule, or focused test path, update the corresponding `docs/agent/` guide and `mcp/project-map.json` in the same change.
 
-## Commit author and where work runs (user's rule, 27 Nov 2026)
+## Commit author and where work runs
 
 - Commit as this checkout's git identity (Jasurbek), never as Claude: no `--author`, no `GIT_AUTHOR_*`/`GIT_COMMITTER_*`, no `Claude-Session:` trailer.
 - Before pushing, check `git log --format='%h %an <%ae>' @{u}..HEAD`; re-author only your own unpushed commits (`git commit --amend --no-edit --reset-author`). Never rewrite pushed history.
