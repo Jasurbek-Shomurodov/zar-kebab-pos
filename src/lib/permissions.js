@@ -205,6 +205,12 @@ export function canManageFeatureAccess(profileOrRole) {
   return normalizeRole(profileOrRole?.role || profileOrRole) === 'owner'
 }
 
+// New ingredients and new ingredient names are owner-only (318); admins keep every other edit.
+export function canAddIngredients(profileOrRole) {
+  return normalizeRole(profileOrRole?.role || profileOrRole) === 'owner'
+    && canEditFeature(profileOrRole, 'ingredients')
+}
+
 export function canDeletePaidOrders(profileOrRole) {
   return canEditFeature(profileOrRole, 'delete_paid_orders')
 }

@@ -1,7 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Package, Search } from 'lucide-react'
-import { bazaarCategoriesFor, bazaarCategoryLabel, bazaarUnitLabel, findArchivedBazaarMatches } from '../lib/bazaar'
+import { useAuth } from '../contexts/AuthContext'
+import { bazaarCategoriesFor, bazaarCategoryLabel, bazaarUnitLabel, findArchivedBazaarMatches, ingredientOwnerOnlyMessage } from '../lib/bazaar'
+import { canAddIngredients } from '../lib/permissions'
 import { formatCurrency } from '../lib/formatCurrency'
 
 function pickerLabels(lang) {
@@ -27,6 +29,7 @@ export default function BazaarIngredientPicker({
   invalid = false,
 }) {
   const l = pickerLabels(lang)
+  const { profile } = useAuth()
   const rootRef = useRef(null)
   const panelRef = useRef(null)
   const triggerRef = useRef(null)
@@ -217,7 +220,7 @@ export default function BazaarIngredientPicker({
                 )
               })}
               {archivedMatches.length > 0 && <p role="status" className="m-2 rounded-[10px] border border-[#f0d9a8] bg-[#fff8e6] px-4 py-2.5 text-[13px] leading-snug text-[#7a4a00]">{l.archived(archivedMatches.map(item => `“${item.name}”`).join(', '))}</p>}
-              {visibleItems.length === 0 && archivedMatches.length === 0 && <div className="flex min-h-40 items-center justify-center px-4 text-center text-sm font-medium text-[#68655f]">{l.empty}</div>}
+              {visibleItems.length === 0 && archivedMatches.length === 0 && <div className="flex min-h-40 items-center justify-center px-4 text-center text-sm font-medium text-[#68655f]"><div><p>{l.empty}</p>{!canAddIngredients(profile) && <p className="mt-1 text-[13px] font-normal leading-snug">{ingredientOwnerOnlyMessage(lang)}</p>}</div></div>}
             </div>
           </div>
         </div>,

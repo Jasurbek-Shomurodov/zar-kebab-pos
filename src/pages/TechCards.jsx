@@ -18,6 +18,7 @@ import {
 import AppShell from '../components/AppShell'
 import { collectPagedRows } from '../lib/orderHistory'
 import BazaarIngredientPicker from '../components/BazaarIngredientPicker'
+import { ingredientOwnerOnlyMessage, isIngredientOwnerOnlyError } from '../lib/bazaar'
 import MenuItemPicker from '../components/MenuItemPicker'
 import TechCardPdfDownload from '../components/TechCardPdfDownload'
 import TechCardCostOverrunList from '../components/TechCardCostOverrunList'
@@ -605,7 +606,7 @@ export default function TechCards() {
     } catch (error) {
       const overruns = parseTechCardCostOverruns(error)
       if (overruns) setSaveOverruns(overruns)
-      else setSaveError(error?.message || l.listError)
+      else setSaveError(isIngredientOwnerOnlyError(error) ? ingredientOwnerOnlyMessage(lang) : error?.message || l.listError)
     } finally {
       setSaving(false)
     }

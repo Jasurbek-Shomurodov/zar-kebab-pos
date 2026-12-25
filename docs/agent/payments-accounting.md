@@ -65,9 +65,9 @@ Migrations `097`, `160`–`163`, `182`.
 
 - Receipts: product, category, quantity, unit, exact amount; multiline notes.
 - Snapshot buyer ID/name. New entries cash/card; keep historical terminal.
-- New lines require active `bazaar_product_catalog` ingredients; no arbitrary names.
-- `/admin/ingredients`: canonical names, categories, purchase units, normal prices, active/archive. `182`: owner renames keep catalog keys and snapshots; `240`: names start capitalized (`nameStart.js`).
-- `186`: owners/admins with `ingredients` write; viewers read. Bazaar/Tech Card access grants catalog reads only.
+- New lines need active `bazaar_product_catalog` ingredients.
+- `/admin/ingredients`: names, categories, units, normal prices, archive. `318`: only owners add/rename. `182`: owner renames keep catalog keys and snapshots; `240`: names start capitalized (`nameStart.js`).
+- `186`: owners/admins with `ingredients` edit; viewers read. Bazaar/Tech Card access grants catalog reads only.
 - Paid totals drive Accounting.
 - Lines snapshot normal unit price, scaled total, variance (`paid - normal`, positive = above normal); UI/Investor show both.
 - Catalog deletes archive; saved lines keep snapshots, editable (`317`).

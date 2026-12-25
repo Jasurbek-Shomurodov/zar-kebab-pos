@@ -190,6 +190,17 @@ export function archivedBazaarIngredientFromError(error) {
   return normalizeBazaarText(error.details)
 }
 
+// The database lets only an owner create or rename an ingredient (318).
+export function isIngredientOwnerOnlyError(error) {
+  return error?.hint === 'INGREDIENT_OWNER_ONLY'
+}
+
+export function ingredientOwnerOnlyMessage(lang) {
+  if (lang === 'uz') return 'Yangi masalliqni faqat egasi qo‘shadi. Avval boshqacha yozilishini qidirib ko‘ring, topilmasa egasidan so‘rang.'
+  if (lang === 'ru') return 'Новые ингредиенты добавляет только владелец. Сначала поищите другое написание, а если нет — попросите владельца.'
+  return 'Only the owner adds new ingredients. Try another spelling first; if it is missing, ask the owner.'
+}
+
 function parseBazaarQuantity(value) {
   const normalized = typeof value === 'string'
     ? value.trim().replace(/\s+/g, '').replace(',', '.')

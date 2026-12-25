@@ -63,9 +63,9 @@
 
 - No Alcohol, Utensils, Carbonated Drinks. Row prices are DB-set from the same-name ingredient (`227`), unit-converted (`228`; `239` `pieces_per_unit` per piece): `313` cost price (`cost_unit_price`/`cost_price_date`, latest Bazaar line, DB-only) else estimate (`normal_unit_price`); Bazaar saves skip `280` (`bazaarIngredientCostPrice` test).
 - Each active product has one protected base recipe and one recipe per eligible variant; empty `variant_option_id` means base.
-- Ingredient and included-product rows belong to the exact product-and-variant recipe. Portion cost = batch ingredient cost / `portion_count` + component cost.
+- Ingredient and included-product rows belong to the exact variant recipe. `318`: only owners add new names. Portion cost = batch ingredient cost / `portion_count` + component cost.
 - Batch output = read-only `calculateTechCardBatchOutput` (ingredient kg; ml as g; no pieces).
-- Save the card and complete ingredient list atomically with `save_menu_item_tech_card(payload jsonb)`. `183`/`236`: one sync per save for changed dishes and their includers; unchanged costs skipped, stops at convergence.
+- Save card and ingredients atomically with `save_menu_item_tech_card(payload jsonb)`. `183`/`236`: one sync per save for changed dishes and their includers; unchanged costs skipped, stops at convergence.
 - `tech_cards` permission: route/read; Manage Menu: writes.
 - Ingredient prices/recipes never enter public, waiter, cashier, order or receipt payloads; Telegram only via `274` (owner-approved).
 - `280`: cost ≤ price (DB), `TechCardCostOverrunList`.
@@ -76,7 +76,7 @@
 - Included quantities: positive; fractions ok.
 - Variant cost uses protected variant cost, else protected parent cost. Changing parent selection clears stale options.
 - `order_items.tech_card_component_snapshot` freezes chosen options. Payment deducts whole piece components once. Fractional components add proportional cost, never stock movements.
-- New orders freeze direct/nested ingredient quantities, units, prices in service-only `order_item_tech_card_ingredient_snapshots`; daily consumption uses paid, non-cancelled ones. Never expose or backfill them.
+- New orders freeze direct/nested ingredient quantities, units, prices in service-only `order_item_tech_card_ingredient_snapshots`; daily consumption uses paid, non-cancelled ones. Never expose/backfill.
 - Repeat parents only per variant.
 - `186`: `/admin/ingredients` Team access, movement totals (see reporting); canonical snapshot keys.
 - `316`: price graph: fixed-basket index (`ingredientPriceIndex.js`), no averages.

@@ -1276,6 +1276,10 @@ export default {
   {
    "filename": "317_bazaar_archived_ingredient_lines.sql",
    "sha256": "b0f168e01f281bda11032dc19e90c4d1dcb2abad4ee0c1bba8d69319827c988b"
+  },
+  {
+   "filename": "318_owner_only_new_ingredients.sql",
+   "sha256": "6ba902618a4fd44907a60335d8d2921d8c8d929371cc58f85f5142c97751bf90"
   }
  ],
  "functions": [
@@ -2268,6 +2272,21 @@ export default {
    "name": "get_ingredient_price_history",
    "filename": "316_ingredient_price_history.sql",
    "md5": "13419beeab52c0e93d5c1be0f4554730"
+  },
+  {
+   "name": "require_owner_for_new_ingredient",
+   "filename": "318_owner_only_new_ingredients.sql",
+   "md5": "cca4c57d4b6d7ea4f6d83bae51abc59e"
+  },
+  {
+   "name": "remember_removed_tech_card_ingredient_name",
+   "filename": "318_owner_only_new_ingredients.sql",
+   "md5": "e18b44d8a714e4e25c68302c60672f69"
+  },
+  {
+   "name": "require_known_tech_card_ingredient",
+   "filename": "318_owner_only_new_ingredients.sql",
+   "md5": "7a8d25a3313374e00f238eb685f69349"
   }
  ]
 }

@@ -15,14 +15,14 @@ import { watchPageReturn } from '../lib/pageReturn'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { collectPagedRows } from '../lib/orderHistory'
-import { canEditFeature, canViewPage } from '../lib/permissions'
+import { canAddIngredients, canEditFeature, canViewPage } from '../lib/permissions'
 import { getItemName } from '../lib/i18n'
 import { isActiveMenuItem } from '../lib/menuItems'
 import { formatCurrency } from '../lib/formatCurrency'
 import { formatDateOnly } from '../lib/dateFormat'
 import { formatMoneyInput, normalizeMoneyInput } from '../lib/moneyInput'
 import { withWriteTimeout } from '../lib/writeTimeout'
-import { BAZAAR_CUSTOM_CATEGORY_MAX_LENGTH, BAZAAR_ENTRY_UNITS, BAZAAR_PACKAGE_UNITS, bazaarPricePerPiece, isBazaarCostPriceFarFromEstimate, normalizeBazaarPiecesPerUnit, bazaarCategoriesFor, bazaarCategoryLabel, bazaarUnitLabel, capitalizeBazaarIngredientName, capitalizeBazaarNameInput, normalizeBazaarProductKey } from '../lib/bazaar'
+import { BAZAAR_CUSTOM_CATEGORY_MAX_LENGTH, BAZAAR_ENTRY_UNITS, BAZAAR_PACKAGE_UNITS, bazaarPricePerPiece, isBazaarCostPriceFarFromEstimate, normalizeBazaarPiecesPerUnit, bazaarCategoriesFor, bazaarCategoryLabel, bazaarUnitLabel, capitalizeBazaarIngredientName, capitalizeBazaarNameInput, ingredientOwnerOnlyMessage, isIngredientOwnerOnlyError, normalizeBazaarProductKey } from '../lib/bazaar'
 import TechCardCostOverrunList from '../components/TechCardCostOverrunList'
 import { parseTechCardCostOverruns, parseTechCardPartInUse, techCardEditorPath } from '../lib/techCards'
 import { bazaarIngredientMatches, isBazaarIngredientNetworkError, runBazaarIngredientWriteWithRecovery } from '../lib/bazaarIngredientWrites'
@@ -51,9 +51,9 @@ const CATEGORY_COPY = {
 }
 
 const LIST_COPY = {
-  en: { namePlaceholder: 'e.g. Potatoes', pricePlaceholder: 'e.g. 12 000', nameStartInvalid: 'Name must start with a capital letter or a number.', ingredient: 'Ingredient', allCategoriesFilter: 'All categories', normalPriceShort: 'Normal price', shown: count => `${count} shown` },
-  ru: { namePlaceholder: 'Например: Картофель', pricePlaceholder: 'Например: 12 000', nameStartInvalid: 'Название должно начинаться с заглавной буквы или цифры.', ingredient: 'Ингредиент', allCategoriesFilter: 'Все категории', normalPriceShort: 'Обычная цена', shown: count => `Показано: ${count}` },
-  uz: { namePlaceholder: 'Masalan: Kartoshka', pricePlaceholder: 'Masalan: 12 000', nameStartInvalid: 'Nom bosh harf yoki raqam bilan boshlanishi kerak.', ingredient: 'Masalliq', allCategoriesFilter: 'Barcha kategoriyalar', normalPriceShort: 'Odatiy narx', shown: count => `${count} ta ko‘rsatilgan` },
+  en: { namePlaceholder: 'e.g. Potatoes', pricePlaceholder: 'e.g. 12 000', nameStartInvalid: 'Name must start with a capital letter or a number.', ingredient: 'Ingredient', allCategoriesFilter: 'All categories', normalPriceShort: 'Normal price', shown: count => `${count} shown`, nameOwnerOnly: 'Only the owner can change the name.' },
+  ru: { namePlaceholder: 'Например: Картофель', pricePlaceholder: 'Например: 12 000', nameStartInvalid: 'Название должно начинаться с заглавной буквы или цифры.', ingredient: 'Ингредиент', allCategoriesFilter: 'Все категории', normalPriceShort: 'Обычная цена', shown: count => `Показано: ${count}`, nameOwnerOnly: 'Название может изменить только владелец.' },
+  uz: { namePlaceholder: 'Masalan: Kartoshka', pricePlaceholder: 'Masalan: 12 000', nameStartInvalid: 'Nom bosh harf yoki raqam bilan boshlanishi kerak.', ingredient: 'Masalliq', allCategoriesFilter: 'Barcha kategoriyalar', normalPriceShort: 'Odatiy narx', shown: count => `${count} ta ko‘rsatilgan`, nameOwnerOnly: 'Nomni faqat egasi o‘zgartira oladi.' },
 }
 
 const ARCHIVE_COPY = {
@@ -93,6 +93,8 @@ export default function BazaarIngredients() {
   const lang = state.lang || 'ru'
   const l = { ...(COPY[lang] || COPY.en), ...(CATEGORY_COPY[lang] || CATEGORY_COPY.en), ...(LIST_COPY[lang] || LIST_COPY.en), ...(ARCHIVE_COPY[lang] || ARCHIVE_COPY.en), ...(PRICE_COPY[lang] || PRICE_COPY.en) }
   const canManage = canEditFeature(profile || state.user, 'ingredients')
+  // New ingredients and names are the owner's; the database refuses anyone else (318).
+  const canAdd = canAddIngredients(profile || state.user)
   const canOpenTechCards = canViewPage(profile || state.user, 'tech_cards')
   const navigate = useNavigate()
   // Archive confirmation: { ingredient, status: 'loading' | 'ready' | 'failed', usages: [{ menu_item_id, variant_option_id }] }.
@@ -125,11 +127,12 @@ export default function BazaarIngredients() {
   const [categoryError, setCategoryError] = useState('')
 
   const errorMessage = useCallback((requestError, fallback) => {
+    if (isIngredientOwnerOnlyError(requestError)) return ingredientOwnerOnlyMessage(lang)
     if (isMissingMigration(requestError)) return l.migrationMissing
     if (isBazaarIngredientNetworkError(requestError)) return l.connectionFailed
     // The raw database message stays in the console (logged where it is caught); staff read the translated fallback.
     return fallback
-  }, [l.connectionFailed, l.migrationMissing])
+  }, [l.connectionFailed, l.migrationMissing, lang])
 
   // Bumped by every local save, so a background refresh that started before
   // the save cannot put the older row back.
@@ -195,6 +198,12 @@ export default function BazaarIngredients() {
     })
   }, [categoryFilter, ingredients, query, status])
 
+  // Nothing under any status or category has this name: only then point staff to the owner.
+  const nameUnknown = useMemo(() => {
+    const normalizedQuery = normalizeBazaarProductKey(query)
+    return !!normalizedQuery && !ingredients.some(item => normalizeBazaarProductKey(item.product_name).includes(normalizedQuery))
+  }, [ingredients, query])
+
   const allCategories = useMemo(() => bazaarCategoriesFor([...ingredients, ...customCategories]), [customCategories, ingredients])
   const statusCounts = useMemo(() => {
     const active = ingredients.filter(item => item.is_active).length
@@ -258,7 +267,7 @@ export default function BazaarIngredients() {
   }
 
   function openAddDialog() {
-    if (!canManage) return
+    if (!canAdd) return
     const draft = { ...emptyIngredient(), pieces_per_unit: '' }
     setEditForm(draft)
     setEditOriginal(draft)
@@ -469,7 +478,7 @@ export default function BazaarIngredients() {
     const nameStartInvalid = !startsWithCapitalOrDigit(form.product_name)
     return (
       <>
-        <label className="ws-caption font-medium">{l.name}<input ref={nameInputRef} value={form.product_name} onChange={event => setDraft(current => ({ ...current, product_name: capitalizeBazaarNameInput(event.target.value) }))} autoCapitalize="sentences" maxLength={160} placeholder={l.namePlaceholder} aria-invalid={nameStartInvalid || undefined} className={`${INPUT} mt-1.5 ${nameStartInvalid ? '!border-[#c4262c]' : ''}`} />{nameStartInvalid && <span role="alert" className="mt-1 block text-xs text-[#c4262c]">{l.nameStartInvalid}</span>}</label>
+        <label className="ws-caption font-medium">{l.name}<input ref={nameInputRef} value={form.product_name} onChange={event => setDraft(current => ({ ...current, product_name: capitalizeBazaarNameInput(event.target.value) }))} autoCapitalize="sentences" maxLength={160} placeholder={l.namePlaceholder} readOnly={!canAdd} aria-invalid={nameStartInvalid || undefined} className={`${INPUT} mt-1.5 ${nameStartInvalid ? '!border-[#c4262c]' : ''} ${canAdd ? '' : 'cursor-not-allowed !bg-[#efece9] !text-[#68655f]'}`} />{nameStartInvalid && <span role="alert" className="mt-1 block text-xs text-[#c4262c]">{l.nameStartInvalid}</span>}</label>
         <div className="ws-caption font-medium">{l.category}<div className="mt-1.5"><BazaarCategoryPicker value={form.category} ingredients={ingredients} extraCategories={customCategories} onChange={category => setDraft(current => ({ ...current, category }))} lang={lang} disabled={saving} /></div></div>
         <label className="ws-caption font-medium">{l.unit}<select value={form.unit} onChange={event => setDraft(current => ({ ...current, unit: event.target.value }))} className={`${INPUT} mt-1.5`}>{BAZAAR_ENTRY_UNITS.map(unit => <option key={unit.key} value={unit.key}>{bazaarUnitLabel(unit.key, lang)}</option>)}</select></label>
         {isPackage && <label className="ws-caption font-medium" title={l.piecesHint}>{l.piecesPerUnit}<input inputMode="numeric" value={form.pieces_per_unit || ''} placeholder="30" onChange={event => setDraft(current => ({ ...current, pieces_per_unit: event.target.value.replace(/\D/g, '').slice(0, 6) }))} className={`${INPUT} mt-1.5 text-right tabular-nums`} /></label>}
@@ -496,9 +505,9 @@ export default function BazaarIngredients() {
         <>
           {canManage ? (
             <>
-              <button type="button" onClick={openAddDialog} aria-label={l.add} className="ws-btn ws-btn-primary">
+              {canAdd && <button type="button" onClick={openAddDialog} aria-label={l.add} className="ws-btn ws-btn-primary">
                 <Plus size={16} /><span className="hidden sm:inline">{l.add}</span>
-              </button>
+              </button>}
               <button type="button" onClick={openCategoryDialog} aria-haspopup="dialog" aria-label={l.addCategory} className="ws-btn ws-btn-outline">
                 <Tag size={16} /><span className="hidden lg:inline">{l.addCategory}</span>
               </button>
@@ -529,7 +538,7 @@ export default function BazaarIngredients() {
               {!loading && <span className="ws-caption tabular-nums">{l.shown(filtered.length)}</span>}
               <div className="ws-segmented sm:ml-auto" role="group" aria-label={l.status}>{['active', 'archived', 'all'].map(key => <button key={key} type="button" aria-pressed={status === key} onClick={() => setStatus(key)}>{l[key]}{!loading && <span className="ml-1.5 tabular-nums text-[#68655f]">{statusCounts[key]}</span>}</button>)}</div>
             </div>
-            {loading ? <OperationalLoading title={l.title} layout="ingredientCards" /> : displayedError && ingredients.length === 0 ? <OperationalError lang={lang} title={l.loadFailed} description={displayedError} actionLabel={l.retry} onAction={loadIngredients} /> : filtered.length === 0 ? <div className="ws-empty"><PackagePlus /><p>{l.empty}</p></div> : (
+            {loading ? <OperationalLoading title={l.title} layout="ingredientCards" /> : displayedError && ingredients.length === 0 ? <OperationalError lang={lang} title={l.loadFailed} description={displayedError} actionLabel={l.retry} onAction={loadIngredients} /> : filtered.length === 0 ? <div className="ws-empty"><PackagePlus /><p>{l.empty}</p>{!canAdd && nameUnknown && <p className="ws-caption">{ingredientOwnerOnlyMessage(lang)}</p>}</div> : (
               // Card grid: names, category and price read at a glance without stretching across the page.
               <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 2xl:grid-cols-4">
                 {filtered.map(ingredient => (
@@ -592,7 +601,7 @@ export default function BazaarIngredients() {
           as="form"
           panelProps={{ onSubmit: event => saveIngredient(event, editForm, setEditForm) }}
           title={editForm.product_key ? l.edit : l.add}
-          description={<>{l.nameHint}{piecePriceHint(editForm) && <> {piecePriceHint(editForm)}</>}</>}
+          description={<>{canAdd ? l.nameHint : l.nameOwnerOnly}{piecePriceHint(editForm) && <> {piecePriceHint(editForm)}</>}</>}
           onClose={closeEditDialog}
           closeLabel={l.close}
           size="lg"
