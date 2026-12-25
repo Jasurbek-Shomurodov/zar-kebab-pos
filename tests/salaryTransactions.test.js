@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   compareSalaryAbsencesNewestFirst,
   compareSalaryTransactionsNewestFirst,
+  isSalaryEntryNoteRequired,
 } from '../src/lib/salaryTransactions.js'
 
 test('salary payments bonuses and fines sort by date then newest recorded time', () => {
@@ -78,4 +79,11 @@ test('balances and signed entry amounts share one minus glyph and keep the numbe
   assert.equal(formatSalaryEntryAmount('payment', 900000), formatCurrency(900000))
   // No hyphen-minus anywhere: the two glyphs must not mix on one screen.
   assert.doesNotMatch(formatSalaryBalance(-5) + formatSalaryEntryAmount('fine', -5), /-/)
+})
+
+test('only a plain salary payment can be saved without a note', () => {
+  assert.equal(isSalaryEntryNoteRequired('payment'), false)
+  for (const type of ['advance', 'bonus', 'fine', 'absence', undefined]) {
+    assert.equal(isSalaryEntryNoteRequired(type), true, String(type))
+  }
 })

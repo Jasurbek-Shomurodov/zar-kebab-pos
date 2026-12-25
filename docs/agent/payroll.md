@@ -25,6 +25,7 @@
 - `getSalaryBalance()`: signed ledger: base salary plus accruing manual/KPI bonuses, minus payments and fines; excess carries negative.
 - `getSalaryDue()`: one employee's nonnegative liability; `getTotalSalaryDue()` sums it per employee.
 - `302`: payment ≤ `getSalaryPaymentLimit()` (UI); more = Avans (`payment_kind`). Test: `tests/salaryPaymentKind.test.js`.
+- Notes ≥5 words, except plain payments (`isSalaryEntryNoteRequired`).
 - History: effective date, newest `created_at`.
 - Page payroll ledgers via `src/lib/salaryData.js`; include accrued bonuses and remove deleted bonuses from balance state. Test: `tests/salaryBalanceConsistency.test.js`.
 
@@ -38,7 +39,7 @@
 - Undo absence: confirm, exact delete by absence/profile id + date; 0 rows errors.
 - History deletion first marks employee/Salary/Team Telegram messages removed (failure keeps the source); deleted bonus/fine/absence/rate events drop delivery records so nothing retries.
 - Deactivation/reactivation boundaries are inclusive; only dates between become absences. Archived `deleted_at` is exclusive after the last working date.
-- Employee create/activate/deactivate queue immutable Russian Investor events (`216`: created shows salary). Screens retry safely.
+- Employee create/activate/deactivate queue immutable Russian Investor events (`216`: created shows salary). Retry-safe.
 - `248`: hire needs Telegram (gated RPC, deferred trigger). `297`: QR connect, RPC disconnect; token-only row = unlinked. Tests: `tests/employeeTelegramRegistration.test.js`, `tests/employeeTelegramDisconnect.test.js`.
 
 ## KPI
@@ -63,10 +64,9 @@
 
 - Private/Salary rate messages show effective KPI percentage/status.
 - KPI rule changes notify only the Salary group (employee, old/new KPI, effective date, actor); Employee/Team terminally skipped.
-- Private PNG calendars: telegram.md Payroll privacy. Private/Salary-group KPI events skipped; Team gets one daily image (`181`).
+- Delivery, private PNG calendars: `docs/agent/telegram.md`. Private/Salary-group KPI events skipped; Team gets one daily image (`181`).
 - Cron repairs missing KPI delivery rows before Team delivery; `172` restores the queue trigger.
 - A failed KPI finalization defers the daily salary summary.
-- Delivery: `docs/agent/telegram.md`.
 
 ## Meals
 
@@ -76,6 +76,6 @@
 - Cron repairs meal dates in bounded batches.
 - `296`: info only in money figures (food is in Bazaar); recipe-based daily summary/break-even subtract.
 
-- `210`: see [salary orders](salary-orders.md).
+- `210`: [salary orders](salary-orders.md).
 
-- Custom calendars: `src/components/CalendarPicker.jsx`. Tests: `tests/calendarPicker.test.js`.
+- Calendars: `CalendarPicker.jsx`. Test: `tests/calendarPicker.test.js`.

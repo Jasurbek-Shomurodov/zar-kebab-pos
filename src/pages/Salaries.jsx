@@ -12,7 +12,7 @@ import { supabase } from '../lib/supabase'
 import { getSalaryLedgerLoadError, isMissingSalaryMigration, loadSalaryRows } from '../lib/salaryData'
 import { formatCurrency } from '../lib/formatCurrency'
 import { formatMoneyInput, normalizeMoneyInput } from '../lib/moneyInput'
-import { SALARY_ENTRY_TONES, formatSalaryBalance } from '../lib/salaryTransactions'
+import { SALARY_ENTRY_TONES, formatSalaryBalance, isSalaryEntryNoteRequired } from '../lib/salaryTransactions'
 import { formatDateTime, formatLongDate } from '../lib/dateFormat'
 import {
   formatKpiRatePercent,
@@ -47,7 +47,8 @@ import { RollingValue } from '../components/RollingNumber'
 const FIELD = 'ws-input !h-11 min-w-0 max-w-full font-medium disabled:cursor-not-allowed disabled:bg-[#efece9] disabled:text-[#68655f]'
 // Notes and reasons are free text, so they always get a multi-line field.
 const NOTE_FIELD = 'ws-input !h-auto min-h-[76px] min-w-0 max-w-full resize-y !py-2.5 leading-relaxed disabled:cursor-not-allowed disabled:bg-[#efece9] disabled:text-[#68655f]'
-// Payment, bonus, fine and absence notes must explain the entry, not just name it.
+// Advance, bonus, fine and absence notes must explain the entry, not just name it.
+// A plain salary payment needs no note (isSalaryEntryNoteRequired).
 const MIN_NOTE_WORDS = 5
 
 function countNoteWords(value) {
@@ -141,6 +142,7 @@ export default function Salaries() {
       paymentNote: 'To‘lov izohi',
       bonusCommentPlaceholder: 'Bonus nima uchun berilmoqda? Kamida 5 ta so‘z.',
       paymentNotePlaceholder: 'To‘lov nima uchun? Kamida 5 ta so‘z.',
+      paymentNoteOptional: 'Ixtiyoriy: izohsiz ham saqlash mumkin.',
       fineReasonPlaceholder: 'Jarima sababi nima? Kamida 5 ta so‘z.',
       absenceReasonPlaceholder: 'Xodim nima uchun kelmadi? Kamida 5 ta so‘z.',
       fineReason: 'Jarima sababi',
@@ -339,6 +341,7 @@ export default function Salaries() {
       paymentNote: 'Комментарий к выплате',
       bonusCommentPlaceholder: 'За что этот бонус? Не менее 5 слов.',
       paymentNotePlaceholder: 'За что эта выплата? Не менее 5 слов.',
+      paymentNoteOptional: 'Необязательно: можно сохранить без комментария.',
       fineReasonPlaceholder: 'За что этот штраф? Не менее 5 слов.',
       absenceReasonPlaceholder: 'Почему сотрудник отсутствует? Не менее 5 слов.',
       fineReason: 'Причина штрафа',
@@ -537,6 +540,7 @@ export default function Salaries() {
       paymentNote: 'Payment note',
       bonusCommentPlaceholder: 'What is this bonus for? At least 5 words.',
       paymentNotePlaceholder: 'What is this payment for? At least 5 words.',
+      paymentNoteOptional: 'Optional: you can save without a note.',
       fineReasonPlaceholder: 'Why is the employee fined? At least 5 words.',
       absenceReasonPlaceholder: 'Why is the employee absent? At least 5 words.',
       fineReason: 'Reason for fine',
@@ -1071,6 +1075,7 @@ export default function Salaries() {
     ? getSalaryPaymentLimit(selectedTransactionProfile, transactionForm.paid_date || today, today)
     : null
   const transactionOverLimit = transactionPaymentLimit != null && normalizeExpenseAmount(transactionForm.amount) > transactionPaymentLimit
+  const transactionNoteRequired = isSalaryEntryNoteRequired(transactionForm.entry_type)
   const transactionGuidance = transactionForm.entry_type === 'fine'
     ? l.fineHelp
     : transactionForm.entry_type === 'advance'
@@ -1095,7 +1100,7 @@ export default function Salaries() {
     const isBonus = entryType === 'bonus'
     const isFine = entryType === 'fine'
     const reason = String(transactionForm.note || '').trim()
-    if (!canManage || amount <= 0 || countNoteWords(reason) < MIN_NOTE_WORDS || !canRecordSalaryTransaction(salaryProfile, entryType, paidDate)) return
+    if (!canManage || amount <= 0 || (isSalaryEntryNoteRequired(entryType) && countNoteWords(reason) < MIN_NOTE_WORDS) || !canRecordSalaryTransaction(salaryProfile, entryType, paidDate)) return
     setError('')
     setMessage('')
     // The owner's rule (14 Dec 2026): a salary payment never exceeds the balance; more than that is an advance.
@@ -1486,13 +1491,15 @@ export default function Salaries() {
                           rows={2}
                           value={transactionForm.note}
                           onChange={event => setTransactionForm(current => ({ ...current, note: event.target.value }))}
-                          placeholder={l.paymentNotePlaceholder}
+                          placeholder={transactionNoteRequired ? l.paymentNotePlaceholder : ''}
                           aria-describedby="salary-payment-note-hint"
                           className={NOTE_FIELD}
                           disabled={!canManage || loading}
-                          required
+                          required={transactionNoteRequired}
                         />
-                        <NoteWordsHint id="salary-payment-note-hint" value={transactionForm.note} l={l} />
+                        {transactionNoteRequired
+                          ? <NoteWordsHint id="salary-payment-note-hint" value={transactionForm.note} l={l} />
+                          : <span id="salary-payment-note-hint" className="mt-1.5 block text-xs font-medium text-[#68655f]">{l.paymentNoteOptional}</span>}
                       </Field>
                     </div>
                   )}
@@ -1516,7 +1523,7 @@ export default function Salaries() {
                   <button
                     type="button"
                     onClick={addTransaction}
-                    disabled={!canManage || loading || !transactionForm.salary_profile_id || normalizeExpenseAmount(transactionForm.amount) <= 0 || countNoteWords(transactionForm.note) < MIN_NOTE_WORDS || transactionOverLimit || (saving !== '' && ['payment-create', 'bonus-create', 'fine-create'].includes(saving))}
+                    disabled={!canManage || loading || !transactionForm.salary_profile_id || normalizeExpenseAmount(transactionForm.amount) <= 0 || (transactionNoteRequired && countNoteWords(transactionForm.note) < MIN_NOTE_WORDS) || transactionOverLimit || (saving !== '' && ['payment-create', 'bonus-create', 'fine-create'].includes(saving))}
                     className={`ws-btn ws-btn-primary !h-11 self-end items-center lg:col-span-3 lg:mb-[26px] sm:col-span-2`}
                   >
                     {['payment-create', 'bonus-create', 'fine-create'].includes(saving)
@@ -1805,7 +1812,7 @@ function Field({ label, hint = '', hintClassName = '', children }) {
   )
 }
 
-// The five-word rule is always visible under the note, with a live count, so a disabled Save explains itself.
+// The five-word rule is always visible under a required note, with a live count, so a disabled Save explains itself.
 function NoteWordsHint({ id, value, l }) {
   const count = countNoteWords(value)
   const enough = count >= MIN_NOTE_WORDS

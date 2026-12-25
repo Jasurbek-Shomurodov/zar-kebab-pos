@@ -47,6 +47,14 @@ export function salaryEntryTone(entryType) {
   return SALARY_ENTRY_TONES[entryType] || SALARY_ENTRY_TONES.payment
 }
 
+/**
+ * The owner's rule (25 Dec 2026): a plain salary payment is saved without a note. An advance,
+ * a bonus, a fine and an absence still have to say why.
+ */
+export function isSalaryEntryNoteRequired(entryType) {
+  return entryType !== 'payment'
+}
+
 const MINUS = '\u2212'
 
 /**

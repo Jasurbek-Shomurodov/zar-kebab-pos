@@ -31,17 +31,22 @@ test('payroll amounts never break or truncate: tiles reflow instead', () => {
   assert.doesNotMatch(employees, /ws-awaiting-dim/)
 })
 
-test('the five-word note rule is visible under every note with a live count', () => {
+test('the five-word note rule is visible under every required note with a live count', () => {
   assert.equal((salaries.match(/<NoteWordsHint id="salary-(absence|fine|payment|bonus)-note-hint"/g) || []).length, 4)
   for (const kind of ['absence', 'fine', 'payment', 'bonus']) {
     assert.match(salaries, new RegExp(`aria-describedby="salary-${kind}-note-hint"`))
   }
+  // Only a plain salary payment may be saved without a note; an advance shares its field but keeps the rule.
+  assert.match(salaries, /const transactionNoteRequired = isSalaryEntryNoteRequired\(transactionForm\.entry_type\)/)
+  assert.match(salaries, /required=\{transactionNoteRequired\}/)
+  assert.match(salaries, /transactionNoteRequired\s*\? <NoteWordsHint id="salary-payment-note-hint"/)
   const hint = salaries.slice(salaries.indexOf('function NoteWordsHint('), salaries.indexOf('function DateInput('))
   assert.match(hint, /countNoteWords\(value\)/)
   assert.match(hint, /count >= MIN_NOTE_WORDS/)
   assert.match(hint, /aria-live="polite"/)
   for (const lang of ['uz', 'ru', 'en']) {
     const block = languageBlock(salaries, lang)
+    assert.match(block, /paymentNoteOptional: '[^']+'/, lang)
     assert.match(block, /noteMinWords: '[^']*5/, lang)
     assert.match(block, /noteWordCount: '[^']*\{count\}[^']*5/, lang)
   }

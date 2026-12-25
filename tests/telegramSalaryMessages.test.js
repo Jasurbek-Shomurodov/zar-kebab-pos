@@ -430,6 +430,11 @@ test('salary notifications preserve a negative balance after an overpayment', ()
   assert.match(dailyMessage, /Current salary due:<\/b> -500 000 UZS/)
   assert.match(employeeMessage, /Remaining salary due:<\/b> -500 000 UZS/)
   assert.match(groupMessage, /Remaining salary due:<\/b> -500 000 UZS/)
+  // A payment saved without a note leaves no empty note line behind.
+  for (const message of [
+    buildEmployeePaymentMessage({ ...payment, note: '' }, 0, 'en'),
+    buildSalaryPaymentGroupMessage({ ...payment, note: '' }, 0, 'en'),
+  ]) assert.doesNotMatch(message, /Note:|undefined|null/)
 })
 
 test('salary group messages cover bonuses, fines, and absences', () => {
