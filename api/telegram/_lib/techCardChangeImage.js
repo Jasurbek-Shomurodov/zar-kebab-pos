@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import { formatLongDateTime } from '../../../src/lib/dateFormat.js'
 import { techCardUnitLabel } from '../../../src/lib/techCards.js'
+import { drawableText } from '../../../src/lib/drawableText.js'
 import { configurePayrollFonts } from './payrollReportImage.js'
 
 const WIDTH = 1280
@@ -21,7 +22,6 @@ const BAND_HEIGHT = 56
 const TEXT_LINE_HEIGHT = 36
 // Noto Sans averages ~0.56em per Cyrillic glyph; wrap on a slightly wider estimate.
 const charsFor = (width, fontSize) => Math.floor(width / (fontSize * 0.58))
-// The shipped Noto Sans has no U+2212 minus or U+2192 arrow; both render as empty boxes.
 const MINUS = '–'
 
 const TONES = {
@@ -41,7 +41,7 @@ const signedAmount = value => `${value < 0 ? MINUS : ''}${money(Math.abs(value))
 
 function wrapText(text, maxChars) {
   const lines = []
-  for (const paragraph of String(text ?? '').split(/\r?\n/)) {
+  for (const paragraph of drawableText(text).split(/\r?\n/)) {
     let current = ''
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
       let rest = word
@@ -395,5 +395,5 @@ export function buildTechCardChangeImageSvgs(snapshot) {
 
 export async function renderTechCardChangeImages(snapshot) {
   configurePayrollFonts()
-  return Promise.all(buildTechCardChangeImageSvgs(snapshot).map(svg => sharp(Buffer.from(svg), { density: 144 }).png().toBuffer()))
+  return Promise.all(buildTechCardChangeImageSvgs(snapshot).map(svg => sharp(Buffer.from(drawableText(svg)), { density: 144 }).png().toBuffer()))
 }

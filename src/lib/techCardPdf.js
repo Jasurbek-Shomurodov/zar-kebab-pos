@@ -1,5 +1,6 @@
 import { formatGroupedNumber } from './formatCurrency.js'
 import { jsPDF } from 'jspdf'
+import { drawSymbolsInPdf } from './pdfText.js'
 import fontUrl from 'notosans-fontface/fonts/NotoSans-Regular.ttf?url'
 import { calculateTechCardSummary, techCardUnitLabel } from './techCards'
 import { techCardOptionName } from './techCardPdfData.js'
@@ -41,7 +42,7 @@ export async function createTechCardPdf(entries, items, options, l, lang) {
   const doc = new jsPDF({ compress: true })
   doc.addFileToVFS('NotoSans.ttf', btoa(binary))
   doc.addFont('NotoSans.ttf', 'NotoSans', 'normal')
-  doc.setFont('NotoSans')
+  drawSymbolsInPdf(doc, 'NotoSans')
   const number = value => lang === 'en'
     ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(Number(value))
     : formatGroupedNumber(value)

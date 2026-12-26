@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import { formatLongDate } from '../../../src/lib/dateFormat.js'
 import { configurePayrollFonts } from './payrollReportImage.js'
+import { drawableText } from '../../../src/lib/drawableText.js'
 
 // Russian Team-group PNG for a maps menu sync (Yandex Maps, 2GIS): price-list changes plus optional notes
 // (reviews, profile). Public menu data only: names and regular prices, never costs.
@@ -119,5 +120,5 @@ export function buildMapsSyncImageSvg({ diff, maps = [], date, notes = [] } = {}
 
 export async function renderMapsSyncImage(summary) {
   configurePayrollFonts()
-  return sharp(Buffer.from(buildMapsSyncImageSvg(summary)), { density: 144 }).png().toBuffer()
+  return sharp(Buffer.from(drawableText(buildMapsSyncImageSvg(summary))), { density: 144 }).png().toBuffer()
 }

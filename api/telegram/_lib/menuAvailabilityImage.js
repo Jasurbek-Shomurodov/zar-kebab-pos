@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import { formatLongDate } from '../../../src/lib/dateFormat.js'
 import { configurePayrollFonts } from './payrollReportImage.js'
+import { drawableText } from '../../../src/lib/drawableText.js'
 import {
   getRussianMenuItemName,
   groupUnavailableMenuItems,
@@ -130,7 +131,7 @@ export function buildDailyUnavailableMenuImageSvg(items, businessDate, snapshotT
 
 export async function renderDailyUnavailableMenuImage(items, businessDate, snapshotTime) {
   configurePayrollFonts()
-  return sharp(Buffer.from(buildDailyUnavailableMenuImageSvg(items, businessDate, snapshotTime)), { density: 144 })
+  return sharp(Buffer.from(drawableText(buildDailyUnavailableMenuImageSvg(items, businessDate, snapshotTime))), { density: 144 })
     .png()
     .toBuffer()
 }

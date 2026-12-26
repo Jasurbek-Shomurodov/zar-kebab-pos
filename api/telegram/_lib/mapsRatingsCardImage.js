@@ -1,5 +1,6 @@
 import sharp from 'sharp'
 import { configurePayrollFonts } from './payrollReportImage.js'
+import { drawableText } from '../../../src/lib/drawableText.js'
 
 // The daily maps overview for the Team group: ONE Russian image sent after the daily maps task has answered
 // every review (docs/agent/maps-sync.md "Daily map reports"; owner rule 2026-12-24): new reviews since the
@@ -240,5 +241,5 @@ export function buildMapsRatingsCardSvg({ stats = {}, date = '', maps = null } =
 
 export async function renderMapsRatingsCard(input) {
   configurePayrollFonts()
-  return sharp(Buffer.from(buildMapsRatingsCardSvg(input))).png().toBuffer()
+  return sharp(Buffer.from(drawableText(buildMapsRatingsCardSvg(input)))).png().toBuffer()
 }

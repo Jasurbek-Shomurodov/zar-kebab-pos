@@ -4,6 +4,7 @@ import { FESTIVE_EVENTS, findFestiveEvent } from '../../../src/lib/festiveEvents
 import { buildFestiveTable, festiveCopy, festivePublicItems, festiveTable } from '../../../src/lib/festiveTables.js'
 import { localizedItemText } from '../../../src/lib/publicSeo.js'
 import { configurePayrollFonts } from './payrollReportImage.js'
+import { drawableText } from '../../../src/lib/drawableText.js'
 import { callTelegramApi, escapeTelegramHtml, sendTelegramMessage, sendTelegramPhoto } from './telegram.js'
 
 // A guest who taps "Send this dasturxon to Telegram" on a festive page (/new-year today, Navruz and
@@ -140,7 +141,7 @@ export async function loadFestiveDishPhotos(rows, fetchImpl = fetch) {
 
 export async function renderFestiveTableImage(built, options) {
   configurePayrollFonts()
-  return sharp(Buffer.from(buildFestiveTableImageSvg(built, options))).png({ compressionLevel: 9 }).toBuffer()
+  return sharp(Buffer.from(drawableText(buildFestiveTableImageSvg(built, options)))).png({ compressionLevel: 9 }).toBuffer()
 }
 
 function guestName(user) {

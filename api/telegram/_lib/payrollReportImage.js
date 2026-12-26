@@ -3,6 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { drawableText } from '../../../src/lib/drawableText.js'
+import { SYMBOL_FONT_BASE64 } from '../../../src/lib/symbolFont.js'
 import { formatLongDate } from '../../../src/lib/dateFormat.js'
 import { formatSalaryNotificationAmount } from './salaryMessages.js'
 
@@ -35,11 +37,15 @@ export function configurePayrollFonts() {
   )
   const configDirectory = join(tmpdir(), 'zar-kebab-fontconfig')
   const configPath = join(configDirectory, 'fonts.conf')
-  mkdirSync(configDirectory, { recursive: true })
+  const symbolDirectory = join(configDirectory, 'fonts')
+  mkdirSync(symbolDirectory, { recursive: true })
+  // Fontconfig takes the arrows and ticks Noto Sans lacks from this second font.
+  writeFileSync(join(symbolDirectory, 'ZarSymbols.ttf'), Buffer.from(SYMBOL_FONT_BASE64, 'base64'))
   writeFileSync(configPath, `<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig>
   <dir>${escapeFontConfigPath(fontDirectory)}</dir>
+  <dir>${escapeFontConfigPath(symbolDirectory)}</dir>
   <cachedir>${escapeFontConfigPath(join(tmpdir(), 'zar-kebab-font-cache'))}</cachedir>
   <config></config>
 </fontconfig>`)
@@ -443,6 +449,6 @@ export function buildDailyPayrollGroupReportCaption(date) {
 
 export async function buildDailyPayrollGroupReportPng(summary, date) {
   configurePayrollFonts()
-  const svg = buildDailyPayrollGroupReportSvg(summary, date)
+  const svg = drawableText(buildDailyPayrollGroupReportSvg(summary, date))
   return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer()
 }

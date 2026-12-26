@@ -1,5 +1,6 @@
 import sharp from 'sharp'
 import { configurePayrollFonts } from './payrollReportImage.js'
+import { drawableText } from '../../../src/lib/drawableText.js'
 import { formatSalaryNotificationAmount } from './salaryMessages.js'
 import { formatLongDate } from '../../../src/lib/dateFormat.js'
 
@@ -35,7 +36,7 @@ export function buildEmployeePayrollImageSvg(profile, date, startDate) {
 
 async function render(svg) {
   configurePayrollFonts()
-  return sharp(Buffer.from(svg)).png().toBuffer()
+  return sharp(Buffer.from(drawableText(svg))).png().toBuffer()
 }
 export const renderTeamKpiImage = event => render(buildTeamKpiImageSvg(event))
 export const renderEmployeePayrollImage = (profile, date) => render(buildEmployeePayrollImageSvg(profile, date))

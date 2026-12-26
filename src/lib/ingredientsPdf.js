@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf'
+import { drawSymbolsInPdf } from './pdfText.js'
 import fontUrl from 'notosans-fontface/fonts/NotoSans-Regular.ttf?url'
 import { bazaarCategoryLabel, bazaarUnitLabel } from './bazaar.js'
 import { formatCurrency } from './formatCurrency.js'
@@ -12,7 +13,7 @@ export async function createIngredientsPdf(ingredients, labels, lang, filters) {
   const doc = new jsPDF({ compress: true })
   doc.addFileToVFS('NotoSans.ttf', btoa(binary))
   doc.addFont('NotoSans.ttf', 'NotoSans', 'normal')
-  doc.setFont('NotoSans')
+  drawSymbolsInPdf(doc, 'NotoSans')
   doc.setProperties({ title: `Zar Kebab - ${labels.title}` })
   const columns = [12, 77, 115, 138, 178]
   const widths = [65, 38, 23, 40, 20]

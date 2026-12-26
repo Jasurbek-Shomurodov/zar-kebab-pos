@@ -1,10 +1,8 @@
 import sharp from 'sharp'
 import { inferOrderType, orderTypeLabel } from '../../../src/lib/orderTypes.js'
 import { getRussianOrderItemDisplayName } from './orderStatusMessages.js'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { drawableText } from '../../../src/lib/drawableText.js'
+import { configurePayrollFonts } from './payrollReportImage.js'
 import { formatDateTime, formatLongDate } from '../../../src/lib/dateFormat.js'
 import { formatCurrency } from '../../../src/lib/formatCurrency.js'
 import { getOrderItemUnitPrice } from '../../../src/lib/priceModes.js'
@@ -24,7 +22,6 @@ import {
 } from '../../../src/lib/bazaar.js'
 
 const WIDTH = 1200
-let fontsConfigured = false
 
 const BAZAAR_COPY = {
   uz: {
@@ -52,17 +49,6 @@ function escapeSvg(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
   })[character])
-}
-
-function configureFonts() {
-  if (fontsConfigured) return
-  const fontDirectory = fileURLToPath(new URL('../../../node_modules/notosans-fontface/fonts/', import.meta.url))
-  const configDirectory = join(tmpdir(), 'zar-kebab-fontconfig')
-  const configPath = join(configDirectory, 'fonts.conf')
-  mkdirSync(configDirectory, { recursive: true })
-  writeFileSync(configPath, `<?xml version="1.0"?><fontconfig><dir>${escapeSvg(fontDirectory)}</dir><cachedir>${escapeSvg(join(tmpdir(), 'zar-kebab-font-cache'))}</cachedir><config></config></fontconfig>`)
-  process.env.FONTCONFIG_FILE = configPath
-  fontsConfigured = true
 }
 
 function quantity(value) {
@@ -381,21 +367,21 @@ export function buildDailyIngredientConsumptionReportCaption(date) {
 }
 
 export async function buildDailyBazaarReportPng(purchases, date, language = 'ru') {
-  configureFonts()
-  return sharp(Buffer.from(buildDailyBazaarReportSvg(purchases, date, language))).png({ compressionLevel: 9 }).toBuffer()
+  configurePayrollFonts()
+  return sharp(Buffer.from(drawableText(buildDailyBazaarReportSvg(purchases, date, language)))).png({ compressionLevel: 9 }).toBuffer()
 }
 
 export async function buildDailyIngredientConsumptionReportPng(summary, date) {
-  configureFonts()
-  return sharp(Buffer.from(buildDailyIngredientConsumptionReportSvg(summary, date))).png({ compressionLevel: 9 }).toBuffer()
+  configurePayrollFonts()
+  return sharp(Buffer.from(drawableText(buildDailyIngredientConsumptionReportSvg(summary, date)))).png({ compressionLevel: 9 }).toBuffer()
 }
 
 export async function buildOpenOrdersReportPng(orders) {
-  configureFonts()
-  return sharp(Buffer.from(buildOpenOrdersReportSvg(orders))).png({ compressionLevel: 9 }).toBuffer()
+  configurePayrollFonts()
+  return sharp(Buffer.from(drawableText(buildOpenOrdersReportSvg(orders)))).png({ compressionLevel: 9 }).toBuffer()
 }
 
 export async function buildDailySalesMixReportPng(mix, date) {
-  configureFonts()
-  return sharp(Buffer.from(buildDailySalesMixReportSvg(mix, date))).png({ compressionLevel: 9 }).toBuffer()
+  configurePayrollFonts()
+  return sharp(Buffer.from(drawableText(buildDailySalesMixReportSvg(mix, date)))).png({ compressionLevel: 9 }).toBuffer()
 }
