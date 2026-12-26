@@ -45,9 +45,9 @@ function itemDescription(item) {
 }
 
 // Pure: POS categories/items -> { name, currency, priceMode, sections: [{ name, items: [{ id, name, description, price }] }] }.
-// What stays listed matches the other maps: only archived dishes and categories leave (loadPosMenu already
-// drops them; rows that still carry deleted_at are skipped too), Frozen-shop never arrives, and the
-// excluded categories (Utensils, Corporate set) are never listed.
+// What stays listed matches the other maps: loadPosMenu (publicMenuOnly) already drops archived,
+// hidden and cashier-only dishes and hidden categories (rows that still carry deleted_at are skipped
+// too), Frozen-shop never arrives, and the excluded categories (Utensils, Corporate set) are never listed.
 export function buildTripAdvisorMenu(categories, items, options = {}) {
   const excluded = options.excludedCategories || excludedCategoryNames()
   const sections = []

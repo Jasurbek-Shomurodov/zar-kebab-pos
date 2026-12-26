@@ -24,9 +24,9 @@ After replies, `npm run maps:report -- --all --dir=/tmp` (`scripts/maps-report.m
 
 ## Menu sync
 
-`npm run maps:menu` syncs every map in `PROVIDER_INFO`; a new map is an entry there and in `FILE_MAPS` (baseline file, parser) plus its builder. Google (api): published from this Mac (`runGoogleMenuSync`, `GOOGLE_BUSINESS_*`). Yandex (upload) and 2GIS (link) are built from the live feed; TripAdvisor reads Supabase (service key; English names are not in the feed); a failed read skips only it. Each file is diffed against its committed copy; `deliverables/maps-sync-state.json` holds each map's last menu hash (a map holding it is skipped). After uploading, `npm run maps:menu -- --uploaded --provider=<maps uploaded>` records the state and sends the menu-diff PNG to Team. Commit the deliverables and state. Empty lists are refused (an upload replaces the list).
+`npm run maps:menu` syncs every map in `PROVIDER_INFO`; a new map is an entry there and in `FILE_MAPS` (baseline file, parser) plus its builder. Google (api): published from this Mac (`runGoogleMenuSync`, `GOOGLE_BUSINESS_*`). Yandex (upload) and 2GIS (link) are built from the live feed; TripAdvisor reads Supabase (service key; feed lacks English); a failed read skips only it. Each file is diffed against its committed copy; `deliverables/maps-sync-state.json` holds each map's last hash (match = skipped). After uploading, `npm run maps:menu -- --uploaded --provider=<maps uploaded>` records the state and sends the menu-diff PNG to Team. Commit the deliverables and state. Empty lists are refused (an upload replaces the list).
 
-Only archived dishes and categories leave; stop-list, public-hidden and Бизнес-ланч stay (owner rule). Frozen-shop, Utensils, Corporate set never listed.
+Maps = public menu (`publicMenuOnly`, owner 2026-12-26): no archived, public-hidden, cashier-only or hidden-category dishes; stop-list stays. Never Frozen-shop, Utensils, Corporate set.
 
 Prices: Yandex regular; Google, 2GIS, TripAdvisor tourist (`calculateUnitPrice(…, PRICE_MODE_TOURIST)`: ×1.2 to 1000, owner rule 2026-11-28).
 

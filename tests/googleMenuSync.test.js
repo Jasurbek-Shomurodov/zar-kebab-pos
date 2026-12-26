@@ -224,3 +224,25 @@ test('a dish named in one language only is published with that name everywhere, 
   assert.deepEqual(broth.labels.map(label => label.description), ['Наваристый', 'Наваристый', 'Наваристый'])
   for (const label of broth.labels) assert.ok(label.displayName, `no empty ${label.languageCode} label`)
 })
+
+test('maps list only what the public menu shows: archived, hidden, cashier-only and hidden-category dishes leave', async () => {
+  const { publicMenuOnly } = await import('../api/_lib/posMenu.js')
+  const categories = [
+    { id: 'c1', name_en: 'Shashlik' },
+    { id: 'c2', name_en: 'Business lunch', hidden: true },
+    { id: 'c3', name_en: 'Frozen', frozen_shop: true },
+    { id: 'c4', name_en: 'Old', deleted_at: '2026-01-01' },
+  ]
+  const items = [
+    { id: 'shown', category_id: 'c1', available: false },
+    { id: 'hidden', category_id: 'c1', public_hidden: true },
+    { id: 'cashier', category_id: 'c1', cashier_only: true },
+    { id: 'archived', category_id: 'c1', deleted_at: '2026-12-01' },
+    { id: 'lunch', category_id: 'c2' },
+    { id: 'frozen', category_id: 'c3' },
+    { id: 'old', category_id: 'c4' },
+  ]
+  const menu = publicMenuOnly(categories, items)
+  assert.deepEqual(menu.categories.map(c => c.id), ['c1'])
+  assert.deepEqual(menu.items.map(i => i.id), ['shown'], 'stop-list (unavailable) dishes stay listed')
+})

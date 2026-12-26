@@ -7,6 +7,7 @@ const DEFAULT_EXCLUDED_CATEGORIES = 'Utensils,Corporate set'
 const ITEM_COLUMNS = [
   'id', 'category_id', 'name_uz', 'name_ru', 'name_en', 'description_uz', 'description_ru', 'description_en',
   'price', 'image_url', 'sort_order', 'option_groups', 'grams', 'millilitres', 'litres', 'kcal', 'serves',
+  'public_hidden', 'cashier_only',
 ].join(',')
 
 export function clean(value) {
@@ -47,11 +48,23 @@ export function excludedCategoryNames(env = process.env) {
 
 export async function loadPosMenu(supabase) {
   const [{ data: categories, error: categoryError }, { data: items, error: itemError }] = await Promise.all([
-    supabase.from('menu_categories').select('id,name_uz,name_ru,name_en,sort_order,frozen_shop').is('deleted_at', null),
+    supabase.from('menu_categories').select('id,name_uz,name_ru,name_en,sort_order,frozen_shop,hidden').is('deleted_at', null),
     loadSalaryRows(() => supabase.from('menu_items').select(ITEM_COLUMNS).is('deleted_at', null)),
   ])
   if (categoryError) throw categoryError
   if (itemError) throw itemError
   // Frozen half-prepared meals (272) are a retail line with their own site page, not the cafe menu.
-  return { categories: (categories || []).filter(category => !category.frozen_shop), items: items || [] }
+  return publicMenuOnly((categories || []).filter(category => !category.frozen_shop), items || [])
+}
+
+// The maps show what the public website menu shows (owner rule 2026-12-26, same boundary as the
+// public RLS policy in 241): archived, hidden-category, "hide from public menu" and cashier-only dishes
+// never leave the POS. Stop-list dishes stay listed. Frozen-shop categories are dropped here too.
+export function publicMenuOnly(categories, items) {
+  const shown = categories.filter(category => !category.deleted_at && !category.hidden && !category.frozen_shop)
+  const shownIds = new Set(shown.map(category => category.id))
+  return {
+    categories: shown,
+    items: items.filter(item => !item.deleted_at && !item.public_hidden && !item.cashier_only && shownIds.has(item.category_id)),
+  }
 }
