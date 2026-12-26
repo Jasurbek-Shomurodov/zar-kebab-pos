@@ -4,10 +4,11 @@ import { TELEGRAM_LINK_COLUMNS, connectedTelegramLinks } from '../src/lib/employ
 import { readFileSync } from 'node:fs'
 import { getActiveKpiAccounts } from '../src/lib/dailyKpi.js'
 import { loadSalaryRows, getSalaryLedgerLoadError } from '../src/lib/salaryData.js'
+import { loadOpenAttendance, withUnconfirmedDates } from '../src/lib/openAttendance.js'
 import { compareSalaryAbsencesNewestFirst } from '../src/lib/salaryTransactions.js'
 import { buildSalaryHistoryEntries } from '../src/lib/salaryHistory.js'
 import {
-  getSalaryBalance, getTotalSalaryDue, getSalaryAccruedAmount,
+  getSalaryBalance, getSalaryPaymentLimit, getTotalSalaryDue, getSalaryAccruedAmount,
   buildSalaryPaymentExpenseRows, buildSalaryBonusExpenseRows,
   getSelectedMonthSalaryOperatingSummary,
 } from '../src/lib/expenses.js'
@@ -73,6 +74,7 @@ async function loadPage(page, tables) {
   let error = ''
   const dependencies = {
     supabase: mockDb(tables), employeeId, today, loadSalaryRows, getSalaryLedgerLoadError, buildSalaryHistoryEntries,
+    loadOpenAttendance, withUnconfirmedDates,
     setEmployees: value => { employees = value },
     setSalaryProfiles: value => { employees = value },
     setEmployee: value => { employees = [value] },
@@ -217,5 +219,36 @@ test('rate deletion confirms, retracts Telegram first, checks the exact row and 
     }
     if (scenario === 'telegram-error') assert.ok(!calls.includes('delete'))
     if (['telegram-error', 'database-error', 'missing'].includes(scenario)) assert.ok(error)
+  }
+})
+
+test('a Salaries page left open overnight refreshes the absence the morning job recorded', async () => {
+  const [day, next] = ['2026-12-25', '2026-12-26']
+  const row = (extra, id = 'r1') => ({ id, salary_profile_id: employeeId, ...extra })
+  const tables = {
+    employee_salary_rates: [row({ effective_from: '2026-12-24', amount: 300_000, rate_unit: 'daily' })],
+    employee_salary_payments: [], employee_salary_bonuses: [], employee_salary_fines: [],
+    // Recorded at 08:00 on the 26th, after the page had loaded.
+    employee_salary_absences: [row({ absence_date: day })],
+    employee_attendance_checkins: [], employee_work_mode_changes: [],
+  }
+  const stale = {
+    id: employeeId, joined_at: '2026-12-24', is_active: true, profile: { full_name: 'Test' },
+    rates: tables.employee_salary_rates, payments: [], bonuses: [], fines: [], absences: [], unconfirmed_dates: [day],
+  }
+  const refresh = (db, set = () => {}) => pageFunction('Salaries', 'refreshSalaryLedger', {
+    supabase: db, loadSalaryRows, getSalaryLedgerLoadError, withUnconfirmedDates,
+    loadOpenAttendance: (client, ids) => loadOpenAttendance(client, ids, new Date('2026-12-26T05:00:00Z')),
+    composeSalaryProfiles: pageFunction('Salaries', 'composeSalaryProfiles', {}, false),
+    setSalaryProfiles: set, console: { error() {} },
+  })(stale)
+  let state = [stale]
+  const refreshed = await refresh(mockDb(tables), update => { state = update(state) })
+  assert.deepEqual(refreshed.unconfirmed_dates, [next])
+  assert.equal(getSalaryPaymentLimit(refreshed, next, next), 300_000)
+  assert.equal(state[0], refreshed)
+  assert.equal(refreshed.profile.full_name, 'Test')
+  for (const table of Object.keys(tables)) {
+    assert.equal(await refresh(mockDb(tables, name => name === table)), null, table)
   }
 })

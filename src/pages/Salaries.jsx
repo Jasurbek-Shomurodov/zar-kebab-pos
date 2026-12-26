@@ -9,6 +9,7 @@ import TelegramLinkQr from '../components/TelegramLinkQr'
 import { useApp } from '../store/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { loadOpenAttendance, withUnconfirmedDates } from '../lib/openAttendance'
 import { getSalaryLedgerLoadError, isMissingSalaryMigration, loadSalaryRows } from '../lib/salaryData'
 import { formatCurrency } from '../lib/formatCurrency'
 import { formatMoneyInput, normalizeMoneyInput } from '../lib/moneyInput'
@@ -27,6 +28,7 @@ import {
   expensePaymentMethodLabel,
   getSalaryAbsenceDates,
   getSalaryBalance,
+  getSalaryConfirmedBalance,
   getSalaryDue,
   getSalaryPaymentLimit,
   getTotalSalaryDue,
@@ -764,7 +766,7 @@ export default function Salaries() {
     setError('')
     setLoadError('')
     try {
-      const [teamRes, profileRes, rateRes, paymentRes, bonusRes, fineRes, absenceRes, telegramLinkRes] = await Promise.all([
+      const [teamRes, profileRes, rateRes, paymentRes, bonusRes, fineRes, absenceRes, attendanceRes, telegramLinkRes] = await Promise.all([
         supabase.from('profiles').select('id, full_name, email, role, status, created_at').order('full_name'),
         loadSalaryRows(() => supabase.from('employee_salary_profiles').select('*').order('employee_name')),
         loadSalaryRows(() => supabase.from('employee_salary_rates').select('*').order('effective_from', { ascending: false })),
@@ -772,10 +774,11 @@ export default function Salaries() {
         loadSalaryRows(() => supabase.from('employee_salary_bonuses').select('*').order('bonus_date', { ascending: false })),
         loadSalaryRows(() => supabase.from('employee_salary_fines').select('*').order('fine_date', { ascending: false })),
         loadSalaryRows(() => supabase.from('employee_salary_absences').select('*').order('absence_date', { ascending: false })),
+        loadOpenAttendance(supabase),
         supabase.from('employee_salary_telegram_links').select('salary_profile_id, telegram_user_id, linked_at, notifications_enabled'),
         refreshTelegram ? loadTelegramDeliveryData() : Promise.resolve(),
       ])
-      const err = getSalaryLedgerLoadError([profileRes, rateRes, paymentRes, bonusRes, absenceRes], fineRes)
+      const err = getSalaryLedgerLoadError([profileRes, rateRes, paymentRes, bonusRes, absenceRes, attendanceRes], fineRes)
       if (err) {
         console.error('[salaries] ledger load failed:', err)
         setLoadError(isMissingSalaryMigration(err) ? 'migration' : 'loadFailed')
@@ -785,7 +788,8 @@ export default function Salaries() {
         if (fineRes.error) setError('migration')
         const teamRows = teamRes.data || []
         setSalaryProfiles(composeSalaryProfiles(profileRes.data || [], rateRes.data || [], paymentRes.data || [], bonusRes.data || [], fineRes.data || [], absenceRes.data || [], teamRows)
-          .filter(salaryProfile => !salaryProfile.deleted_at))
+          .filter(salaryProfile => !salaryProfile.deleted_at)
+          .map(salaryProfile => withUnconfirmedDates(salaryProfile, attendanceRes)))
         setTelegramLinks(telegramLinkRes.error ? [] : telegramLinkRes.data || [])
       }
     } catch (caught) {
@@ -1059,7 +1063,7 @@ export default function Salaries() {
   const monthlyPayrollTotal = useMemo(() => getTotalMonthlySalaryCommitment(salaryProfiles, today), [salaryProfiles, today])
   const selectedTransactionProfile = salaryProfiles.find(item => item.id === transactionForm.salary_profile_id)
   const selectedTransactionBalance = selectedTransactionProfile
-    ? getSalaryBalance(selectedTransactionProfile, transactionForm.paid_date || today)
+    ? getSalaryConfirmedBalance(selectedTransactionProfile, transactionForm.paid_date || today)
     : null
   const selectedAbsenceProfile = salaryProfiles.find(item => item.id === absenceForm.salary_profile_id)
   const selectedAbsenceDate = String(absenceForm.absence_date || today).slice(0, 10)
@@ -1089,8 +1093,36 @@ export default function Salaries() {
     setTelegramDeliveryPage(current => Math.min(current, telegramDeliveryPageCount))
   }, [telegramDeliveryPageCount])
 
+  // The whole ledger, not only check-ins: once the morning job has closed a day,
+  // only its new absence says that day is unpaid.
+  async function refreshSalaryLedger(salaryProfile) {
+    const rows = table => loadSalaryRows(() => supabase.from(table).select('*').eq('salary_profile_id', salaryProfile.id))
+    const [rateRes, paymentRes, bonusRes, fineRes, absenceRes, attendanceRes] = await Promise.all([
+      rows('employee_salary_rates'),
+      rows('employee_salary_payments'),
+      rows('employee_salary_bonuses'),
+      rows('employee_salary_fines'),
+      rows('employee_salary_absences'),
+      loadOpenAttendance(supabase, [salaryProfile.id]),
+    ])
+    const err = getSalaryLedgerLoadError([rateRes, paymentRes, bonusRes, absenceRes, attendanceRes], fineRes)
+    if (err) {
+      console.error('[salaries] ledger refresh failed:', err)
+      return null
+    }
+    const [composed] = composeSalaryProfiles([salaryProfile], rateRes.data, paymentRes.data, bonusRes.data, fineRes.data, absenceRes.data)
+    const refreshed = withUnconfirmedDates({ ...composed, profile: salaryProfile.profile }, attendanceRes)
+    setSalaryProfiles(current => current.map(item => (item.id === refreshed.id ? refreshed : item)))
+    return refreshed
+  }
+
+  // A check-in made while this page is open raises the limit of the chosen employee.
+  useEffect(() => {
+    if (selectedTransactionProfile) void refreshSalaryLedger(selectedTransactionProfile)
+  }, [transactionForm.salary_profile_id]) // eslint-disable-line react-hooks/exhaustive-deps
+
   async function addTransaction() {
-    const salaryProfile = salaryProfiles.find(item => item.id === transactionForm.salary_profile_id)
+    let salaryProfile = salaryProfiles.find(item => item.id === transactionForm.salary_profile_id)
     if (!salaryProfile) return
     const paidDate = transactionForm.paid_date || today
     const due = getSalaryDue(salaryProfile, paidDate)
@@ -1103,6 +1135,16 @@ export default function Salaries() {
     if (!canManage || amount <= 0 || (isSalaryEntryNoteRequired(entryType) && countNoteWords(reason) < MIN_NOTE_WORDS) || !canRecordSalaryTransaction(salaryProfile, entryType, paidDate)) return
     setError('')
     setMessage('')
+    if (entryType === 'payment') {
+      // The page may have been open since before the check-in: decide on the current ledger.
+      setSaving('payment-create')
+      salaryProfile = await refreshSalaryLedger(salaryProfile)
+      setSaving('')
+      if (!salaryProfile) {
+        setError('loadFailed')
+        return
+      }
+    }
     // The owner's rule (14 Dec 2026): a salary payment never exceeds the balance; more than that is an advance.
     if (entryType === 'payment' && amount > getSalaryPaymentLimit(salaryProfile, paidDate, today)) {
       setError('paymentOverBalance')
@@ -1216,7 +1258,7 @@ export default function Salaries() {
         entry_type: entryType,
         salary_profile_id: keepSelected ? current.salary_profile_id : '',
         amount: keepSelected && entryType === 'payment'
-          ? String(getSalaryDue(selectedProfile, paidDate) || '')
+          ? String(getSalaryPaymentLimit(selectedProfile, paidDate, today) || '')
           : '',
         note: '',
       }
@@ -1376,7 +1418,7 @@ export default function Salaries() {
                           const selectedProfile = salaryProfiles.find(item => item.id === event.target.value)
                           const nextPaidDate = transactionForm.paid_date || today
                           const due = selectedProfile && transactionForm.entry_type === 'payment'
-                            ? getSalaryDue(selectedProfile, nextPaidDate)
+                            ? getSalaryPaymentLimit(selectedProfile, nextPaidDate, today)
                             : ''
                           setTransactionForm(current => ({
                             ...current,
@@ -1410,7 +1452,7 @@ export default function Salaries() {
                         const nextPaidDate = value
                         const selectedProfile = salaryProfiles.find(item => item.id === transactionForm.salary_profile_id)
                         const due = selectedProfile && transactionForm.entry_type === 'payment'
-                          ? getSalaryDue(selectedProfile, nextPaidDate)
+                          ? getSalaryPaymentLimit(selectedProfile, nextPaidDate, today)
                           : ''
                         setTransactionForm(current => ({
                           ...current,

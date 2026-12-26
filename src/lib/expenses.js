@@ -665,13 +665,25 @@ export function getSalaryDue(salaryProfile, dateTo = todayExpenseDate()) {
   return Math.max(0, getSalaryBalance(salaryProfile, dateTo))
 }
 
+// The balance to tell an employee or pay out: the ledger without base pay for
+// open days that have no QR check-in yet (`unconfirmed_dates`, openAttendance.js).
+// Reports and totals keep using `getSalaryBalance`.
+export function getSalaryConfirmedBalance(salaryProfile, dateTo = todayExpenseDate()) {
+  return (salaryProfile?.unconfirmed_dates || []).reduce((balance, date) => (
+    date <= dateTo ? balance - getSalaryAccruedAmount(salaryProfile, date, date) : balance
+  ), getSalaryBalance(salaryProfile, dateTo))
+}
+
 // The most one salary payment may be: what the employee is owed. Checked on the
 // payment's date and on today, so a back-dated payment cannot hand out money
 // that later payments already covered. Paying above it is an advance, which is
 // recorded on purpose with its own kind (migration 302), never a salary payment.
 export function getSalaryPaymentLimit(salaryProfile, paidDate = todayExpenseDate(), today = todayExpenseDate()) {
   const date = String(paidDate || today).slice(0, 10)
-  return Math.min(getSalaryDue(salaryProfile, date), getSalaryDue(salaryProfile, today > date ? today : date))
+  return Math.max(0, Math.min(
+    getSalaryConfirmedBalance(salaryProfile, date),
+    getSalaryConfirmedBalance(salaryProfile, today > date ? today : date)
+  ))
 }
 
 export function canRecordSalaryTransaction(salaryProfile, entryType = 'payment', asOfDate = todayExpenseDate()) {

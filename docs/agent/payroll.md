@@ -17,17 +17,18 @@
 
 - `208`: rate insert/update/delete audits; history labels creator/deleter. `209`: owner-only rate deletion; refresh balances/history, keep audits. Test: `tests/salaryRateHistory.test.js`.
 
-- Employees: hiring (`NewEmployeeDialog.jsx`), salary/KPI edits: `tests/employeeEditDialog.test.js`.
+- Hiring (`NewEmployeeDialog.jsx`), edits: `tests/employeeEditDialog.test.js`.
 
 ## Ledger
 
 - Separate payments, bonuses, fines, absences, rates.
-- `getSalaryBalance()`: signed ledger: base salary plus accruing manual/KPI bonuses, minus payments and fines; excess carries negative.
-- `getSalaryDue()`: one employee's nonnegative liability; `getTotalSalaryDue()` sums it per employee.
+- `getSalaryBalance()`: signed: base + accruing manual/KPI bonuses − payments − fines.
+- `getSalaryDue()`: nonnegative liability; `getTotalSalaryDue()` sums it.
+- `getSalaryConfirmedBalance()` (Telegram due, payment limit): today (`openAttendance.js`) pays only after check-in or Remote; read failure = error. Test: `tests/salaryConfirmedBalance.test.js`.
 - `302`: payment ≤ `getSalaryPaymentLimit()` (UI); more = Avans (`payment_kind`). Test: `tests/salaryPaymentKind.test.js`.
 - Notes ≥5 words, except plain payments (`isSalaryEntryNoteRequired`).
 - History: effective date, newest `created_at`.
-- Page payroll ledgers via `src/lib/salaryData.js`; include accrued bonuses and remove deleted bonuses from balance state. Test: `tests/salaryBalanceConsistency.test.js`.
+- Page ledgers via `src/lib/salaryData.js`; deleted bonuses leave balance state. Test: `tests/salaryBalanceConsistency.test.js`.
 
 ## Adjustments
 
@@ -70,10 +71,10 @@
 
 ## Meals
 
-- `average_daily_employee_meal_uzs` is per present employee per day, not one restaurant total.
-- `employee_daily_meal_expenses` freezes completed-day rate, present count and total; reports use it, never today's setting. One-time backfill, never recalculated.
+- `average_daily_employee_meal_uzs`: per present employee per day.
+- `employee_daily_meal_expenses` freezes completed-day rate, present count and total; reports use it, never today's setting. Never recalculated.
 - Absences/employment dates set attendance; no future dates.
-- Cron repairs meal dates in bounded batches.
+- Cron repairs meal dates in batches.
 - `296`: info only in money figures (food is in Bazaar); recipe-based daily summary/break-even subtract.
 
 - `210`: [salary orders](salary-orders.md).

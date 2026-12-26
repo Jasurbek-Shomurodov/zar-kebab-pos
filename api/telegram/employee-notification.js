@@ -14,9 +14,11 @@ import {
   buildSalaryTeamEventMessage,
   getEmployeePaymentConfirmationCopy,
 } from './_lib/paymentMessages.js'
-import { getDailySalaryNotificationSummary, getTashkentDate } from './_lib/salaryMessages.js'
+import { getTashkentDate } from './_lib/salaryMessages.js'
 import { loadOrderSalaryBalances } from './_lib/orderSalaryBalances.js'
 import { loadSalaryProfiles } from './_lib/salaryProfileData.js'
+import { getSalaryConfirmedBalance } from '../../src/lib/expenses.js'
+import { loadOpenAttendance, withUnconfirmedDates } from '../../src/lib/openAttendance.js'
 import { replyTelegramRemovedNotice, sendTelegramMessage, sendTelegramPhoto, telegramOriginalMessageMissing } from './_lib/telegram.js'
 import { deliverTeamDailyKpi, retractTeamDailyKpiItem } from './_lib/teamDailyKpiDelivery.js'
 import {
@@ -1003,6 +1005,14 @@ async function notifySalaryEvent(supabase, user, actorName, type, eventId) {
   })
 }
 
+// Today counts only after a QR check-in (or Remote). A failed attendance read
+// fails the delivery, which can be retried, instead of sending a wrong balance.
+async function loadRemainingSalaryDue(supabase, salaryProfile) {
+  const attendance = await loadOpenAttendance(supabase, [salaryProfile.id])
+  if (attendance.error) throw attendance.error
+  return getSalaryConfirmedBalance(withUnconfirmedDates(salaryProfile, attendance), getTashkentDate())
+}
+
 async function notifyLoadedSalaryEvent(supabase, type, event, {
   includeEmployee = true,
   includeGroup = true,
@@ -1025,7 +1035,7 @@ async function notifyLoadedSalaryEvent(supabase, type, event, {
       }
     : event
   const remainingDue = salaryProfile
-    ? getDailySalaryNotificationSummary(salaryProfile, getTashkentDate()).due
+    ? await loadRemainingSalaryDue(supabase, salaryProfile)
     : 0
   const groupDelivery = includeGroup
     ? deliverSalaryGroupEvent(supabase, type, salaryEvent, remainingDue)
@@ -1344,7 +1354,7 @@ async function notifyPayment(supabase, user, paymentId, salaryOrderOnly = false)
     const salaryProfiles = await loadSalaryProfiles(supabase, [payment.salary_profile_id])
     const salaryProfile = salaryProfiles.get(payment.salary_profile_id)
     const remainingDue = salaryProfile
-      ? getDailySalaryNotificationSummary(salaryProfile, getTashkentDate()).due
+      ? await loadRemainingSalaryDue(supabase, salaryProfile)
       : 0
     const paymentWithEmployee = {
       ...payment,
