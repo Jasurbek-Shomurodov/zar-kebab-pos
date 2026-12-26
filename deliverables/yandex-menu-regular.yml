@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<yml_catalog date="2026-12-23T06:14:18+00:00">
+<yml_catalog date="2026-12-26T05:05:24+00:00">
   <shop>
     <name>Zar Kebab</name>
     <company>Zar Kebab</company>
@@ -9,20 +9,19 @@
     </currencies>
     <categories>
       <category id="1">Завтраки</category>
-      <category id="2">Бизнес-ланч</category>
-      <category id="3">Шашлык</category>
-      <category id="4">Первые блюда</category>
-      <category id="5">Комбо-наборы</category>
-      <category id="6">Салаты</category>
-      <category id="7">Вторые блюда</category>
-      <category id="8">Гарниры</category>
-      <category id="9">Хлеб</category>
-      <category id="10">Напитки</category>
-      <category id="11">Газированные напитки</category>
-      <category id="12">Кофе</category>
-      <category id="13">Десерты</category>
-      <category id="14">Чай</category>
-      <category id="15">Алкоголь</category>
+      <category id="2">Шашлык</category>
+      <category id="3">Первые блюда</category>
+      <category id="4">Комбо-наборы</category>
+      <category id="5">Салаты</category>
+      <category id="6">Вторые блюда</category>
+      <category id="7">Гарниры</category>
+      <category id="8">Хлеб</category>
+      <category id="9">Напитки</category>
+      <category id="10">Газированные напитки</category>
+      <category id="11">Кофе</category>
+      <category id="12">Десерты</category>
+      <category id="13">Чай</category>
+      <category id="14">Алкоголь</category>
     </categories>
     <offers>
       <offer id="zk-english-breakfast">
@@ -105,82 +104,10 @@
         <description>Классическая яичница из 2 яиц с нежным белком и аппетитным желтком.</description>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1787034578692-1787661996257-jxgc8a5h.png</picture>
       </offer>
-      <offer id="i1782373232835">
-        <name>Сет &quot;Чечевица&quot;</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>2</categoryId>
-        <price>45000</price>
-        <currencyId>UZS</currencyId>
-        <description>Сытный комбо-набор, в который входят чечевичный суп, шашлык из рубленого мяса, свежий салат, хлеб и освежающий компот. Вкусный и полноценный обед в одном наборе!</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782373232835-1796543642889-fo1zemru.png</picture>
-      </offer>
-      <offer id="i1782372544198">
-        <name>Заркебаб сет</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>2</categoryId>
-        <price>45000</price>
-        <currencyId>UZS</currencyId>
-        <description>Сытный комбо-набор с сочным шашлыком из куриных крылышек, рассыпчатым рисом, картофелем по-деревенски, свежим салатом и освежающим компотом. Вкусный и полноценный обед на любой день!</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782372544198-1796549647235-cwf6964h.png</picture>
-      </offer>
-      <offer id="i1785832155579">
-        <name>Сет с олотской самсой</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>2</categoryId>
-        <price>50000</price>
-        <currencyId>UZS</currencyId>
-        <description>6 традиционных олотских самс, фирменный соус и домашний компот. Отличный выбор для компании или семейного стола.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832155579-1796549287621-pguwqlmd.png</picture>
-      </offer>
-      <offer id="i1785831821783">
-        <name>Сет для любителей шашлыка</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>2</categoryId>
-        <price>77000</price>
-        <currencyId>UZS</currencyId>
-        <description>2 шампура шашлыка из говяжьего фарша, манты, олотская самса, домашний компот, соус и свежий хлеб. Сытный набор для одного человека.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785831821783-1796547922322-a1jzfpp4.png</picture>
-      </offer>
-      <offer id="i1785832213229">
-        <name>Сет с пловом</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>2</categoryId>
-        <price>55000</price>
-        <currencyId>UZS</currencyId>
-        <description>Традиционный узбекский плов с домашним компотом, свежим салатом и горячим хлебом. Сытный и вкусный обед.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832213229-1796543419990-bzmjedqy.png</picture>
-      </offer>
-      <offer id="i1785832252990">
-        <name>Киевский сет</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>2</categoryId>
-        <price>45000</price>
-        <currencyId>UZS</currencyId>
-        <description>Куриный суп, сочная котлета по-киевски, домашний компот, свежий салат и горячий хлеб. Отличный вариант полноценного обеда.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832252990-1794123740046-ppl3tjvb.png</picture>
-      </offer>
-      <offer id="i1785832288791">
-        <name>Национальный обед</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>2</categoryId>
-        <price>45000</price>
-        <currencyId>UZS</currencyId>
-        <description>Мастава, манты, олотская самса, домашний компот, соус и свежий хлеб. Лучшие блюда узбекской кухни в одном сете.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785832288791-1796711360641-9rfnbgab.png</picture>
-      </offer>
-      <offer id="i1782380337074">
-        <name>Сет &quot;Пельмени&quot;</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>2</categoryId>
-        <price>55000</price>
-        <currencyId>UZS</currencyId>
-        <description>Сытный комбо-набор с традиционным супом с чучварой, шашлыком из рубленого мяса, свежим хлебом, салатом и освежающим компотом. Вкусный и сытный обед на каждый день!</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782380337074-1796543502331-pbl3s5np.png</picture>
-      </offer>
       <offer id="i1781174552443">
         <name>Овощной шашлык</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
+        <categoryId>2</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <description>250 г, 270 ккал — Болгарский перец, кабачок, баклажан, кукуруза, помидоры, лук, лимон, растительное масло, соль, специи.</description>
@@ -189,7 +116,7 @@
       <offer id="m3">
         <name>Шашлык из куриного филе</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
+        <categoryId>2</categoryId>
         <price>27000</price>
         <currencyId>UZS</currencyId>
         <description>180 г, 410 ккал — Нежный и сочный шашлык из куриного бедра, замаринованный в ароматных специях и приготовленный на углях.</description>
@@ -198,7 +125,7 @@
       <offer id="i1780395842182">
         <name>Куриные крылышки</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
+        <categoryId>2</categoryId>
         <price>28000</price>
         <currencyId>UZS</currencyId>
         <description>190 г, 450 ккал — Сочные куриные крылышки, замаринованные в ароматных специях и приготовленные на углях. Подаются с луком насыщенным дымным вкусом.</description>
@@ -207,7 +134,7 @@
       <offer id="zk-lamb-ribs">
         <name>Шашлык из говядины</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
+        <categoryId>2</categoryId>
         <price>35000</price>
         <currencyId>UZS</currencyId>
         <description>150 г, 420 ккал — Нежные кусочки говядины, приготовленные на углях, подаются с лавашом, луком и капустным салатом</description>
@@ -216,7 +143,7 @@
       <offer id="i1780399163257">
         <name>Молотый шашлык</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
+        <categoryId>2</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <description>100 г, 210 ккал — Сочный шашлык из рубленого мяса, приготовленный на углях</description>
@@ -225,7 +152,7 @@
       <offer id="i1794677213907">
         <name>Шашлык из баранины</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
+        <categoryId>2</categoryId>
         <price>40000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1794677213907-1794677263653-dofilnv0.jpg</picture>
@@ -233,7 +160,7 @@
       <offer id="i1785853567550">
         <name>Шашлык из корейки</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
+        <categoryId>2</categoryId>
         <price>95000</price>
         <currencyId>UZS</currencyId>
         <description>250 г — Нежная баранья корейка на кости, маринованная в фирменных специях и приготовленная на углях. Сочная, ароматная и с насыщенным мясным вкусом.</description>
@@ -242,34 +169,16 @@
       <offer id="i1785853723033">
         <name>Барбекю</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
+        <categoryId>2</categoryId>
         <price>165000</price>
         <currencyId>UZS</currencyId>
         <description>350 г — Три бараньи корейки, маринованные в фирменных специях и приготовленные на углях. Сочные, нежные и с насыщенным ароматом BBQ.</description>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785853723033-1790270995038-76o601ym.png</picture>
       </offer>
-      <offer id="i1793342039986">
-        <name>Рулет-шашлык</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
-        <price>40000</price>
-        <currencyId>UZS</currencyId>
-        <description>160 г — Нежное и сочное мясо, аккуратно свернутое в рулет, нанизанное на шампур и приготовленное на гриле до золотистой корочки. Ароматные специи и аппетитный дымный аромат придают блюду насыщенный вкус. Каждый кусочек порадует своей сочностью и…</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1793342039986-1793342297839-c71fqelm.png</picture>
-      </offer>
-      <offer id="i1793342318153">
-        <name>Шашлык «Наполеон»</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>3</categoryId>
-        <price>40000</price>
-        <currencyId>UZS</currencyId>
-        <description>160 г — Нежные и сочные тонкие слои говядины аккуратно сворачиваются, нанизываются на шампур и обжариваются на гриле до золотистой корочки. Ароматные специи и насыщенный дымный вкус придают блюду особую изысканность. Подаётся со свежей зеленью…</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1793342318153-1793343772073-vc4yhvm5.png</picture>
-      </offer>
       <offer id="zk-mastava">
         <name>Мастава</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>4</categoryId>
+        <categoryId>3</categoryId>
         <price>35000</price>
         <currencyId>UZS</currencyId>
         <description>250 г, 390 ккал — Традиционный узбекский рисовый суп с говядиной, картофелем, морковью, помидорами и свежей зеленью. Сытный, горячий и по-домашнему вкусный.</description>
@@ -278,7 +187,7 @@
       <offer id="i1779040812644">
         <name>Суп с тефтелями</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>4</categoryId>
+        <categoryId>3</categoryId>
         <price>40000</price>
         <currencyId>UZS</currencyId>
         <description>говяжий фарш, лук, рис, специи, морковь, помидоры, картофель, соль</description>
@@ -287,7 +196,7 @@
       <offer id="i1779039662758">
         <name>Чечевичный суп</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>4</categoryId>
+        <categoryId>3</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <description>Нежный и сытный чечевичный суп с картофелем, морковью, помидорами, чесноком и ароматными специями. Подаётся с хрустящими сухариками, которые делают вкус ещё насыщеннее.</description>
@@ -296,7 +205,7 @@
       <offer id="i1780677222496">
         <name>Пельменный суп</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>4</categoryId>
+        <categoryId>3</categoryId>
         <price>42000</price>
         <currencyId>UZS</currencyId>
         <description>250 г, 420 ккал — Сытный горячий суп с говядиной, пельменями, картофелем, морковью, нутом и свежей зеленью. Насыщенный, ароматный и по-домашнему вкусный.</description>
@@ -305,7 +214,7 @@
       <offer id="i1780646280551">
         <name>Окрошка</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>4</categoryId>
+        <categoryId>3</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <description>400 г, 360 ккал — Лёгкое холодное блюдо, приготовленное из мяса, яиц, огурцов, картофеля, зелени и сузьмы</description>
@@ -314,52 +223,16 @@
       <offer id="zk-shorva">
         <name>Кайнатма шурпа</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>4</categoryId>
+        <categoryId>3</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>250 ml, 430 ккал — Традиционный наваристый суп, приготовленный на медленном огне с говядиной, картофелем, морковью, нутом и свежей зеленью. Обладает мягким вкусом и насыщенным ароматом.</description>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/zk_shorva-1793441186956-3a6hyrrg.png</picture>
       </offer>
-      <offer id="i1781345818133">
-        <name>Cет лайт</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>5</categoryId>
-        <price>175000</price>
-        <currencyId>UZS</currencyId>
-        <description>950 г — Шашлык из бедра -1шт Куриные крылышки 1шт Молотый шашлык -2шт Кусковой шашлык -2шт Лепешка -2шт (Для 2-3 человека)</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1781345818133-1787474948087-mx118o3k.png</picture>
-      </offer>
-      <offer id="i1781345889644">
-        <name>Сет комбо молотий</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>5</categoryId>
-        <price>240000</price>
-        <currencyId>UZS</currencyId>
-        <description>1.6 kg, 5290 ккал — Молотый шашлык — 10 шт. Горячая лепёшка — 2 шт. Рассчитано на 3–4 человека</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1781345889644-1787475078733-z29ibi1j.png</picture>
-      </offer>
-      <offer id="i1781345939712">
-        <name>Сет қурутоб</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>5</categoryId>
-        <price>85000</price>
-        <currencyId>UZS</currencyId>
-        <description>350 г — Курутоб — 1 шт Кока-кола 0,5 л - 1 шт (Для 1 человека)</description>
-        <picture>https://www.zarkebab.uz/yandex-photos/i1781345939712-1786548674735-nn7bf3q6.jpg</picture>
-      </offer>
-      <offer id="i1781939800333">
-        <name>Отличный сет</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>5</categoryId>
-        <price>69000</price>
-        <currencyId>UZS</currencyId>
-        <description>Шашлык из куриного бедра - 1 Молотый шашлык - 2 Маленькая лепёшка - 1</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1781939800333-1787475257441-34zvfimt.png</picture>
-      </offer>
       <offer id="i1784037395251">
         <name>Заркебаб aссорти</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>5</categoryId>
+        <categoryId>4</categoryId>
         <price>350000</price>
         <currencyId>UZS</currencyId>
         <description>1.72 kg, 4700 ккал — 2 шашлыка из говядины — 360 г, 2 шашлыка из фарша — 240 г, 2 порции куриных крылышек — 360 г, 2 шашлыка из куриного филе — 360 г, 1 порция картофеля фри — 150 г 1 порция казан-кебаба — 250 г. 2 овощного шашлика</description>
@@ -368,7 +241,7 @@
       <offer id="i1793029163842">
         <name>Большое ассорти от шеф-повара</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>5</categoryId>
+        <categoryId>4</categoryId>
         <price>670000</price>
         <currencyId>UZS</currencyId>
         <description>4 kg — Большое ассорти блюд на гриле, идеально подходящее для компании. В набор входят 2 шашлыка из рубленого мяса, 2 порции куриных крылышек, 2 порции корейки, 4 кёфте, 2 стейка, 2 сосиски, 2 косточки с костным мозгом и порция хрустящего картофеля…</description>
@@ -377,7 +250,7 @@
       <offer id="i1793123309569">
         <name>Зар Ассарти</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>5</categoryId>
+        <categoryId>4</categoryId>
         <price>540000</price>
         <currencyId>UZS</currencyId>
         <description>1.5 kg — Кусовой шашлык — 2 шампура Люля-кебаб — 2 шампура Куриное филе — 2 шампура Люля-кебаб в лаваше — 2 шампура Карейка — 1 порция Куфте — 3 порции Аджика — 60 г Зелень микс — 100 г Помидоры — 150 г 1 овощного шашлика</description>
@@ -386,7 +259,7 @@
       <offer id="i1793123881722">
         <name>Шашлык ассорти</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>5</categoryId>
+        <categoryId>4</categoryId>
         <price>760000</price>
         <currencyId>UZS</currencyId>
         <description>Шашлык из говядины — 3 шт. Шашлык из куриного филе — 4 шт. Шашлык из фарша — 2 шт. Шашлык из баранины — 3 шт. Куриные крылышки — 2 шт. Долма — 1 порция Картофель фри — 2 порции Овощи на гриле — 1 порция Оливки — 40 г Аджика — 60 г Ассорти свежей…</description>
@@ -395,7 +268,7 @@
       <offer id="zk-suzma-salad">
         <name>Салат с сюзьмой</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>19000</price>
         <currencyId>UZS</currencyId>
         <description>150 г, 180 ккал — Нежная густая сюзьма со свежей зеленью и лёгкими специями. Отлично подходит к шашлыку, кебабам и горячим блюдам.</description>
@@ -404,7 +277,7 @@
       <offer id="i1791825226422">
         <name>Салат «Оливье»</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>46000</price>
         <currencyId>UZS</currencyId>
         <description>Классический салат «Оливье» с нарезанными кубиками овощами, нежной говядиной, зелёным горошком и яйцами, заправленный майонезом. Вкусный салат с нежным и гармоничным вкусом.</description>
@@ -413,7 +286,7 @@
       <offer id="i1779036764969">
         <name>Салат Цезарь</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>58000</price>
         <currencyId>UZS</currencyId>
         <description>250 г, 390 ккал — Mорковь айсберг, овощной бульон, жареная курица, персик, помидоры черри, майонез и сахар.</description>
@@ -422,7 +295,7 @@
       <offer id="zk-garden-salad">
         <name>Свежий салат</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>35000</price>
         <currencyId>UZS</currencyId>
         <description>350 г, 80 ккал — Свежий салат из помидоров, красного лука, зелени и лёгких специй. Отлично подходит к шашлыку и горячим блюдам.</description>
@@ -431,7 +304,7 @@
       <offer id="m9">
         <name>Ачичук</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <description>180 г, 120 ккал — Свежий салат из помидоров, красного лука, зелени и лёгких специй</description>
@@ -440,7 +313,7 @@
       <offer id="i1782389149074">
         <name>Айран с овощами</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>20000</price>
         <currencyId>UZS</currencyId>
         <description>Лёгкое и освежающее блюдо из айрана, свежих огурцов, редиса и зелени. Особенно хорошо подходит для жаркой погоды.</description>
@@ -449,7 +322,7 @@
       <offer id="i1780639689683">
         <name>Мужской каприз</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>50000</price>
         <currencyId>UZS</currencyId>
         <description>250 г, 480 ккал — Сытный салат с говяжьим языком, курицей, казы, колбасой, говядиной, сыром и маринованными огурцами. Заправляется нежным соусом и посыпается тёртым сыром.</description>
@@ -458,7 +331,7 @@
       <offer id="i1780641158794">
         <name>Греческий салат</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>50000</price>
         <currencyId>UZS</currencyId>
         <description>350 г, 230 ккал — Свежий овощной салат из листьев салата, огурцов, помидоров черри, красного и зелёного болгарского перца с заправкой из оливкового масла.</description>
@@ -467,7 +340,7 @@
       <offer id="i1780642964998">
         <name>Салат со стейком</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>95000</price>
         <currencyId>UZS</currencyId>
         <description>300 г, 520 ккал — Сочный стейк, красный лук, сладкий перец (красный или зелёный), свежие листья салата, сыр</description>
@@ -476,7 +349,7 @@
       <offer id="i1780643843731">
         <name>Хрустящий баклажан</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>250 г, 320 ккал — Вкусный салат с хрустящим баклажаном, помидорами черри и рукколой</description>
@@ -485,7 +358,7 @@
       <offer id="i1780734778866">
         <name>Салат с говяжьим языком</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>95000</price>
         <currencyId>UZS</currencyId>
         <description>250 г, 420 ккал — Нежные ломтики отварного говяжьего языка с помидорами черри, красным и зелёным болгарским перцем, свежими листьями салата, маринованными огурцами и сладкой кукурузой.</description>
@@ -494,7 +367,7 @@
       <offer id="i1786777446706">
         <name>Катык</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>15000</price>
         <currencyId>UZS</currencyId>
         <description>Традиционный катык — кисломолочный продукт с густой, нежной текстурой и приятным кисломолочным вкусом. Прекрасное дополнение к вашему обеду.</description>
@@ -503,7 +376,7 @@
       <offer id="i1789891102596">
         <name>Салат «Заркебаб»</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>54000</price>
         <currencyId>UZS</currencyId>
         <description>Ароматный салат с нежной говядиной, болгарским перцем и специальной смесью пряных специй. Подаётся с кунжутом сверху, который придаёт блюду приятный ореховый вкус и лёгкую хрустящую текстуру.</description>
@@ -512,7 +385,7 @@
       <offer id="i1792163092442">
         <name>Салат со свёклой</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1792163092442-1792163131386-ayor4uv9.png</picture>
@@ -520,7 +393,7 @@
       <offer id="i1796960227095">
         <name>Новогодний салат</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>35000</price>
         <currencyId>UZS</currencyId>
         <description>Помидоры черри зелень лук</description>
@@ -529,7 +402,7 @@
       <offer id="i1797230412972">
         <name>Cалёний салат</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>6</categoryId>
+        <categoryId>5</categoryId>
         <price>17000</price>
         <currencyId>UZS</currencyId>
         <description>Cалёная капуста Cалёний огурецы 120 гр</description>
@@ -538,7 +411,7 @@
       <offer id="i1779094589474-option-1782757635126">
         <name>Курутоб (1 человек)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>80000</price>
         <currencyId>UZS</currencyId>
         <description>Нежное национальное блюдо с сузьмой, свежими овощами, зеленью и ароматными специями, дополненное сочной говядиной. Сытное, насыщенное и с приятной лёгкой кислинкой.</description>
@@ -547,7 +420,7 @@
       <offer id="i1779094589474-option-1782757673683">
         <name>Курутоб (2-3 человека)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>145000</price>
         <currencyId>UZS</currencyId>
         <description>Нежное национальное блюдо с сузьмой, свежими овощами, зеленью и ароматными специями, дополненное сочной говядиной. Сытное, насыщенное и с приятной лёгкой кислинкой.</description>
@@ -556,7 +429,7 @@
       <offer id="i1779094589474-option-1782757735368">
         <name>Курутоб (4-5 человека)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>260000</price>
         <currencyId>UZS</currencyId>
         <description>Нежное национальное блюдо с сузьмой, свежими овощами, зеленью и ароматными специями, дополненное сочной говядиной. Сытное, насыщенное и с приятной лёгкой кислинкой.</description>
@@ -565,7 +438,7 @@
       <offer id="i1783580486819-option-1787127000971">
         <name>Самаркандский плов</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>Традиционный узбекский плов, приготовленный на льняном масле с рисом, мясом, морковью и ароматными специями.</description>
@@ -574,7 +447,7 @@
       <offer id="i1783580486819-option-1787127042979">
         <name>Самаркандский плов (Казы)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>10000</price>
         <currencyId>UZS</currencyId>
         <description>Традиционный узбекский плов, приготовленный на льняном масле с рисом, мясом, морковью и ароматными специями.</description>
@@ -583,25 +456,16 @@
       <offer id="i1780904254807">
         <name>Чучвара с фаршем</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Чучвара из тонкого теста с сочным мясным фаршем и ароматными специями. Подаётся с горячим бульоном или соусом сузьма, получается нежной и сытной.</description>
         <picture>https://www.zarkebab.uz/yandex-photos/i1780904254807-1786540074672-wirvpzst.jpg</picture>
       </offer>
-      <offer id="i1782228284663">
-        <name>Говяжий Кофте</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
-        <price>60000</price>
-        <currencyId>UZS</currencyId>
-        <description>Сочный кофте шашлык из нежной говядины. Подаётся с картофелем фри, рисом, свежим капустным салатом и фирменным соусом.</description>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1782228284663-1796231418164-1qy4aln9.png</picture>
-      </offer>
       <offer id="i1783606193671">
         <name>Казан кебаб</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>90000</price>
         <currencyId>UZS</currencyId>
         <description>Нежное мясо и румяная картошка, медленно приготовленные в казане. Сытное национальное блюдо с ароматными специями.</description>
@@ -610,7 +474,7 @@
       <offer id="i1784781493917">
         <name>Мясо по-французски</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>90000</price>
         <currencyId>UZS</currencyId>
         <description>320 г — Нежная говядина, запечённая с шампиньонами, помидорами и расплавленным сыром до золотистой корочки.</description>
@@ -619,7 +483,7 @@
       <offer id="i1783858095607">
         <name>Уйгурский лагман</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>250 г, 420 ккал — Традиционное уйгурское блюдо из домашней тянутой лапши, говядины и свежих овощей. Подаётся с густой, ароматной подливой.</description>
@@ -628,7 +492,7 @@
       <offer id="i1784779843163">
         <name>Сай с говядиной</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>70000</price>
         <currencyId>UZS</currencyId>
         <description>450 г — Нежная говядина, обжаренная на сильном огне с болгарским перцем, луком и ароматными специями.</description>
@@ -637,7 +501,7 @@
       <offer id="i1784780564944">
         <name>Сай с курицей</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>400 г — Нежное куриное филе, обжаренное на сильном огне с болгарским перцем, луком и ароматными специями.</description>
@@ -646,7 +510,7 @@
       <offer id="i1784780809325">
         <name>Тайское мясо</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>95000</price>
         <currencyId>UZS</currencyId>
         <description>350 г — Нежная говядина, обжаренная на сильном огне с болгарским перцем, луком, овощами и фирменным тайским сладко-острым соусом.</description>
@@ -655,7 +519,7 @@
       <offer id="i1784781996312">
         <name>Медальоны под сливочным соусом</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>96000</price>
         <currencyId>UZS</currencyId>
         <description>250 г — Нежные медальоны из говяжьей вырезки, приготовленные в сливочном соусе с шампиньонами и ароматными специями.</description>
@@ -664,7 +528,7 @@
       <offer id="i1784782369295">
         <name>Бефстроганов</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>Нежная говядина, приготовленная с шампиньонами и луком в сливочном соусе. Подаётся с картофельным пюре или картофелем фри.</description>
@@ -673,7 +537,7 @@
       <offer id="i1784782809475">
         <name>Бифштекс</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>50000</price>
         <currencyId>UZS</currencyId>
         <description>Сочный бифштекс из говядины, подаётся с картофельным пюре, рисом или гречкой и свежими овощами.</description>
@@ -682,7 +546,7 @@
       <offer id="i1784875439403">
         <name>Долма</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>300 г — Традиционное блюдо из виноградных листьев с начинкой из мясного фарша и риса, приготовленное с ароматными специями.</description>
@@ -691,7 +555,7 @@
       <offer id="i1785509024176">
         <name>Сет с мантами</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>50000</price>
         <currencyId>UZS</currencyId>
         <description>450 г — 5 сочных уйгурских мантов подаются со свежей лепёшкой, фирменным соусом и домашним компотом. Сытный и вкусный выбор для полноценного обеда.</description>
@@ -700,7 +564,7 @@
       <offer id="i1785828291998">
         <name>Олотская самса</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>12000</price>
         <currencyId>UZS</currencyId>
         <description>Традиционная самса по рецепту Олотского района. Готовится из нежной говядины, лука и ароматных специй, запекается до золотистой хрустящей корочки. Сочная начинка и насыщенный вкус делают её отличным выбором.</description>
@@ -709,7 +573,7 @@
       <offer id="i1789890930069">
         <name>Картошка по-домашнему</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>350 г — Золотистый хрустящий картофель, обжаренный с нежной говядиной, грибами, луком и ароматными травами. Простое, сытное и невероятно вкусное блюдо с уютным вкусом домашней кухни!</description>
@@ -718,7 +582,7 @@
       <offer id="i1787060632414">
         <name>Мясо с грибами</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>90000</price>
         <currencyId>UZS</currencyId>
         <description>Нежное мясо с ароматными грибами и расплавленным сыром, поданное на подушке из рассыпчатого риса. Гармоничное сочетание насыщенных вкусов для истинного удовольствия.</description>
@@ -727,7 +591,7 @@
       <offer id="i1787153682046">
         <name>Самаркандский плов 1kg</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>180000</price>
         <currencyId>UZS</currencyId>
         <description>Традиционный узбекский плов с ароматным рисом, нежным мясом, сладкой морковью и душистыми специями. Сытное блюдо с насыщенным вкусом, воплощающее лучшие традиции узбекской кухни.</description>
@@ -736,7 +600,7 @@
       <offer id="i1787201461035">
         <name>Жареный лагман</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>450 г — Лапша ручной вытяжки, обжаренная с нежным мясом и свежими овощами до совершенства. Насыщенный вкус, аппетитный аромат и гармония традиций восточной кухни.</description>
@@ -745,7 +609,7 @@
       <offer id="i1792128726626">
         <name>Куриный стейк</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>89000</price>
         <currencyId>UZS</currencyId>
         <description>450 г — Нежное куриное филе под фирменным сливочным соусом, с овощами-гриль и сочными томатами черри. Изысканное блюдо с мягким вкусом и эффектной подачей.</description>
@@ -754,7 +618,7 @@
       <offer id="i1792167135674">
         <name>Домашняя котлета</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>67000</price>
         <currencyId>UZS</currencyId>
         <description>Сочная домашняя котлета с рассыпчатым рисом под насыщенным соусом, свежим зелёным салатом с кедровыми орешками и спелыми томатами черри. Гармония домашнего вкуса и изысканной подачи.</description>
@@ -763,7 +627,7 @@
       <offer id="i1792926042468">
         <name>Особое блюдо от шеф-повара</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>7</categoryId>
+        <categoryId>6</categoryId>
         <price>55000</price>
         <currencyId>UZS</currencyId>
         <description>Нежное мясо, обжаренное до золотистой корочки и покрытое расплавленным сыром, подаётся с нежным картофельным пюре, рассыпчатым рисом и свежими томатами черри. Гармония насыщенного вкуса и изысканной подачи.</description>
@@ -772,7 +636,7 @@
       <offer id="zk-fries">
         <name>Картофель фри</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>8</categoryId>
+        <categoryId>7</categoryId>
         <price>20000</price>
         <currencyId>UZS</currencyId>
         <description>120 г, 350 ккал — Золотистый картофель фри с хрустящей корочкой и мягкой серединкой. Подаётся с кетчупом, отлично подходит как гарнир или отдельная закуска.</description>
@@ -781,7 +645,7 @@
       <offer id="i1781921430073">
         <name>Рис</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>8</categoryId>
+        <categoryId>7</categoryId>
         <price>15000</price>
         <currencyId>UZS</currencyId>
         <description>200 г — Рассыпчатый отварной рис — классический гарнир.</description>
@@ -790,24 +654,16 @@
       <offer id="i1785399174862">
         <name>Овощной гарнир</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>8</categoryId>
+        <categoryId>7</categoryId>
         <price>35000</price>
         <currencyId>UZS</currencyId>
         <description>Свежие брокколи, болгарский перец, лук, шампиньоны и кукуруза, обжаренные с лёгкими специями. Полезный и вкусный гарнир, который отлично дополнит любое мясное блюдо.</description>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1785399174862-1785400714239-tsiamuwc.png</picture>
       </offer>
-      <offer id="i1795780730392">
-        <name>Сэндвич</name>
-        <vendor>Zar Kebab</vendor>
-        <categoryId>8</categoryId>
-        <price>15000</price>
-        <currencyId>UZS</currencyId>
-        <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1795780730392-1795781307203-bkggivkb.png</picture>
-      </offer>
       <offer id="i1781183420696">
         <name>Патыр</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>9</categoryId>
+        <categoryId>8</categoryId>
         <price>18000</price>
         <currencyId>UZS</currencyId>
         <description>Традиционный бухарский патыр — свежеиспечённый хлеб с золотистой корочкой и мягкой, пышной текстурой. Насыщенный вкус и прекрасное дополнение к любому блюду.</description>
@@ -816,7 +672,7 @@
       <offer id="i1786695051870-option-1786779215793">
         <name>Хлеб 1/2</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>9</categoryId>
+        <categoryId>8</categoryId>
         <price>4000</price>
         <currencyId>UZS</currencyId>
         <description>Запеченный в духовке</description>
@@ -825,7 +681,7 @@
       <offer id="i1786695051870-option-1786779327921">
         <name>Хлеб</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>9</categoryId>
+        <categoryId>8</categoryId>
         <price>8000</price>
         <currencyId>UZS</currencyId>
         <description>Запеченный в духовке</description>
@@ -834,7 +690,7 @@
       <offer id="i1791825018351">
         <name>Хлебное ассорти</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>9</categoryId>
+        <categoryId>8</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <description>Ассорти свежей выпечки с разнообразием вкусов и текстур. Отличное дополнение к любому блюду.</description>
@@ -843,7 +699,7 @@
       <offer id="i1781251954906">
         <name>Компот “Болалик”</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <description>1.25 L — Домашний компот из свежих фруктов и ягод — натуральный, ароматный и освежающий.</description>
@@ -852,7 +708,7 @@
       <offer id="i1779434003604-option-1783523445693">
         <name>МОХИТО С КИВИ</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>60000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающий мохито с лаймом, свежей мятой, льдом и фруктовым сиропом. Отличный выбор для жаркого дня.</description>
@@ -861,7 +717,7 @@
       <offer id="i1779434003604-option-1783523476443">
         <name>МОХИТО (МАНГО МАРАКУЙЯ)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>60000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающий мохито с лаймом, свежей мятой, льдом и фруктовым сиропом. Отличный выбор для жаркого дня.</description>
@@ -870,7 +726,7 @@
       <offer id="i1779434003604-option-1783523499259">
         <name>МОХИТО (КЛУБНИЧНЫЙ МОХИТО)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>60000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающий мохито с лаймом, свежей мятой, льдом и фруктовым сиропом. Отличный выбор для жаркого дня.</description>
@@ -879,7 +735,7 @@
       <offer id="i1779434003604-option-1783523517396">
         <name>МОХИТО (ТАРХУНОВЫЙ МОХИТО)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>60000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающий мохито с лаймом, свежей мятой, льдом и фруктовым сиропом. Отличный выбор для жаркого дня.</description>
@@ -888,7 +744,7 @@
       <offer id="i1779434003604-option-1783523538075">
         <name>МОХИТО (МАЛИНОВЫЙ МОХИТО)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>60000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающий мохито с лаймом, свежей мятой, льдом и фруктовым сиропом. Отличный выбор для жаркого дня.</description>
@@ -897,7 +753,7 @@
       <offer id="i1779434003604-option-1783523580605">
         <name>МОХИТО (ГРАНАТОВЫЙ МОХИТО)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>60000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающий мохито с лаймом, свежей мятой, льдом и фруктовым сиропом. Отличный выбор для жаркого дня.</description>
@@ -906,7 +762,7 @@
       <offer id="i1787230854048-option-1787893717852">
         <name>Малиновый Mохито (Океан Мохито)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающие мохито со свежей мятой, сочным лаймом, газированной водой и разнообразием ярких фруктовых вкусов. Лёгкие, ароматные и идеально освежающие с каждым глотком.</description>
@@ -915,7 +771,7 @@
       <offer id="i1787230854048-option-1787894075296">
         <name>Малиновый Mохито (Тархун Мохито)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающие мохито со свежей мятой, сочным лаймом, газированной водой и разнообразием ярких фруктовых вкусов. Лёгкие, ароматные и идеально освежающие с каждым глотком.</description>
@@ -924,7 +780,7 @@
       <offer id="i1787230854048-option-1787894244067">
         <name>Малиновый Mохито (Манго и маракуйя)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающие мохито со свежей мятой, сочным лаймом, газированной водой и разнообразием ярких фруктовых вкусов. Лёгкие, ароматные и идеально освежающие с каждым глотком.</description>
@@ -933,7 +789,7 @@
       <offer id="i1781112203589-option-1782536540722">
         <name>Вико со вкусом вишни</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112203589-1786550216785-dfme23r6.jpg</picture>
@@ -941,7 +797,7 @@
       <offer id="i1781112203589-option-1782536594643">
         <name>Вико со вкусом яблока</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112203589-1786550216785-dfme23r6.jpg</picture>
@@ -949,7 +805,7 @@
       <offer id="i1781112203589-option-1782758517313">
         <name>Вико со вкусом граната</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112203589-1786550216785-dfme23r6.jpg</picture>
@@ -957,7 +813,7 @@
       <offer id="i1781112950018-option-1782536239135">
         <name>Блисс со вкусом вишни</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112950018-1786550192927-drfegkz5.jpg</picture>
@@ -965,7 +821,7 @@
       <offer id="i1781112950018-option-1782536312676">
         <name>Блис со вкусом ананаса</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112950018-1786550192927-drfegkz5.jpg</picture>
@@ -973,7 +829,7 @@
       <offer id="i1781112950018-option-1782536353202">
         <name>Блисс мультифрукт</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112950018-1786550192927-drfegkz5.jpg</picture>
@@ -981,7 +837,7 @@
       <offer id="i1781112950018-option-1782536497147">
         <name>Блисс со вкусом зелёного яблока</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112950018-1786550192927-drfegkz5.jpg</picture>
@@ -989,7 +845,7 @@
       <offer id="i1781112950018-option-1782827938440">
         <name>Блисс (Bliss Лесные ягоды)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112950018-1786550192927-drfegkz5.jpg</picture>
@@ -997,7 +853,7 @@
       <offer id="i1781112950018-option-1782828248795">
         <name>Блисс (Bliss Апельсиновый вкус)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112950018-1786550192927-drfegkz5.jpg</picture>
@@ -1005,7 +861,7 @@
       <offer id="i1781112950018-option-1782828278556">
         <name>Блисс (Bliss Лимон с мятой)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112950018-1786550192927-drfegkz5.jpg</picture>
@@ -1013,7 +869,7 @@
       <offer id="i1781112950018-option-1782828605157">
         <name>Блисс (Bliss Нежный персик)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781112950018-1786550192927-drfegkz5.jpg</picture>
@@ -1021,7 +877,7 @@
       <offer id="i1781508355657">
         <name>Компот “Болалик”- 500</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>12000</price>
         <currencyId>UZS</currencyId>
         <description>Домашний компот со вкусом детства, приготовленный из яблок, вишни и черешни. Натуральный фруктово-ягодный вкус, приятная свежесть и тёплые воспоминания о детстве</description>
@@ -1030,7 +886,7 @@
       <offer id="zk-ayran-option-1787041012814">
         <name>Айран-500</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>10</categoryId>
+        <categoryId>9</categoryId>
         <price>20000</price>
         <currencyId>UZS</currencyId>
         <description>90 ккал — Традиционный айран на основе йогурта и воды с нежной текстурой и приятным кисломолочным вкусом. Освежающий напиток, который прекрасно дополняет любое блюдо.</description>
@@ -1039,7 +895,7 @@
       <offer id="i1781094719995-option-1782730064888">
         <name>Кока-Кола 1,5L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>22000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781094719995-1786549290044-rfsuo30u.jpg</picture>
@@ -1047,7 +903,7 @@
       <offer id="i1781094719995-option-1782759269983">
         <name>Кока-Кола 1L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>17000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781094719995-1786549290044-rfsuo30u.jpg</picture>
@@ -1055,7 +911,7 @@
       <offer id="i1781094719995-option-1783620595147">
         <name>Кока-Кола 0.5 L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>10000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781094719995-1786549290044-rfsuo30u.jpg</picture>
@@ -1063,7 +919,7 @@
       <offer id="i1781094719995-option-1785327712377">
         <name>Кока-Кола Zero 0.5L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>10000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781094719995-1786549290044-rfsuo30u.jpg</picture>
@@ -1071,7 +927,7 @@
       <offer id="i1781094719995-option-1787757970506">
         <name>Кока-Кола Zero 1L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>17000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781094719995-1786549290044-rfsuo30u.jpg</picture>
@@ -1079,7 +935,7 @@
       <offer id="i1781093443757-option-1782730326868">
         <name>Пепси 1,5L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1781093443757-1794663522834-mdjouktp.png</picture>
@@ -1087,7 +943,7 @@
       <offer id="i1781093443757-option-1782759315827">
         <name>Пепси 1L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>20000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1781093443757-1794663522834-mdjouktp.png</picture>
@@ -1095,7 +951,7 @@
       <offer id="i1781093443757-option-1782831018517">
         <name>Пепси 0,5l</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>10000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1781093443757-1794663522834-mdjouktp.png</picture>
@@ -1103,7 +959,7 @@
       <offer id="i1781093532144">
         <name>Fuse Tea</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>18000</price>
         <currencyId>UZS</currencyId>
         <description>1 L</description>
@@ -1112,7 +968,7 @@
       <offer id="i1781022362552-option-1783620466962">
         <name>Бланк Блю без газа</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781022362552-1786549519891-rmd5i1vf.jpg</picture>
@@ -1120,7 +976,7 @@
       <offer id="i1781022362552-option-1783620487882">
         <name>Бланк Блю с газом</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781022362552-1786549519891-rmd5i1vf.jpg</picture>
@@ -1128,7 +984,7 @@
       <offer id="i1781021545650">
         <name>Боржоми</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>23000</price>
         <currencyId>UZS</currencyId>
         <description>500 ml</description>
@@ -1137,7 +993,7 @@
       <offer id="i1781094876388-option-1782759223963">
         <name>Фанта 1.5L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
@@ -1145,7 +1001,7 @@
       <offer id="i1781094876388-option-1782759238239">
         <name>Фанта 1L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>20000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
@@ -1153,7 +1009,7 @@
       <offer id="i1781094876388-option-1783620416900">
         <name>Фанта Дюшес 1.5L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
@@ -1161,7 +1017,7 @@
       <offer id="i1781094876388-option-1797064581656">
         <name>Фанта 0.5 L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>20000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781094876388-1786549712293-gxhwasxf.jpg</picture>
@@ -1169,7 +1025,7 @@
       <offer id="i1781093871849">
         <name>Фанта</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>16000</price>
         <currencyId>UZS</currencyId>
         <description>250 ml</description>
@@ -1178,7 +1034,7 @@
       <offer id="i1781094551763">
         <name>Zero Cola</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>12000</price>
         <currencyId>UZS</currencyId>
         <description>250 ml</description>
@@ -1187,7 +1043,7 @@
       <offer id="i1781109036776">
         <name>Adrenaline</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>27000</price>
         <currencyId>UZS</currencyId>
         <description>500 ml</description>
@@ -1196,7 +1052,7 @@
       <offer id="i1781109832390-option-1782759144722">
         <name>Red Bull 355ml</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>40000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781109832390-1786549210544-44djm73s.jpg</picture>
@@ -1204,7 +1060,7 @@
       <offer id="i1781109832390-option-1784741060325">
         <name>Red Bull 250ml</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781109832390-1786549210544-44djm73s.jpg</picture>
@@ -1212,7 +1068,7 @@
       <offer id="i1781549936703-option-1782717468019">
         <name>Hydrolife 1.5 L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>10000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781549936703-1786549464182-kxwmykrq.jpg</picture>
@@ -1220,7 +1076,7 @@
       <offer id="i1781549936703-option-1782733293844">
         <name>Hydrolife 1 L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>10000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781549936703-1786549464182-kxwmykrq.jpg</picture>
@@ -1228,7 +1084,7 @@
       <offer id="i1781549936703-option-1782733307505">
         <name>Hydrolife 0,5 L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>5000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781549936703-1786549464182-kxwmykrq.jpg</picture>
@@ -1236,7 +1092,7 @@
       <offer id="i1781549936703-option-1783620884396">
         <name>Hydrolife (Газированная вода 1.5L)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>12000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781549936703-1786549464182-kxwmykrq.jpg</picture>
@@ -1244,7 +1100,7 @@
       <offer id="i1781549936703-option-1784880640416">
         <name>Hydrolife (Газированная вода 0.5L)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>5000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781549936703-1786549464182-kxwmykrq.jpg</picture>
@@ -1252,7 +1108,7 @@
       <offer id="i1781549936703-option-1786624751247">
         <name>Hydrolife (Gazlik suv 1l)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>10000</price>
         <currencyId>UZS</currencyId>
         <picture>https://www.zarkebab.uz/yandex-photos/i1781549936703-1786549464182-kxwmykrq.jpg</picture>
@@ -1260,7 +1116,7 @@
       <offer id="i1782829439467-option-1785677048077">
         <name>Sprite 1.5L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>22000</price>
         <currencyId>UZS</currencyId>
         <description>gazli shirin ta'm</description>
@@ -1269,7 +1125,7 @@
       <offer id="i1782829439467-option-1785677108999">
         <name>Sprite 1L</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>17000</price>
         <currencyId>UZS</currencyId>
         <description>gazli shirin ta'm</description>
@@ -1278,7 +1134,7 @@
       <offer id="i1786549344044">
         <name>Chortoq</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>20000</price>
         <currencyId>UZS</currencyId>
         <description>Натуральная газированная лечебно-столовая минеральная вода. Подаётся охлаждённой.</description>
@@ -1287,7 +1143,7 @@
       <offer id="i1790087359898">
         <name>cappy</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>13000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1790087359898-1790272412796-2c95j5tk.png</picture>
@@ -1295,7 +1151,7 @@
       <offer id="i1794909236140">
         <name>Лимонад</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>11</categoryId>
+        <categoryId>10</categoryId>
         <price>18000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1794909236140-1795369018318-n4j7d0zh.png</picture>
@@ -1303,7 +1159,7 @@
       <offer id="i1780411766263">
         <name>Капучино</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>12</categoryId>
+        <categoryId>11</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <description>250 ml — Классический кофейный напиток на основе насыщенного эспрессо и нежного взбитого молока. Мягкий сливочный вкус, бархатная пенка и приятный кофейный аромат.</description>
@@ -1312,7 +1168,7 @@
       <offer id="i1780412111537">
         <name>Латте</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>12</categoryId>
+        <categoryId>11</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <description>300 ml — Мягкий кофейный напиток на основе одной порции эспрессо и большого количества подогретого молока. Обладает нежным вкусом, лёгкой молочной пенкой и приятным кофейным ароматом.</description>
@@ -1321,7 +1177,7 @@
       <offer id="i1780684324506">
         <name>Американо</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>12</categoryId>
+        <categoryId>11</categoryId>
         <price>25000</price>
         <currencyId>UZS</currencyId>
         <description>Классический чёрный кофе, приготовленный на основе эспрессо и горячей воды. Обладает насыщенным кофейным вкусом, приятным ароматом и лёгкой горчинкой.</description>
@@ -1330,7 +1186,7 @@
       <offer id="i1781091355249">
         <name>Эспрессо</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>12</categoryId>
+        <categoryId>11</categoryId>
         <price>21000</price>
         <currencyId>UZS</currencyId>
         <description>Крепкий и насыщенный кофе, приготовленный под высоким давлением из молотых кофейных зёрен. Обладает ярким ароматом, глубоким вкусом и лёгкой горчинкой.</description>
@@ -1339,7 +1195,7 @@
       <offer id="i1786516531928">
         <name>Иранский пахлава</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>13</categoryId>
+        <categoryId>12</categoryId>
         <price>35000</price>
         <currencyId>UZS</currencyId>
         <description>Мягкий и нежный ореховый десерт.</description>
@@ -1348,7 +1204,7 @@
       <offer id="i1793023303135">
         <name>Фруктовое ассорти</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>13</categoryId>
+        <categoryId>12</categoryId>
         <price>300000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1793023303135-1793023400759-bamkotyw.png</picture>
@@ -1356,7 +1212,7 @@
       <offer id="i1793090227955">
         <name>Шоколад не фандан</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>13</categoryId>
+        <categoryId>12</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>250 г — Нежный шоколадный фондан под сахарной пудрой, подаётся с кремовым ванильным мороженым, свежей клубникой, обжаренным миндалём и нотками фисташки. Изысканное сочетание вкусов для истинного наслаждения.</description>
@@ -1365,7 +1221,7 @@
       <offer id="i1796959700459-option-1796959902720">
         <name>Фруктовый торт (20 см)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>13</categoryId>
+        <categoryId>12</categoryId>
         <price>200000</price>
         <currencyId>UZS</currencyId>
         <description>Banan va</description>
@@ -1374,7 +1230,7 @@
       <offer id="i1796959700459-option-1796959968951">
         <name>Фруктовый торт (25 см)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>13</categoryId>
+        <categoryId>12</categoryId>
         <price>250000</price>
         <currencyId>UZS</currencyId>
         <description>Banan va</description>
@@ -1383,7 +1239,7 @@
       <offer id="i1796959700459-option-1796959970848">
         <name>Фруктовый торт (30 см)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>13</categoryId>
+        <categoryId>12</categoryId>
         <price>300000</price>
         <currencyId>UZS</currencyId>
         <description>Banan va</description>
@@ -1392,7 +1248,7 @@
       <offer id="i1796959700459-option-1797438444341">
         <name>Фруктовый торт (15 см)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>13</categoryId>
+        <categoryId>12</categoryId>
         <price>150000</price>
         <currencyId>UZS</currencyId>
         <description>Banan va</description>
@@ -1401,7 +1257,7 @@
       <offer id="i1797246380147">
         <name>Булочка с грецкими орехами</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>13</categoryId>
+        <categoryId>12</categoryId>
         <price>7000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1797246380147-1797267942003-v200zib7.jpg</picture>
@@ -1409,7 +1265,7 @@
       <offer id="m11">
         <name>Чёрный чай</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>8000</price>
         <currencyId>UZS</currencyId>
         <description>350 ml — Ароматный, горячий и бодрящий традиционный чёрный чай.</description>
@@ -1418,7 +1274,7 @@
       <offer id="i1781512170906">
         <name>Зелёный чай</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>8000</price>
         <currencyId>UZS</currencyId>
         <description>Лёгкий, ароматный и освежающий традиционный зелёный чай.</description>
@@ -1427,7 +1283,7 @@
       <offer id="i1780393353550">
         <name>Чай с лимоном</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>15000</price>
         <currencyId>UZS</currencyId>
         <description>Ароматный горячий чай со свежими дольками лимона и мятой.</description>
@@ -1436,7 +1292,7 @@
       <offer id="i1780385335358">
         <name>Малиновый чай</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Горячий ароматный чай с насыщенным вкусом малины — согревающий и освежающий напиток.</description>
@@ -1445,7 +1301,7 @@
       <offer id="i1781511572331">
         <name>Имбирный чай</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Ароматный согревающий чай с имбирём и лимоном, обладающий ярким и освежающим вкусом.</description>
@@ -1454,7 +1310,7 @@
       <offer id="i1781511774584">
         <name>Фруктовый чай</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Ароматный согревающий чай с насыщенным вкусом фруктов и ягод.</description>
@@ -1463,7 +1319,7 @@
       <offer id="i1792130271587">
         <name>Чай с имбиром</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>30000</price>
         <currencyId>UZS</currencyId>
         <description>Ароматный горячий чай, заваренный с ломтиками свежего лимона и имбирем.</description>
@@ -1472,7 +1328,7 @@
       <offer id="i1792158775697">
         <name>Чай Манго – Маракуйя</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Экзотический чай с ярким сладко-кислым вкусом маракуйи. Тропический аромат и освежающий вкус делают каждый глоток особенным.</description>
@@ -1481,7 +1337,7 @@
       <offer id="i1792158887348">
         <name>Клубничный -Малина чай</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Нежный чай со сладким вкусом клубники и приятным ягодным ароматом. Прекрасный выбор для лёгкого и приятного чаепития.</description>
@@ -1490,7 +1346,7 @@
       <offer id="i1792159707526">
         <name>Чай Манго – Клубника</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Ароматный чай с гармоничным сочетанием сладкого тропического манго и сочной клубники. Яркий фруктовый вкус, объединяющий тропическую сладость и ягодную свежесть.</description>
@@ -1499,7 +1355,7 @@
       <offer id="i1792159887490">
         <name>Чай Манго – Апельсин</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Яркий чай, сочетающий тропическую сладость манго с освежающими цитрусовыми нотами апельсина. Ароматный фруктовый напиток с выразительным вкусом.</description>
@@ -1508,7 +1364,7 @@
       <offer id="i1792162591680">
         <name>Чай Клубника – Апельсин</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>14</categoryId>
+        <categoryId>13</categoryId>
         <price>45000</price>
         <currencyId>UZS</currencyId>
         <description>Освежающий чай с сочетанием сладкой клубники и яркого апельсина. Гармония ягодной сладости и цитрусовой свежести в каждом глотке.</description>
@@ -1517,7 +1373,7 @@
       <offer id="i1787496889191">
         <name>Kurt</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>20000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1787496889191-1788196571873-rjcxkcl3.png</picture>
@@ -1525,7 +1381,7 @@
       <offer id="i1784057744244">
         <name>Миндаль</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>15000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1784057744244-1786610936450-9ryzmey1.png</picture>
@@ -1533,7 +1389,7 @@
       <offer id="i1781547264124">
         <name>Наборы закусок разных видов</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>75000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1781547264124-1786611887097-6aac1v9r.png</picture>
@@ -1541,7 +1397,7 @@
       <offer id="i1781547437010">
         <name>Sarbast</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>35000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1781547437010-1794641655080-04oni2aa.png</picture>
@@ -1549,7 +1405,7 @@
       <offer id="i1781547583722">
         <name>Туборг</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>38000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1781547583722-1794641791757-f9bf4wm0.png</picture>
@@ -1557,7 +1413,7 @@
       <offer id="i1787757681085">
         <name>Sarbast lite</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>35000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1787757681085-1794641866044-ofeh3nnh.png</picture>
@@ -1565,7 +1421,7 @@
       <offer id="i1787471758083-option-1794331871854">
         <name>Xортиця (500 мл)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>110000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1787471758083-1794643368426-djqt5cg7.png</picture>
@@ -1573,7 +1429,7 @@
       <offer id="i1787471758083-option-1794368508317">
         <name>Xортиця (750 мл)</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>115000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1787471758083-1794643368426-djqt5cg7.png</picture>
@@ -1581,7 +1437,7 @@
       <offer id="i1791448774702">
         <name>Эксклюзивный</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>125000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1791448774702-1791827328878-i0yel7q9.jpg</picture>
@@ -1589,7 +1445,7 @@
       <offer id="i1788960170414">
         <name>Гудаури вино</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>170000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1788960170414-1791827211596-klgbq70k.jpg</picture>
@@ -1597,7 +1453,7 @@
       <offer id="i1791654445779">
         <name>Григорян</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>164000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1791654445779-1791827663514-5e9p7n71.jpg</picture>
@@ -1605,7 +1461,7 @@
       <offer id="i1791707593463">
         <name>Царская</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>230000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1791707593463-1791827509195-kf0f38pq.jpg</picture>
@@ -1613,7 +1469,7 @@
       <offer id="i1792846925008-option-1793453685681">
         <name>Ambarnaya 750ml</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>140000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1792846925008-1792847134857-c0g7qrn3.png</picture>
@@ -1621,7 +1477,7 @@
       <offer id="i1792846925008-option-1793453708681">
         <name>Ambarnaya 500ml</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>115000</price>
         <currencyId>UZS</currencyId>
         <picture>https://pub-8469d5b8068a45f7a181a1687a084944.r2.dev/menu/products/i1792846925008-1792847134857-c0g7qrn3.png</picture>
@@ -1629,7 +1485,7 @@
       <offer id="i1795101144665">
         <name>Налейка</name>
         <vendor>Zar Kebab</vendor>
-        <categoryId>15</categoryId>
+        <categoryId>14</categoryId>
         <price>129000</price>
         <currencyId>UZS</currencyId>
         <description>750 ml</description>

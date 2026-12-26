@@ -62,59 +62,6 @@
       ]
     },
     {
-      "name": "Business lunch",
-      "items": [
-        {
-          "id": "i1782373232835",
-          "name": "Chechevitsa set",
-          "description": "A hearty combo set featuring lentil soup, minced meat shashlik, fresh salad, bread, and refreshing compote. A delicious and satisfying meal all in one!",
-          "price": 54000
-        },
-        {
-          "id": "i1782372544198",
-          "name": "Zarkebab set",
-          "description": "A hearty combo set featuring juicy chicken wing shashlik, fluffy rice, rustic-style potatoes, fresh salad, and refreshing compote. A delicious and satisfying meal for any time of…",
-          "price": 54000
-        },
-        {
-          "id": "i1785832155579",
-          "name": "Olot Samsa Set",
-          "description": "6 traditional Olot-style samsas served with signature sauce and homemade compote. A perfect choice to share with friends or family.",
-          "price": 60000
-        },
-        {
-          "id": "i1785831821783",
-          "name": "Shashlik Lover’s Set",
-          "description": "2 skewers of minced beef shashlik, manti, Olot-style samsa, homemade compote, sauce, and fresh bread. A hearty combo meal for one.",
-          "price": 92000
-        },
-        {
-          "id": "i1785832213229",
-          "name": "Uzbek Pilaf Set",
-          "description": "Traditional Uzbek pilaf served with homemade compote, fresh salad, and warm bread. A hearty and satisfying lunch.",
-          "price": 66000
-        },
-        {
-          "id": "i1785832252990",
-          "name": "Kyiv Set",
-          "description": "Chicken soup, crispy Chicken Kyiv, homemade compote, fresh salad, and warm bread. A complete and satisfying meal.",
-          "price": 54000
-        },
-        {
-          "id": "i1785832288791",
-          "name": "National Lunch Set",
-          "description": "Mastava soup, manti, Olot-style samsa, homemade compote, sauce, and fresh bread. A delicious selection of traditional Uzbek favorites.",
-          "price": 54000
-        },
-        {
-          "id": "i1782380337074",
-          "name": "Pelmen Set",
-          "description": "A hearty combo set featuring traditional dumpling soup, minced meat shashlik, bread and fresh salad, and refreshing compote. A delicious and satisfying meal for any occasion!",
-          "price": 66000
-        }
-      ]
-    },
-    {
       "name": "Shashleek",
       "items": [
         {
@@ -163,18 +110,6 @@
           "name": "BBQ",
           "description": "350 g — Three charcoal-grilled lamb chops, marinated in signature spices. Tender, juicy, and served with authentic BBQ flavor.",
           "price": 198000
-        },
-        {
-          "id": "i1793342039986",
-          "name": "Meat Roll Kebab",
-          "description": "160 g — Tender, juicy meat rolled into a circle shape, skewered and grilled to golden perfection. Infused with aromatic spices and a delicious smoky flavor, every bite offers a…",
-          "price": 48000
-        },
-        {
-          "id": "i1793342318153",
-          "name": "Beef Napoleon Shashlik",
-          "description": "160 g — Tender, juicy layers of beef are carefully rolled, skewered, and grilled to golden perfection. Infused with aromatic spices and a rich smoky flavor, this delicious kebab…",
-          "price": 48000
         }
       ]
     },
@@ -222,30 +157,6 @@
     {
       "name": "Combo Sets",
       "items": [
-        {
-          "id": "i1781345818133",
-          "name": "Set lite",
-          "description": "950 g — Chicken thigh shashleek — 1 piece Chicken wings shashleek — 1 portion Minced meat kebab (shashleek) — 2 pieces G`ijduvon shashleek — 2 pieces Bread — 2 pieces",
-          "price": 210000
-        },
-        {
-          "id": "i1781345889644",
-          "name": "Lula Kebab Set",
-          "description": "1.6 kg · 5290 kcal — Juicy lula kebab — 10 pieces Fresh flatbread — 2 pieces Serves 3–4 people",
-          "price": 288000
-        },
-        {
-          "id": "i1781345939712",
-          "name": "Set Qurutob",
-          "description": "350 g — Qurutob — 1 x Coca-Cola 0.5 L — 1 x (For 1 person)",
-          "price": 102000
-        },
-        {
-          "id": "i1781939800333",
-          "name": "Great Set",
-          "description": "Chicken-thigh shashlik - 1 Minced-meat kebabs - 2 Uzbek flatbread - 1",
-          "price": 83000
-        },
         {
           "id": "i1784037395251",
           "name": "Zarkebab assort",
@@ -412,12 +323,6 @@
           "price": 54000
         },
         {
-          "id": "i1782228284663",
-          "name": "Beef Kofta",
-          "description": "Juicy beef kofte shashlik made from tender minced beef. Served with French fries, rice, fresh cabbage salad, and signature sauce.",
-          "price": 72000
-        },
-        {
           "id": "i1783606193671",
           "name": "Kazan Kebab",
           "description": "Tender meat and golden potatoes slowly cooked in a traditional kazan. A hearty national dish with rich flavor and aromatic spices.",
@@ -553,11 +458,6 @@
           "name": "Vegetable Side Dish",
           "description": "A colorful mix of fresh broccoli, bell peppers, onions, mushrooms, and sweet corn, lightly sautéed with delicate seasonings. A healthy and flavorful side that pairs perfectly…",
           "price": 42000
-        },
-        {
-          "id": "i1795780730392",
-          "name": "Sandwich",
-          "price": 18000
         }
       ]
     },
