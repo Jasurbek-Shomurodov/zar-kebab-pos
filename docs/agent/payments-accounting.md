@@ -36,20 +36,20 @@
 
 ## Accounting
 
-- Never show today-only POS orders as history; load until expenses, order summary and salary arrive.
-- KPIs use permission-checked aggregates, never full history. The all-time cash remainder excludes unpaid salary liability.
+- Never show today-only POS orders as history; load until expenses, orders and salary arrive.
+- KPIs use permission-checked aggregates, never full history. All-time cash omits unpaid salary.
 - Order rows: reports, receipts, drilldowns.
 - Accounting: recording, spending/salary KPIs (no method-balance panel). Analysis/Estimate: `financial_analysis` (needs `expenses`; `230`); `229` growth; `231`/`233` bundles.
 - `278`: Gross profit; `buildSalesIndicators`; `salary_*`→`salaries`; dated fees → daily `__bank_fees__` estimates, not Accounting; cost>price alerts. Test: `financialAnalysisChecks`.
-- `300` Plan and actual (`expensePlan.js`): payroll, Settings rent/utilities, else `set_monthly_expense_plan` (carries forward, 0 ends). Where we stand (`financialPosition.js`): cash − dues − `301` debts (`businessDebts.js`; RPC-only, closed not deleted) − unrecovered investment; unloaded = null. Tests: same names.
+- `300` Plan and actual (`expensePlan.js`): payroll, Settings rent/utilities, else `set_monthly_expense_plan` (carries forward, 0 ends). Total used %: salary = planned − left. Staff debt skips deleted staff. Where we stand (`financialPosition.js`): cash − dues − `301` debts (`businessDebts.js`; RPC-only, closed not deleted) − unrecovered investment; unloaded = null. Tests: same names.
 - Owner profit `257`–`259` (`ownerProfit.js`): month at zero, salary when earned. Owner closes oldest month from the 4th (KPI/meal days final) or reopens latest with reason; alerts Investor. Locks its expenses, meals, bonuses, fines; remainder − `settled_amount`. `296`: meals not subtracted; older closes frozen, their meals return once (`meal_correction`). Tests: `ownerProfit`, `staffMealsInformationOnly`.
 
 ## Expenses and estimates
 
-- Expenses allow today or three prior Tashkent dates; UI/DB reject older dates. Income and unchanged history allowed. `308` owner switch lifts it for the owner only.
+- Expenses allow today or three prior Tashkent dates; UI/DB reject older. Income and unchanged history allowed. `308` switch lifts it for the owner only.
 - Bonus display rows are projections: deletes target `employee_salary_bonuses.source_id`, not a display id.
 - Overview can't delete salary payments/accruals or Bazaar totals.
-- Monthly Estimate: month actuals plus expected salary, rent, utilities, bazaar/sales at completed-day pace; no older arrears. Last-month comparison uses salary cost.
+- Monthly Estimate: month actuals plus expected salary, rent, utilities, bazaar/sales at completed-day pace; no older arrears. Last month compares salary cost.
 - Salary operating cost is per employee; one advance or debt never distorts another. Fines cut liability, not cash.
 - `business_settings.monthly_utilities_uzs` is the plan; recorded `utilities` rows are the actuals.
 - `business_settings.average_daily_break_even_income_uzs` is a calculated chart target (`263`), not Accounting.

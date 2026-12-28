@@ -3,13 +3,15 @@ import {
   getSalaryBalance,
   getSalaryDue,
   getTotalSalaryDue,
+  withoutDeletedEmployees,
 } from './expenses.js'
 import { spendingGroupOfCategory } from './accountingAnalysis.js'
 
 // Where the cafe stands today (Financial analysis › Overall). Nothing new is measured
 // here: it lines up figures the app already has so the gaps are visible.
 //   money on hand            the all-time cash remainder (migration 177)
-//   − salary owed            earned up to today and not paid yet (payroll helpers)
+//   − salary owed            earned up to today and not paid yet (payroll helpers),
+//                            deleted employee records left out like on Salaries
 //   − rent, utilities due    this month's Settings plan minus what is recorded
 //   − other debts            suppliers, loans and the rest (businessDebts.js, migration 301)
 //   = left after debts
@@ -30,7 +32,7 @@ function planRemaining(plan, key) {
 // earlier months and how much was earned this month. The rows add up to the
 // payroll total (`getTotalSalaryDue`), because both use `getSalaryDue`.
 export function buildSalaryOwedPeople(salaryProfiles = [], today) {
-  return (salaryProfiles || [])
+  return withoutDeletedEmployees(salaryProfiles)
     .map(profile => {
       const owed = getSalaryDue(profile, today)
       const arrears = Math.min(owed, getEstimatedMonthlyExpenseSummary([profile], today).employeeArrearsRemaining)
@@ -48,7 +50,7 @@ export function buildSalaryOwedPeople(salaryProfiles = [], today) {
 
 export function buildFinancialPosition({
   today,
-  salaryProfiles = null,
+  salaryProfiles: allSalaryProfiles = null,
   currentPlan = null,
   allTimeBalance = null,
   payback = undefined,
@@ -56,7 +58,8 @@ export function buildFinancialPosition({
   // empty list where the debts list does not exist yet (before migration 301).
   otherDebts = null,
 }) {
-  const salaryKnown = Array.isArray(salaryProfiles)
+  const salaryKnown = Array.isArray(allSalaryProfiles)
+  const salaryProfiles = salaryKnown ? withoutDeletedEmployees(allSalaryProfiles) : null
   const salaryOwed = salaryKnown ? getTotalSalaryDue(salaryProfiles, today) : null
   const salaryArrears = salaryKnown
     ? Math.min(salaryOwed, getEstimatedMonthlyExpenseSummary(salaryProfiles, today).employeeArrearsRemaining)
@@ -186,7 +189,7 @@ export function buildPositionMonths({
       // Shown as the effect on the cash: the owner taking profit lowers it.
       ownerSettled: closesKnown ? -(settledByMonth.get(row.dateFrom) || 0) || 0 : null,
       cashEnd: null,
-      salaryOwed: salaryKnown ? getTotalSalaryDue(salaryProfiles, row.dateTo) : null,
+      salaryOwed: salaryKnown ? getTotalSalaryDue(withoutDeletedEmployees(salaryProfiles), row.dateTo) : null,
     }
   })
   // Walk the cash back from today: each month's end is the next month's end minus that month's net.

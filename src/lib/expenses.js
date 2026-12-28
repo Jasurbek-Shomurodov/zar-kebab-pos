@@ -693,6 +693,12 @@ export function canRecordSalaryTransaction(salaryProfile, entryType = 'payment',
   return entryType === 'payment' && getSalaryDue(salaryProfile, asOfDate) > 0
 }
 
+// Deleted employee records keep their payments for history, but what the cafe
+// owes staff never counts them (the Salaries page leaves them out as well).
+export function withoutDeletedEmployees(salaryProfiles = []) {
+  return (salaryProfiles || []).filter(salaryProfile => !salaryProfile?.deleted_at)
+}
+
 export function getTotalSalaryDue(salaryProfiles = [], dateTo = todayExpenseDate()) {
   return (salaryProfiles || []).reduce((sum, salaryProfile) => (
     sum + getSalaryDue(salaryProfile, dateTo)

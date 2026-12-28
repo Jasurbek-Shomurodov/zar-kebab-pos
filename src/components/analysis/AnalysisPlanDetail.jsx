@@ -95,6 +95,7 @@ function changes(person, l) {
     person.fines > 0 && fillText(l.planDetailFine, { amount: formatCurrency(person.fines) }),
     person.extraOlder > 0 && fillText(l.planDetailExtraOlder, { amount: formatCurrency(person.extraOlder) }),
     person.extraAhead > 0 && fillText(l.planDetailExtraAhead, { amount: formatCurrency(person.extraAhead) }),
+    person.deleted && l.planDetailDeleted,
   ].filter(Boolean).join(' · ')
 }
 
@@ -153,7 +154,7 @@ function SalaryPeople({ detail, l, lang }) {
                       <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(person.planned)}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-[#22201d]">{formatCurrency(person.paid)}</td>
                       <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${person.remaining > 0 ? 'text-[#9a5a00]' : 'text-[#1d7a52]'}`}>{formatCurrency(person.remaining)}</td>
-                      <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${balanceTone(person.balanceEnd)}`}>{formatCurrency(person.balanceEnd)}</td>
+                      <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${balanceTone(person.balanceEnd)}`}>{person.deleted ? '—' : formatCurrency(person.balanceEnd)}</td>
                       <td className="px-3 py-2.5"><PaidBar pct={person.paidPct} status={person.status} label={formatPct(person.paidPct, lang)} /></td>
                     </tr>
                     {/* Why "to pay" is not the monthly salary, on its own line under the row. */}

@@ -207,7 +207,14 @@ export function buildExpensePlan({
     overBy: sum.overBy + row.overBy,
     unplanned: sum.unplanned + (row.planned == null ? row.actual : 0),
   }), { planned: 0, actual: 0, remaining: 0, overBy: 0, unplanned: 0 })
-  totals.usedPct = totals.planned > 0 ? Math.round(((totals.actual - totals.unplanned) / totals.planned) * 1000) / 10 : null
+  // The total counts each row the way the row itself does: salaries as planned
+  // minus left (paying older salary is not using this month's plan), the other
+  // planned rows as what was paid, overspending included.
+  const used = rows.reduce((sum, row) => {
+    if (row.planned == null) return sum
+    return sum + (row.key === SALARY_GROUP_CATEGORY ? row.planned - row.remaining : row.actual)
+  }, 0)
+  totals.usedPct = totals.planned > 0 ? Math.round((used / totals.planned) * 1000) / 10 : null
 
   const shown = new Set(rows.map(row => row.key))
   return {
@@ -234,7 +241,9 @@ export function buildExpensePlan({
 // holds for every employee. `paid` is the salary paid to them during the same
 // month and nothing else. Planned, paid and left add up to the row (paid
 // together with `recordedSalary`: salary typed into Accounting by hand, which
-// has no employee).
+// has no employee). A deleted employee's row keeps the month's figures, so the
+// row above never loses money really paid, but carries no balance: the debt to
+// staff leaves deleted records out, like the Salaries page.
 export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], expenses = [] }) {
   const { monthEnd, cutoff } = planWindow(monthStart, today)
   const [year, month] = String(monthStart).split('-').map(Number)
@@ -263,7 +272,8 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
       // For a finished month that is the ledger at its last day; a running month
       // counts the whole month's salary, like `planned` does.
       const balanceBefore = getSalaryBalance(profile, dayBefore)
-      const balanceEnd = balanceBefore + planned - paid
+      const deleted = Boolean(profile?.deleted_at)
+      const balanceEnd = deleted ? null : balanceBefore + planned - paid
       const owedBefore = Math.max(0, balanceBefore)
       const inMonth = planned > 0 || salary > 0 || paid > 0
       const extraOlder = Math.min(extra, owedBefore)
@@ -284,6 +294,7 @@ export function buildSalaryPlanPeople({ monthStart, today, salaryProfiles = [], 
         owedBefore,
         balanceBefore,
         balanceEnd,
+        deleted,
         // false: nothing earned or paid this month, listed only for an older debt.
         inMonth,
         extraOlder,

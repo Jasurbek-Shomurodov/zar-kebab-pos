@@ -466,6 +466,53 @@ test('salary paid counts only payments made in the selected month, whatever olde
   assert.equal(buildSalaryPlanPeople({ ...input, monthStart: '2026-12-01' }).people.find(person => person.name === 'Owed from October').paid, 4000000)
 })
 
+test('the total used % counts salaries by what is left, other planned rows by what was paid', () => {
+  // Earned 9 000 000 in November; paid 18 000 000 because older salary was settled too.
+  const settled = {
+    id: 'a', employee_name: 'Settled', joined_at: '2026-10-01',
+    rates: [{ id: 'ra', salary_profile_id: 'a', effective_from: '2026-10-01', amount: 300000, daily_amount: 300000, rate_unit: 'daily' }],
+    payments: [{ id: 'p1', salary_profile_id: 'a', paid_date: '2026-11-10', amount: 18000000 }],
+    bonuses: [], fines: [], absences: [],
+  }
+  const unpaid = { ...settled, id: 'b', employee_name: 'Unpaid', joined_at: '2026-11-21',
+    rates: [{ id: 'rb', salary_profile_id: 'b', effective_from: '2026-11-21', amount: 100000, daily_amount: 100000, rate_unit: 'daily' }], payments: [] }
+  const plan = buildExpensePlan({
+    monthStart: '2026-11-01', today: '2026-12-14', salaryProfiles: [settled, unpaid],
+    monthlyRentUzs: 5000000, monthlyUtilitiesUzs: 5000000,
+    expenses: [expense('rent', 2000000, '2026-11-05'), expense('utilities', 8000000, '2026-11-05'), expense('repair', 700000, '2026-11-06')],
+  })
+  assert.deepEqual(plan.rows.map(row => [row.key, row.usedPct]), [['salaries', 90], ['rent', 40], ['utilities', 160], ['products_bazaar', null], ['repair', null]])
+  // 9 000 000 of salary + 2 000 000 rent + 8 000 000 utilities (overspending counts) of 20 000 000.
+  assert.equal(plan.totals.planned, 20000000)
+  assert.equal(plan.totals.usedPct, 95)
+  // The paid figure is still all the money that went out.
+  assert.equal(plan.totals.actual, 28700000)
+})
+
+test('a deleted employee keeps the month paid but is not in the debt to staff', () => {
+  const stays = {
+    id: 'a', employee_name: 'Stays', joined_at: '2026-10-01',
+    rates: [{ id: 'ra', salary_profile_id: 'a', effective_from: '2026-10-01', amount: 300000, daily_amount: 300000, rate_unit: 'daily' }],
+    payments: [{ id: 'p1', salary_profile_id: 'a', paid_date: '2026-11-10', amount: 5000000 }],
+    bonuses: [], fines: [], absences: [],
+  }
+  const gone = { ...stays, id: 'b', employee_name: 'Deleted', ended_at: '2026-11-10', deleted_at: '2026-11-11T09:00:00Z',
+    payments: [{ id: 'p2', salary_profile_id: 'b', paid_date: '2026-11-05', amount: 1000000 }] }
+  const input = { monthStart: '2026-11-01', today: '2026-12-14' }
+  const kept = buildSalaryPlanPeople({ ...input, salaryProfiles: [stays, { ...gone, deleted_at: null }] })
+  const detail = buildSalaryPlanPeople({ ...input, salaryProfiles: [stays, gone] })
+  for (const key of ['salary', 'planned', 'paid', 'remaining', 'extra', 'balanceBefore']) assert.equal(detail.totals[key], kept.totals[key], key)
+  assert.deepEqual(detail.counts, kept.counts)
+  const row = detail.people.find(person => person.name === 'Deleted')
+  assert.deepEqual([row.deleted, row.paid, row.balanceEnd], [true, 1000000, null])
+  const staysOwed = getSalaryBalance(stays, '2026-11-30')
+  assert.ok(kept.totals.debt > staysOwed)
+  assert.deepEqual([detail.totals.debt, detail.totals.balanceEnd], [staysOwed, staysOwed])
+  // With nothing earned or paid in the month there is no row to show.
+  const december = buildSalaryPlanPeople({ ...input, monthStart: '2026-12-01', salaryProfiles: [stays, gone] })
+  assert.deepEqual(december.people.map(person => person.name), ['Stays'])
+})
+
 test('Settings has a Planned expenses tab: rent, utilities and the category plans in one place', () => {
   const settings = readPageSource('src/pages/AdminSettings.jsx')
   const tab = readPageSource('src/components/PlannedExpenseSettings.jsx')

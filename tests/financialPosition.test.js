@@ -133,6 +133,22 @@ test('a figure that did not load stays unknown instead of counting as zero', () 
   assert.deepEqual(buildPositionSteps(null), [])
 })
 
+test('deleted employee records are not part of what is owed to staff', async () => {
+  const { buildPositionMonths } = await import('../src/lib/financialPosition.js')
+  const deleted = { ...profile('gone', '2026-11-01'), ended_at: '2026-11-20', deleted_at: '2026-11-21T09:00:00Z' }
+  const deletedAhead = { ...waiter, id: 'ahead', deleted_at: '2026-12-10T09:00:00Z' }
+  const input = { today, currentPlan: plan([cook]), allTimeBalance: 10000000, payback: null, otherDebts: noDebts }
+  assert.ok(getTotalSalaryDue([deleted], today) > 0)
+  assert.deepEqual(
+    buildFinancialPosition({ ...input, salaryProfiles: [cook, deleted, deletedAhead] }),
+    buildFinancialPosition({ ...input, salaryProfiles: [cook] }),
+  )
+  assert.deepEqual(buildSalaryOwedPeople([cook, deleted], today), buildSalaryOwedPeople([cook], today))
+  const profitRows = [{ dateFrom: '2026-11-01', dateTo: '2026-11-30', cafeIncome: 0, otherIncome: 0, spent: 0 }]
+  const months = buildPositionMonths({ profitRows, salaryProfiles: [cook, deleted], allTimeBalance: 0, today }).months
+  assert.equal(months[0].salaryOwed, getTotalSalaryDue([cook], '2026-11-30'))
+})
+
 test('with nothing owed the cafe keeps its money and zero lines are dropped', () => {
   const position = buildFinancialPosition({
     today,
