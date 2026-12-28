@@ -1,11 +1,11 @@
-# Telegram Menus, Targets, Notifications, and Delivery
+# Telegram
 
 ## Entry points
 
 - UI (read-only): `src/pages/TelegramMiniApp.jsx`, `src/lib/telegramWebApp.js`
 - Notifications: `api/telegram/`
 - Delivery: `api/telegram/_lib/`
-- Polling: `bots/telegram-bot.js`
+- Polling: `bots/telegram-bot.js`. `320`: `customers`/`telegram_users` server only.
 - Tests: `tests/teamDailyKpiDelivery.test.js`, `tests/employeePayrollImages.test.js`, `tests/telegramFetch.test.js`.
 
 ## Delivery retries
@@ -62,7 +62,7 @@
 - Investor daily album: yesterday’s financial/payroll, sales mix, live unpaid, uncancelled orders (place/id/time/status/total/items); RU labels/catalog names, saved-name fallback; renderer drops paid/cancelled. No Bazaar totals/Tech Card images, even on retry/manual send. Keep historical ledgers.
 - Bazaar PNGs group numbered items by saved RU category: paid/normal prices, signed variance (red above, green below), total. Missing normal prices stay unset.
 - Investor: image-only, retryable render errors, no text fallback; marked sent only after each photo’s message id.
-- Employee meal daily aggregate (count formula) goes to Investor too.
+- Daily employee meal aggregate (count formula): Investor.
 - `307`: expense deletes (trigger) → Investor `Расход удалён`, deleter, month total.
 
 ## Status messages

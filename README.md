@@ -85,7 +85,10 @@ Telegram webhooks and `npm run bot:telegram` polling cannot be active at the sam
 
 ### Database setup
 
-Run `migrations/017_telegram_integration.sql` in the Supabase SQL editor. It adds:
+Run `migrations/017_telegram_integration.sql`, then
+`migrations/320_customer_tables_server_only.sql`, in the Supabase SQL editor. `320`
+limits the first two tables to the server key; `017` alone opens them to every
+signed-in account. Together they add:
 
 - `customers`
 - `telegram_users`

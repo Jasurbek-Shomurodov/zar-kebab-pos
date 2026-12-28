@@ -1284,6 +1284,10 @@ export default {
   {
    "filename": "319_agent_tokens_read_only.sql",
    "sha256": "986dd5628f9ed653da84a480c04caa8a82ea714511ff9fe3cd330e9f9e6641a4"
+  },
+  {
+   "filename": "320_customer_tables_server_only.sql",
+   "sha256": "a2161977ef4ccaf7bf42ea88b60ce2ddffd3938255c183f9ea2931ad05ece632"
   }
  ],
  "functions": [
