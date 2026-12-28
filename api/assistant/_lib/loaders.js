@@ -1,11 +1,11 @@
 import {
+  loadAccountingDailyIncome,
   loadAccountingMonthlyCashflow,
   loadAccountingPaidOrderSummary,
   loadReportsAccountingBundle,
 } from '../../../src/lib/accountingSummary.js'
 import {
   getAccountingPageSummaryFromOrderSummary,
-  getAccountingPaidOrderSummary,
   normalizeAccountingPaidOrderSummary,
 } from '../../../src/lib/accounting.js'
 import {
@@ -13,8 +13,6 @@ import {
   buildDailySpending,
   composeSalaryProfiles,
 } from '../../../src/lib/accountingAnalysis.js'
-import { matchesRange } from '../../../src/lib/analytics.js'
-import { loadPaidOrdersForRange } from '../../../src/lib/orderHistory.js'
 import { loadStockWriteOffTotals } from '../../../src/lib/stockWriteOffsData.js'
 import {
   categoriesTable,
@@ -75,8 +73,6 @@ export function createDatasetLoader({ dbClient, today }) {
     )
   ))
 
-  const paidOrders = (from, to) => once(`orders:${from}:${to}`, () => loadPaidOrdersForRange(from, to, { dbClient }))
-
   async function buildTable(query, period) {
     switch (query.dataset) {
       case 'summary': {
@@ -90,16 +86,18 @@ export function createDatasetLoader({ dbClient, today }) {
         return summaryTable(summary, orderSummary, writeOffs ? writeOffs.total : null)
       }
       case 'daily': {
-        const [orders, entries] = await Promise.all([
-          paidOrders(period.from, period.to),
+        const [incomeDays, entries] = await Promise.all([
+          loadAccountingDailyIncome(period.from, period.to, { dbClient }),
           accountingEntries(period.from, period.to),
         ])
-        const spendingDays = buildDailySpending(entries, period.from, period.to)
-        const incomeByDate = new Map(spendingDays.map(({ date }) => [
-          date,
-          getAccountingPaidOrderSummary(orders.filter(order => matchesRange(order, date, date)), date, date),
+        if (incomeDays.some(day => day.order_count === null || day.cost_total === null)) {
+          throw new DatasetQueryError('Daily orders and costs are not available yet (migration 321 is missing).')
+        }
+        const incomeByDate = new Map(incomeDays.map(day => [
+          day.date,
+          { cafeIncome: day.cafe_income, orderCount: day.order_count, costTotal: day.cost_total },
         ]))
-        return dailyTable(spendingDays, incomeByDate)
+        return dailyTable(buildDailySpending(entries, period.from, period.to), incomeByDate)
       }
       case 'monthly': {
         const { months } = await loadAccountingMonthlyCashflow(clampMonths(query.months), { dbClient })
@@ -112,8 +110,14 @@ export function createDatasetLoader({ dbClient, today }) {
       }
       case 'expenses':
         return expensesTable(await accountingEntries(period.from, period.to), query.category)
-      case 'dish_sales':
-        return dishSalesTable(await paidOrders(period.from, period.to))
+      case 'dish_sales': {
+        // A key no dish has: only the dish totals are needed, not the sale log.
+        const { data, error } = await dbClient.rpc('get_reports_dish_sales', {
+          p_from: period.from, p_to: period.to, p_table_id: null, p_waiter_name: null, p_dish_key: '__none__',
+        })
+        if (error) throw error
+        return dishSalesTable(data?.dishes)
+      }
       default:
         throw new DatasetQueryError(`Unknown dataset ${query.dataset}`)
     }

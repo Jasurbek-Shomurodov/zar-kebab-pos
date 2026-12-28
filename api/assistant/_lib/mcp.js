@@ -18,6 +18,7 @@ import { spendingGroupOfCategory } from '../../../src/lib/accountingAnalysis.js'
 import { tableForModel } from '../../../src/lib/assistant/datasets.js'
 import { createAssistantLabels } from '../../../src/lib/assistant/labels.js'
 import { canViewPage } from '../../../src/lib/permissions.js'
+import { createAgentLimits } from './agentLimits.js'
 import { authorizeAssistantRequest, supabaseUrl, tokenClientId, userClient } from './assistant.js'
 import { createDatasetLoader, DatasetQueryError } from './loaders.js'
 import { loadMenuForAgents, loadStockForAgents } from './menuData.js'
@@ -118,16 +119,16 @@ export async function authorizeAgent(request, { createUserClient }) {
 const lang = z.enum(['uz', 'ru', 'en']).optional().describe('Language of names. Defaults to en.')
 const content = value => ({ content: [{ type: 'text', text: JSON.stringify(value) }] })
 
-function guarded(run) {
+function explained(run) {
   return async input => {
     try {
       return content(await run(input))
     } catch (error) {
-      const explained = error instanceof ToolError || error instanceof DatasetQueryError
-      if (!explained) console.error('[mcp] tool failed:', error?.message || error)
+      const known = error instanceof ToolError || error instanceof DatasetQueryError
+      if (!known) console.error('[mcp] tool failed:', error?.message || error)
       return {
         isError: true,
-        content: [{ type: 'text', text: explained ? error.message : 'The data could not be loaded. Try again.' }],
+        content: [{ type: 'text', text: known ? error.message : 'The data could not be loaded. Try again.' }],
       }
     }
   }
@@ -149,7 +150,8 @@ export function withoutSalaryDetail(table) {
   return { ...table, rows: [...table.rows.filter(row => !isSalary(row)), merged].sort((a, b) => b.amount - a.amount) }
 }
 
-function buildServer(ctx, createLoader) {
+function buildServer(ctx, createLoader, limits) {
+  const guarded = run => explained(input => limits(ctx.profile.id, () => run(input)))
   const server = new McpServer({ name: 'zar-kebab-pos', version: '1.0.0' }, { instructions: INSTRUCTIONS })
 
   if (ctx.datasets.length) {
@@ -221,6 +223,7 @@ export function createZarMcp({
   createUserClient = authorization => userClient(env, authorization, { 'x-agent-gateway': gatewaySecret(env) }),
   createLoader = createDatasetLoader,
   register = () => registerGateway(env),
+  limits = createAgentLimits(),
 } = {}) {
   // Once per instance; a failure is retried on the next request.
   let registered = null
@@ -242,7 +245,11 @@ export function createZarMcp({
           return authorize()
         })
         if (!ctx) return unauthorized(request)
-        const handler = createMcpHandler(() => buildServer(ctx, createLoader), { maxRequestBodySize: MAX_BODY_BYTES })
+        const handler = createMcpHandler(() => buildServer(ctx, createLoader, limits), {
+          maxRequestBodySize: MAX_BODY_BYTES,
+          // Nothing here ever changes mid-session, and a held-open stream would keep the function running.
+          maxSubscriptions: 0,
+        })
         return await handler.fetch(request)
       } catch (error) {
         if (error?.code === '42501') return json(403, { error: 'access_denied', error_description: 'This server may not read the Zar Kebab database.' })

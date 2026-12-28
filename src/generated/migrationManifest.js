@@ -1288,6 +1288,10 @@ export default {
   {
    "filename": "320_customer_tables_server_only.sql",
    "sha256": "a2161977ef4ccaf7bf42ea88b60ce2ddffd3938255c183f9ea2931ad05ece632"
+  },
+  {
+   "filename": "321_accounting_daily_orders_and_cost.sql",
+   "sha256": "c4b0aafb0497a37dbbc7f7f1a3296418af1fda10bd7c80a3e5bef682ac530119"
   }
  ],
  "functions": [
@@ -1873,8 +1877,8 @@ export default {
   },
   {
    "name": "get_accounting_daily_cafe_income",
-   "filename": "286_accounting_daily_income_by_method.sql",
-   "md5": "8ef10a79e3f91c15cc20ce827983cde2"
+   "filename": "321_accounting_daily_orders_and_cost.sql",
+   "md5": "58b0466fb4a6ed088c4c0c5f7f1eb180"
   },
   {
    "name": "invoke_zar_kebab_google_menu_sync",

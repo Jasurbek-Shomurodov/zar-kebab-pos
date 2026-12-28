@@ -1,6 +1,6 @@
 export const MAX_RANGE_DAYS = 366
-// Datasets built from individual paid orders stay short so one answer never
-// pages through a year of orders.
+// Datasets the database works out order by order or day by day stay short, so
+// one answer never makes it do that for a year.
 export const MAX_ORDER_RANGE_DAYS = 92
 export const MAX_TREND_MONTHS = 24
 

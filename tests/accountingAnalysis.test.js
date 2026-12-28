@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { PGlite } from '@electric-sql/pglite'
 import { readPageSource } from './helpers/sourceGuard.js'
 import { readFileSync } from 'node:fs'
 import {
@@ -109,6 +110,27 @@ test('daily income RPC adds each day\'s payment method split from the shared sum
   assert.match(sql, /get_accounting_paid_order_summary\(days\.day::date, days\.day::date\) as summary/)
   assert.match(sql, /'payment_method_income', coalesce\(day_summary\.summary->'payment_method_income'/)
   assert.match(sql, /revoke all on function public\.get_accounting_daily_cafe_income\(date, date\)\s+from public, anon, authenticated/)
+})
+
+test('daily income RPC also returns each day\'s orders and cost of sales from the shared summary (321)', async () => {
+  const sql = readFileSync(new URL('../migrations/321_accounting_daily_orders_and_cost.sql', import.meta.url), 'utf8')
+  const db = new PGlite()
+  await db.exec(`
+    create role anon; create role authenticated;
+    create table access(ok boolean); insert into access values (true);
+    create function current_staff_can_access(text) returns boolean language sql stable as 'select ok from access';
+    create function get_accounting_paid_order_summary(a date, b date) returns jsonb language sql stable as $f$
+      select case when a = '2026-10-01' then '{"cafe_income":1000,"order_count":4,"cost_total":200,"payment_method_income":{"cash":1000}}'::jsonb else '{}'::jsonb end $f$;
+  `)
+  await db.exec(sql)
+  const days = async () => (await db.query(`select get_accounting_daily_cafe_income('2026-10-01','2026-10-02') r`)).rows[0].r
+  assert.deepEqual(await days(), [
+    { date: '2026-10-01', cafe_income: 1000, payment_method_income: { cash: 1000 }, order_count: 4, cost_total: 200 },
+    { date: '2026-10-02', cafe_income: 0, payment_method_income: {}, order_count: 0, cost_total: 0 },
+  ])
+  await db.exec('update access set ok = false')
+  await assert.rejects(days(), /Accounting access is required/)
+  await db.close()
 })
 
 test('indicators derive ratios from the shared accounting summary', () => {

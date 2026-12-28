@@ -51,6 +51,9 @@ export async function loadAccountingDailyIncome(dateFrom, dateTo, options = {}) 
       date: String(row?.date || '').slice(0, 10),
       cafe_income: Math.max(0, Math.round(Number(row?.cafe_income) || 0)),
       payment_method_income: row?.payment_method_income && typeof row.payment_method_income === 'object' ? row.payment_method_income : null,
+      // Migration 321; null before it, so a missing figure never reads as zero.
+      order_count: row?.order_count == null ? null : Number(row.order_count) || 0,
+      cost_total: row?.cost_total == null ? null : Number(row.cost_total) || 0,
     }))
     .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(row.date))
 }

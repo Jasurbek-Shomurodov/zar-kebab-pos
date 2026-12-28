@@ -1,6 +1,5 @@
 import { canViewPage } from '../permissions.js'
 import { normalizeExpenseAmount, normalizeExpenseEntryType } from '../expenses.js'
-import { getDishSalesAnalysis } from '../dishSales.js'
 import { profitAfterStockWriteOffs } from '../stockWriteOffs.js'
 
 /**
@@ -20,7 +19,7 @@ export const ASSISTANT_DATASETS = [
 /** Datasets whose rows depend on a from/to date range. */
 export const RANGED_DATASETS = new Set(['summary', 'daily', 'categories', 'expenses', 'dish_sales'])
 
-/** Datasets read from individual paid orders; they allow shorter periods. */
+/** Datasets the database builds order by order or day by day; they allow shorter periods. */
 export const ORDER_DATASETS = new Set(['daily', 'dish_sales'])
 
 /**
@@ -223,9 +222,8 @@ export function expensesTable(entries, category) {
   }
 }
 
-/** Direct dish sales from paid orders (Reports' Dish Analysis), best sellers by revenue first. */
-export function dishSalesTable(orders) {
-  const { dishes } = getDishSalesAnalysis({ orders })
+/** Direct dish sales from the `dishes` of get_reports_dish_sales (Reports' Dish Analysis), best sellers by revenue first. */
+export function dishSalesTable(dishes) {
   return {
     dataset: 'dish_sales',
     columns: [
@@ -234,15 +232,15 @@ export function dishSalesTable(orders) {
       { key: 'itemRevenue', type: 'money' },
       { key: 'orderCount', type: 'number' },
     ],
-    rows: dishes
-      .filter(dish => dish.quantity > 0)
-      .sort((a, b) => b.revenue - a.revenue || b.quantity - a.quantity || a.name.localeCompare(b.name, 'ru'))
+    rows: (dishes || [])
       .map(dish => ({
         dish: dish.name,
-        quantity: dish.quantity,
-        itemRevenue: amount(dish.revenue),
-        orderCount: dish.orders,
-      })),
+        quantity: Number(dish.direct_quantity) || 0,
+        itemRevenue: amount(dish.direct_revenue),
+        orderCount: Number(dish.direct_orders) || 0,
+      }))
+      .filter(row => row.quantity > 0)
+      .sort((a, b) => b.itemRevenue - a.itemRevenue || b.quantity - a.quantity || a.dish.localeCompare(b.dish, 'ru')),
   }
 }
 

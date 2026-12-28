@@ -20,7 +20,7 @@ import { createAssistantLabels } from '../src/lib/assistant/labels.js'
 import { clampMonths, MAX_ORDER_RANGE_DAYS, resolveRange } from '../src/lib/assistant/ranges.js'
 import { canViewPage, defaultPath, FEATURE_KEYS } from '../src/lib/permissions.js'
 import { assistantTools } from '../api/assistant/_lib/tools.js'
-import { DatasetQueryError } from '../api/assistant/_lib/loaders.js'
+import { createDatasetLoader, DatasetQueryError } from '../api/assistant/_lib/loaders.js'
 import { createZarAssistant } from '../api/assistant/_lib/assistant.js'
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -111,17 +111,12 @@ test('daily, monthly, category, expense and dish tables', () => {
   assert.deepEqual(expenses.rows.map(row => row.category), ['rent', 'products_bazaar'])
   assert.deepEqual(expensesTable(entries, 'rent').rows.length, 1)
 
-  const dishes = dishSalesTable([{
-    id: 'o1',
-    status: 'paid',
-    payment_status: 'paid',
-    paid_at: '2026-10-01T10:00:00+05:00',
-    order_items: [
-      { menu_item_id: 'kebab', name: 'Kebab', price: 30000, quantity: 2 },
-      { menu_item_id: 'tea', name: 'Tea', price: 5000, quantity: 1 },
-      { menu_item_id: 'cola', name: 'Cola', price: 9000, quantity: 1, status: 'cancelled' },
-    ],
-  }])
+  // Rows as get_reports_dish_sales returns them; a dish sold only inside sets has no direct sales.
+  const dishes = dishSalesTable([
+    { name: 'Tea', direct_quantity: 1, direct_revenue: 5000, direct_orders: 1, included_quantity: 0 },
+    { name: 'Kebab', direct_quantity: 2, direct_revenue: 60000, direct_orders: 1, included_quantity: 3 },
+    { name: 'Salad', direct_quantity: 0, direct_revenue: 0, direct_orders: 0, included_quantity: 4 },
+  ])
   assert.deepEqual(dishes.rows.map(row => [row.dish, row.quantity, row.itemRevenue]), [['Kebab', 2, 60000], ['Tea', 1, 5000]])
 
   const many = { ...expenses, rows: Array.from({ length: MODEL_ROW_LIMIT + 5 }, () => expenses.rows[0]) }
@@ -129,6 +124,30 @@ test('daily, monthly, category, expense and dish tables', () => {
   assert.equal(tableForModel(many).rows.length, MODEL_ROW_LIMIT)
 })
 
+
+test('daily and dish sales come from database totals, never from downloaded orders', async () => {
+  const calls = []
+  const client = incomeRow => ({
+    from: table => { throw new Error(`orders must not be downloaded (${table})`) },
+    rpc: async (name, args) => {
+      calls.push([name, args])
+      if (name === 'get_accounting_daily_cafe_income') return { data: [incomeRow], error: null }
+      if (name === 'get_reports_accounting') return { data: { expenses: [{ entry_type: 'expense', category: 'rent', amount: 300, expense_date: '2026-10-01' }] }, error: null }
+      if (name === 'get_reports_dish_sales') return { data: { dishes: [{ name: 'Kebab', direct_quantity: 2, direct_revenue: 60000, direct_orders: 1 }] }, error: null }
+      return { data: null, error: new Error(name) }
+    },
+  })
+  const load = (row, dataset) => createDatasetLoader({ dbClient: client(row), today: '2026-10-15' })
+    .load({ dataset, from: '2026-10-01', to: '2026-10-01' })
+
+  const { table } = await load({ date: '2026-10-01', cafe_income: 1000, order_count: 4, cost_total: 200 }, 'daily')
+  assert.deepEqual(table.rows.map(row => [row.date, row.cafeIncome, row.orderCount, row.salesCost, row.spent, row.left]), [['2026-10-01', 1000, 4, 200, 300, 700]])
+  // Before migration 321 the cost is unknown: say so instead of showing 0.
+  await assert.rejects(load({ date: '2026-10-01', cafe_income: 1000 }, 'daily'), DatasetQueryError)
+
+  assert.deepEqual((await load({}, 'dish_sales')).table.rows, [{ dish: 'Kebab', quantity: 2, itemRevenue: 60000, orderCount: 1 }])
+  assert.equal(calls.at(-1)[1].p_dish_key, '__none__')
+})
 
 const RENT = { entry_type: 'expense', category: 'rent', amount: 700, expense_date: '2026-10-01', payment_method: 'card' }
 const BAZAAR = { entry_type: 'expense', category: 'products', amount: 300, expense_date: '2026-10-02', payment_method: 'cash', description: 'Daily Bazaar purchase (18 items)' }

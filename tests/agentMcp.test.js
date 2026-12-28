@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { createHash } from 'node:crypto'
 import { createZarAssistant } from '../api/assistant/_lib/assistant.js'
 import { createZarMcp, gatewaySecret, withoutSalaryDetail } from '../api/assistant/_lib/mcp.js'
+import { createAgentLimits } from '../api/assistant/_lib/agentLimits.js'
 import { expensesTable } from '../src/lib/assistant/datasets.js'
 import { getBearerToken } from '../api/telegram/_lib/http.js'
 import { requireAdminRole, requireMenuEditAccess } from '../api/menu-image/_lib/auth.js'
@@ -360,4 +361,60 @@ test('the consent page accepts the same accounts and the routes reach the shared
   assert.equal(rewrites.find(rule => rule.source === '/api/mcp').destination, '/api/assistant?mcp=server')
   assert.equal(rewrites.find(rule => rule.source === '/.well-known/oauth-protected-resource/:path*').destination, '/api/assistant?mcp=metadata')
   assert.match(read('src/App.jsx'), /path="\/oauth\/consent"/)
+})
+
+test('an agent cannot crowd out the POS: questions per minute and reads at a time are limited', async () => {
+  let time = 0
+  let running = 0
+  let most = 0
+  const limited = createAgentLimits({ perMinute: 5, concurrent: 2, now: () => time })
+  const read = async () => {
+    most = Math.max(most, ++running)
+    await new Promise(resolve => setTimeout(resolve, 5))
+    running -= 1
+    return 'ok'
+  }
+  // A failed read gives its place back.
+  await assert.rejects(limited('u1', async () => { throw new Error('db') }), /db/)
+  assert.deepEqual(await Promise.all([1, 2, 3, 4].map(() => limited('u1', read))), ['ok', 'ok', 'ok', 'ok'])
+  assert.equal(most, 2)
+  await assert.rejects(limited('u1', read), /Too many questions/)
+  assert.equal(await limited('u2', read), 'ok')
+  time = 60_001
+  assert.equal(await limited('u1', read), 'ok')
+
+  const server = createZarMcp({
+    env: { SUPABASE_URL: 'https://ref.supabase.co' }, createUserClient: () => fakeClient(), register: async () => {},
+    createLoader: () => ({ load: async () => ({ table: EXPENSES, period: null }) }),
+    limits: createAgentLimits({ perMinute: 1 }),
+  })
+  assert.notEqual((await callTool(server, 'get_data', { dataset: 'expenses' })).isError, true)
+  const refused = await callTool(server, 'get_menu')
+  assert.equal(refused.isError, true)
+  assert.match(refused.content[0].text, /Too many questions/)
+})
+
+test('a client cannot hold a stream open, which would keep the function running', async () => {
+  const version = '2026-07-28'
+  const listen = new Request('http://admin.zarkebab.uz/api/assistant?mcp=server', {
+    method: 'POST',
+    headers: {
+      host: 'admin.zarkebab.uz', 'content-type': 'application/json', accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': version, 'mcp-method': 'subscriptions/listen', authorization: `Bearer ${AGENT_TOKEN}`,
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0', id: 1, method: 'subscriptions/listen',
+      params: {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          'io.modelcontextprotocol/protocolVersion': version,
+          'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' },
+          'io.modelcontextprotocol/clientCapabilities': {},
+        },
+      },
+    }),
+  })
+  const response = await mcp().handle(listen)
+  assert.doesNotMatch(response.headers.get('content-type') || '', /event-stream/)
+  assert.match(await response.text(), /Subscription limit reached/)
 })
