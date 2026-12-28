@@ -3,7 +3,8 @@
 // /oauth/consent; every read then runs with that account's own token, so RLS
 // and RPC checks apply. Three things keep it read-only:
 //   1. no tool here writes;
-//   2. only an OAuth token of an active Viewer with the assistant feature is accepted;
+//   2. only an OAuth token of an active account with the assistant feature is accepted,
+//      and every other endpoint refuses such a token (api/_lib/agentToken.js);
 //   3. migration 319 makes every database request with such a token read-only,
 //      and nothing is served until that is in force (agent_token_is_read_only).
 // 319 also refuses such a token unless this server sends it (gatewaySecret), so
@@ -16,10 +17,11 @@ import { z } from 'zod'
 import { spendingGroupOfCategory } from '../../../src/lib/accountingAnalysis.js'
 import { tableForModel } from '../../../src/lib/assistant/datasets.js'
 import { createAssistantLabels } from '../../../src/lib/assistant/labels.js'
-import { canViewPage, normalizeRole } from '../../../src/lib/permissions.js'
+import { canViewPage } from '../../../src/lib/permissions.js'
 import { authorizeAssistantRequest, supabaseUrl, tokenClientId, userClient } from './assistant.js'
-import { createDatasetLoader } from './loaders.js'
+import { createDatasetLoader, DatasetQueryError } from './loaders.js'
 import { loadMenuForAgents, loadStockForAgents } from './menuData.js'
+import { loadFinancialAnalysis, loadSalesReport } from './reportData.js'
 import { DATASET_HELP, loadDataset, queryShape, toQuery, valueLabels } from './tools.js'
 
 const HOSTS = new Set(['admin.zarkebab.uz', 'www.zarkebab.uz'])
@@ -101,13 +103,12 @@ export async function authorizeAgent(request, { createUserClient }) {
     ctx = await authorizeAssistantRequest(request, { createUserClient })
   } catch (error) {
     if (error instanceof AssistantError && error.code === 'FORBIDDEN') {
-      throw new AgentAccessError('This account has no access. Use an active Viewer account with the AI assistant feature.')
+      throw new AgentAccessError('This account has no access. Use an active account with the AI assistant feature.')
     }
     throw error
   }
   if (!ctx) return null
   if (!tokenClientId(request)) throw new AgentAccessError('Connect through the Zar Kebab sign-in page, not with an app session.')
-  if (normalizeRole(ctx.profile.role) !== 'viewer') throw new AgentAccessError('Agents may only use a Viewer account.')
 
   const { data: readOnly, error } = await ctx.dbClient.rpc('agent_token_is_read_only')
   if (error || readOnly !== true) throw new AgentAccessError('Agent access is not set up yet (migration 319).')
@@ -122,10 +123,11 @@ function guarded(run) {
     try {
       return content(await run(input))
     } catch (error) {
-      if (!(error instanceof ToolError)) console.error('[mcp] tool failed:', error?.message || error)
+      const explained = error instanceof ToolError || error instanceof DatasetQueryError
+      if (!explained) console.error('[mcp] tool failed:', error?.message || error)
       return {
         isError: true,
-        content: [{ type: 'text', text: error instanceof ToolError ? error.message : 'The data could not be loaded. Try again.' }],
+        content: [{ type: 'text', text: explained ? error.message : 'The data could not be loaded. Try again.' }],
       }
     }
   }
@@ -170,6 +172,24 @@ function buildServer(ctx, createLoader) {
       const shown = withoutSalaryDetail(table)
       return { period, ...tableForModel(shown), labels: valueLabels(shown, createAssistantLabels(input.lang || 'en')) }
     }))
+  }
+
+  if (canViewPage(ctx.profile, 'reports')) {
+    server.registerTool('get_sales_report', {
+      title: 'Sales report',
+      description: 'The Reports page for a period of up to 366 days: revenue, orders, cashback and cancelled orders, with sales by payment method, order type, price mode, hour of day (Tashkent), waiter and menu category. Category sales are before the service fee. Money is whole UZS.',
+      inputSchema: z.object({ from: queryShape.from, to: queryShape.to, lang }),
+      annotations: READ_ONLY,
+    }, guarded(input => loadSalesReport(ctx.dbClient, { from: input.from, to: input.to, today: ctx.today, lang: input.lang || 'en' })))
+  }
+
+  if (canViewPage(ctx.profile, 'financial_analysis')) {
+    server.registerTool('get_financial_analysis', {
+      title: 'Financial analysis',
+      description: 'The Financial analysis page: money left since opening (`allTimeBalance`), spending by category for each month, order income by order type and price mode for each month, the break-even daily income, this month\'s expense plan and open debts. `monthlyOrderIncome` leaves out other income and investor support: they are in the monthly dataset of get_data. `expensePlanThisMonth` leaves out rent, utilities and salaries. `otherDebts` is only supplier, loan and other debts: salaries, rent and utilities still owed are not included, so never present it as everything the cafe owes. A part listed in `unavailable` could not be read: say so, do not treat it as zero. Money is whole UZS.',
+      inputSchema: z.object({ months: z.number().int().min(1).max(24).optional().describe('How many months, this one included. Defaults to 12.') }),
+      annotations: READ_ONLY,
+    }, guarded(input => loadFinancialAnalysis(ctx.dbClient, { months: input.months, today: ctx.today })))
   }
 
   if (canViewPage(ctx.profile, 'menu')) {

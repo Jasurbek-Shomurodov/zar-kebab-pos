@@ -4,46 +4,49 @@ import { AlertTriangle, Bot, Loader2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useApp } from '../store/AppContext'
 import { supabase } from '../lib/supabase'
-import { canConnectAgent, redirectHost } from '../lib/agentAccess'
+import { canConnectAgent, isKnownAgentAddress, redirectHost } from '../lib/agentAccess'
 import { Shimmer } from '../components/PageShimmer'
 
 const L = {
   uz: {
     title: 'AI agentni ulash',
     asks: '{name} Zar Kebab ma’lumotlarini o‘qimoqchi.',
-    can: 'Ko‘ra oladi: savdo, foyda, xarajatlar, taomlar savdosi, menyu va qoldiqlar.',
+    can: 'Ko‘ra oladi: savdo (ofitsiantlar bo‘yicha ham), foyda, xarajatlar, pul qoldig‘i, qarzlar, menyu va mahsulot qoldiqlari.',
     cannot: 'Hech narsani o‘zgartira olmaydi. Xodimlarga alohida to‘lovlar yuborilmaydi.',
     shared: 'Agent o‘qigan ma’lumot uning kompaniyasiga yuboriladi. Faqat hozir o‘zingiz ulayotgan agentga ruxsat bering.',
     account: 'Hisob', returns: 'Qaytish manzili', approve: 'Ruxsat berish', deny: 'Rad etish',
     wrongTitle: 'Bu hisob mos emas',
-    wrong: 'Agentlar faqat “Ko‘ruvchi” rolidagi, AI yordamchi ruxsati bor hisob bilan ulanadi. Chiqib, o‘sha hisob bilan kiring.',
+    wrong: 'Agentni ulash uchun hisobda AI yordamchi ruxsati bo‘lishi kerak. Ruxsat so‘rang yoki boshqa hisob bilan kiring.',
     signOut: 'Boshqa hisob bilan kirish', retry: 'Qayta urinish',
+    unknown: 'Bu manzil Claude, ChatGPT yoki o‘z kompyuteringizga tegishli emas, shuning uchun ruxsat berib bo‘lmaydi.',
     missing: 'Havola to‘liq emas. Ulanishni agentdan qaytadan boshlang.',
     failed: 'So‘rovni ochib bo‘lmadi yoki muddati tugagan. Qayta urinib ko‘ring yoki ulanishni agentdan qaytadan boshlang.',
   },
   ru: {
     title: 'Подключение ИИ-агента',
     asks: '{name} хочет читать данные Zar Kebab.',
-    can: 'Увидит: продажи, прибыль, расходы, продажи блюд, меню и остатки.',
+    can: 'Увидит: продажи (в том числе по официантам), прибыль, расходы, остаток денег, долги, меню и остатки товаров.',
     cannot: 'Ничего не сможет изменить. Отдельные выплаты сотрудникам не передаются.',
     shared: 'Всё, что прочитает агент, получит его компания. Разрешайте только агенту, которого подключаете сейчас сами.',
     account: 'Аккаунт', returns: 'Адрес возврата', approve: 'Разрешить', deny: 'Отклонить',
     wrongTitle: 'Этот аккаунт не подходит',
-    wrong: 'Агенты подключаются только через аккаунт с ролью «Просмотр» и доступом к ИИ-ассистенту. Выйдите и войдите в него.',
+    wrong: 'Чтобы подключить агента, аккаунту нужен доступ к ИИ-ассистенту. Попросите доступ или войдите в другой аккаунт.',
     signOut: 'Войти в другой аккаунт', retry: 'Повторить',
+    unknown: 'Этот адрес не принадлежит Claude, ChatGPT или вашему компьютеру, поэтому разрешить доступ нельзя.',
     missing: 'Ссылка неполная. Начните подключение в агенте заново.',
     failed: 'Не удалось открыть запрос, или он истёк. Повторите или начните подключение в агенте заново.',
   },
   en: {
     title: 'Connect an AI agent',
     asks: '{name} wants to read Zar Kebab data.',
-    can: 'It can see: sales, profit, expenses, dish sales, the menu and stock.',
+    can: 'It can see: sales (also by waiter), profit, expenses, money left, debts, the menu and stock.',
     cannot: 'It cannot change anything. Individual salary payments are not sent.',
     shared: 'Whatever the agent reads goes to its company. Approve only an agent you are connecting yourself right now.',
     account: 'Account', returns: 'Returns to', approve: 'Allow', deny: 'Deny',
     wrongTitle: 'This account cannot be used',
-    wrong: 'Agents connect only through a Viewer account with AI assistant access. Sign out and sign in with that account.',
+    wrong: 'To connect an agent, the account needs AI assistant access. Ask for access or use another account.',
     signOut: 'Use another account', retry: 'Try again',
+    unknown: 'This address does not belong to Claude, ChatGPT or your own computer, so access cannot be allowed.',
     missing: 'The link is incomplete. Start the connection again from the agent.',
     failed: 'The request could not be opened or has expired. Try again, or start the connection again from the agent.',
   },
@@ -68,9 +71,15 @@ export default function AgentAccess() {
   const authorizationId = searchParams.get('authorization_id') || ''
   const allowed = canConnectAgent(profile)
   const [request, setRequest] = useState(null)
+  const known = isKnownAgentAddress(request?.redirect_uri)
   // A code from L, worded at render.
   const [errorCode, setErrorCode] = useState('')
   const [busy, setBusy] = useState('')
+
+  const returnToAgent = useCallback(url => {
+    if (isKnownAgentAddress(url)) window.location.assign(url)
+    else setErrorCode('unknown')
+  }, [])
 
   const load = useCallback(async () => {
     setErrorCode('')
@@ -78,13 +87,14 @@ export default function AgentAccess() {
     try {
       const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(authorizationId)
       if (error) throw error
-      // Already approved earlier: Supabase answers with the way back to the agent.
-      if (data?.redirect_url) window.location.assign(data.redirect_url)
+      // Already approved earlier: Supabase answers with the way back to the agent. It
+      // remembers the agent, not its address, so the address is checked again here.
+      if (data?.redirect_url) returnToAgent(data.redirect_url)
       else setRequest(data)
     } catch {
       setErrorCode('failed')
     }
-  }, [authorizationId])
+  }, [authorizationId, returnToAgent])
 
   useEffect(() => {
     if (!allowed) return
@@ -101,7 +111,9 @@ export default function AgentAccess() {
         ? await oauth.approveAuthorization(authorizationId, { skipBrowserRedirect: true })
         : await oauth.denyAuthorization(authorizationId, { skipBrowserRedirect: true })
       if (error) throw error
-      window.location.assign(data.redirect_url)
+      // A refusal carries no code, so it may go back anywhere.
+      if (action === 'approve') returnToAgent(data.redirect_url)
+      else window.location.assign(data.redirect_url)
     } catch {
       setErrorCode('failed')
       setBusy('')
@@ -164,11 +176,12 @@ export default function AgentAccess() {
               <Row label={l.account} value={profile?.email || ''} />
               <Row label={l.returns} value={redirectHost(request.redirect_uri)} />
             </dl>
+            {!known && <p role="alert" className="mt-3 text-sm text-[#c4262c]">{l.unknown}</p>}
             <div className="mt-4 grid grid-cols-2 gap-3">
               <button type="button" disabled={Boolean(busy)} onClick={() => decide('deny')} className="ws-btn ws-btn-outline">
                 {busy === 'deny' && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}{l.deny}
               </button>
-              <button type="button" disabled={Boolean(busy)} onClick={() => decide('approve')} className="ws-btn ws-btn-primary">
+              <button type="button" disabled={Boolean(busy) || !known} onClick={() => decide('approve')} className="ws-btn ws-btn-primary">
                 {busy === 'approve' && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}{l.approve}
               </button>
             </div>

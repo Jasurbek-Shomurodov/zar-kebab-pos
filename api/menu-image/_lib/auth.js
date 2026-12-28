@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { getBearerToken } from '../../telegram/_lib/http.js'
 
 const ALLOWED_ROLES = new Set(['owner', 'admin'])
 const FEATURE_ACCESS_MANAGER_EMAILS = new Set(['dangerhoggish@gmail.com'])
@@ -17,9 +18,7 @@ function getSupabaseAuthClient() {
 }
 
 export async function requireAdminRole(req) {
-  const header = req.headers.authorization || ''
-  const match = header.match(/^Bearer\s+(.+)$/i)
-  const token = match ? match[1] : ''
+  const token = getBearerToken(req)
   if (!token) throw Object.assign(new Error('Authentication required'), { status: 401 })
 
   const supabase = getSupabaseAuthClient()
@@ -46,9 +45,7 @@ export function isInventoryMediaRequest(req) {
 }
 
 async function loadMediaEditor(req) {
-  const header = req.headers.authorization || ''
-  const match = header.match(/^Bearer\s+(.+)$/i)
-  const token = match ? match[1] : ''
+  const token = getBearerToken(req)
   if (!token) throw Object.assign(new Error('Authentication required'), { status: 401 })
 
   const supabase = getSupabaseAuthClient()

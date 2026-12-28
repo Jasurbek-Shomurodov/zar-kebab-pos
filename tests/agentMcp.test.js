@@ -1,12 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { createHash } from 'node:crypto'
 import { createZarAssistant } from '../api/assistant/_lib/assistant.js'
 import { createZarMcp, gatewaySecret, withoutSalaryDetail } from '../api/assistant/_lib/mcp.js'
 import { expensesTable } from '../src/lib/assistant/datasets.js'
-import { canConnectAgent, redirectHost, signOutScope } from '../src/lib/agentAccess.js'
+import { getBearerToken } from '../api/telegram/_lib/http.js'
+import { requireAdminRole, requireMenuEditAccess } from '../api/menu-image/_lib/auth.js'
+import { canConnectAgent, isKnownAgentAddress, redirectHost } from '../src/lib/agentAccess.js'
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const FEATURES = ['assistant', 'expenses', 'financial_analysis', 'reports']
@@ -26,7 +28,7 @@ const MENU = {
   ],
 }
 
-function fakeClient({ profile = VIEWER, readOnly = true, signedIn = true } = {}) {
+function fakeClient({ profile = VIEWER, readOnly = true, signedIn = true, reports = {} } = {}) {
   const query = rows => {
     const chain = new Proxy({}, {
       get(_, key) {
@@ -40,7 +42,8 @@ function fakeClient({ profile = VIEWER, readOnly = true, signedIn = true } = {})
   return {
     auth: { getUser: async () => (signedIn ? { data: { user: { id: 'u1' } }, error: null } : { data: {}, error: new Error('bad token') }) },
     from: table => query(MENU[table] || []),
-    rpc: async name => (name === 'agent_token_is_read_only' ? { data: readOnly, error: null } : { data: null, error: new Error(name) }),
+    rpc: async name => (name === 'agent_token_is_read_only' ? { data: readOnly, error: null }
+      : name in reports ? { data: reports[name], error: null } : { data: null, error: new Error(name) }),
   }
 }
 
@@ -95,12 +98,13 @@ test('an agent without a token is sent to the sign-in server', async () => {
   assert.equal(spoofed.resource, 'https://admin.zarkebab.uz/api/mcp')
 })
 
-test('only an OAuth token of an active Viewer with the assistant feature is served, and only behind 319', async () => {
+test('only an OAuth token of an active account with the assistant feature is served, and only behind 319', async () => {
   const status = async (client, bearer) => (await mcp(client).handle(request('tools/list', {}, bearer))).status
   assert.equal(await status(fakeClient()), 200)
   assert.equal(await status(fakeClient(), token({ sub: 'u1' })), 403)
-  assert.equal(await status(fakeClient({ profile: { ...VIEWER, role: 'owner', feature_access: null } })), 403)
-  assert.equal(await status(fakeClient({ profile: { ...VIEWER, role: 'admin' } })), 403)
+  assert.equal(await status(fakeClient({ profile: { ...VIEWER, role: 'owner', feature_access: null } })), 200)
+  assert.equal(await status(fakeClient({ profile: { ...VIEWER, role: 'admin' } })), 200)
+  assert.equal(await status(fakeClient({ profile: { ...VIEWER, role: 'customer', feature_access: null } })), 403)
   assert.equal(await status(fakeClient({ profile: { ...VIEWER, status: 'disabled' } })), 403)
   assert.equal(await status(fakeClient({ profile: { ...VIEWER, feature_access: ['reports'] } })), 403)
   assert.equal(await status(fakeClient({ readOnly: false })), 403)
@@ -111,13 +115,14 @@ test('an agent completes the handshake and sees only read-only tools for its fea
   assert.equal(hello.serverInfo.name, 'zar-kebab-pos')
 
   const { tools } = await rpc(mcp(), 'tools/list', {})
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ['get_data', 'get_menu', 'get_stock'])
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ['get_data', 'get_financial_analysis', 'get_menu', 'get_sales_report', 'get_stock'])
   for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, true)
   assert.deepEqual(tools.find(tool => tool.name === 'get_data').inputSchema.properties.dataset.enum,
     ['summary', 'daily', 'monthly', 'categories', 'expenses', 'dish_sales'])
 
   const limited = await rpc(mcp(fakeClient({ profile: { ...VIEWER, feature_access: ['assistant', 'reports'] } })), 'tools/list', {})
   assert.deepEqual(limited.tools.find(tool => tool.name === 'get_data').inputSchema.properties.dataset.enum, ['dish_sales'])
+  assert.equal(limited.tools.some(tool => tool.name === 'get_financial_analysis'), false)
 })
 
 test('expenses leave out individual salary rows', async () => {
@@ -126,6 +131,54 @@ test('expenses leave out individual salary rows', async () => {
   assert.equal(result.rowCount, 1)
   assert.equal(result.rows[0].category, 'rent')
   assert.doesNotMatch(text, /Waiter Name|salary_waiter/)
+})
+
+test('the sales report carries the Reports breakdowns', async () => {
+  const client = fakeClient({ reports: {
+    get_reports_overview: {
+      kpi: { revenue: 900, loyalty: 10, orders: 3 }, cashback: 5, cancelled_count: 1,
+      payment_methods: [{ method: 'cash', revenue: 900, rows_count: 3 }],
+      order_types: [{ type: 'dine_in', orders: 3, revenue: 900, items: 7 }],
+      price_modes: [{ mode: 'tourist', orders: 1, revenue: 400 }],
+      hourly: [{ hour: 13, revenue: 900, orders: 3 }],
+      waiters: [{ name: 'Ali', revenue: 900, orders: 3, items: 7 }],
+    },
+    get_reports_item_sales: { by_category: [{ category_id: 'c1', revenue: 800, qty: 7 }, { category_id: null, revenue: 20, qty: 1 }] },
+  } })
+  const report = JSON.parse((await callTool(mcp(client), 'get_sales_report', { from: '2026-12-01', to: '2026-12-02' })).content[0].text)
+  assert.deepEqual(report.period, { from: '2026-12-01', to: '2026-12-02' })
+  assert.deepEqual(report.totals, { revenue: 900, orders: 3, paidWithLoyalty: 10, cashbackIssued: 5, cancelledOrders: 1 })
+  assert.deepEqual(report.byHour, [{ hour: 13, revenue: 900, orders: 3 }])
+  assert.deepEqual(report.byWaiter, [{ waiter: 'Ali', revenue: 900, orders: 3, items: 7 }])
+  assert.deepEqual(report.byMenuCategory, [
+    { category: 'Kebabs', itemRevenue: 800, quantity: 7 }, { category: 'Uncategorized', itemRevenue: 20, quantity: 1 },
+  ])
+  const badDates = await callTool(mcp(client), 'get_sales_report', { from: '2026-02-31' })
+  assert.equal(badDates.isError, true)
+  assert.match(badDates.content[0].text, /real YYYY-MM-DD/)
+})
+
+test('financial analysis merges salaries and names what it could not read', async t => {
+  t.mock.method(console, 'error', () => {})
+  const client = fakeClient({ reports: {
+    get_accounting_all_time_balance: { balance: 1234 },
+    get_accounting_monthly_breakdown: {
+      spending: [['salaries', 500], ['salary_one_time', 50], ['rent', 300]]
+        .map(([category, amount]) => ({ month_start: '2026-12-01', category, amount })),
+      income: [{ month_start: '2026-12-01', order_type: 'dine_in', price_mode: 'tourist', order_count: 2, amount: 700 }],
+    },
+    get_monthly_expense_plans: { month_start: '2026-12-01', plans: [{ category: 'charcoal', planned_amount: 90 }, { category: 'salary_one_time', planned_amount: 77 }] },
+  } })
+  const text = (await callTool(mcp(client), 'get_financial_analysis')).content[0].text
+  const result = JSON.parse(text)
+  assert.equal(result.allTimeBalance, 1234)
+  assert.deepEqual(result.monthlySpending, [{ month: '2026-12', categories: { salaries: 550, rent: 300 } }])
+  assert.deepEqual(result.monthlyOrderIncome, [{ month: '2026-12', orderType: 'dine_in', priceMode: 'tourist', orders: 2, amount: 700 }])
+  assert.deepEqual(result.expensePlanThisMonth, [{ category: 'charcoal', planned: 90 }])
+  assert.equal(result.otherDebts, null)
+  assert.equal(result.breakEven, null)
+  assert.deepEqual(result.unavailable.sort(), ['breakEven', 'otherDebts'])
+  assert.doesNotMatch(text, /salary_one_time/)
 })
 
 test('salary categories become one total', () => {
@@ -174,6 +227,40 @@ test('the assistant chat refuses agent tokens', async () => {
   const ask = bearer => chat.handle(new Request('http://localhost/api/assistant', { headers: { authorization: `Bearer ${bearer}` } }))
   assert.equal((await ask(AGENT_TOKEN)).status, 403)
   assert.notEqual((await ask(token({ sub: 'u1' }))).status, 403)
+})
+
+// These endpoints act with the service role, so 319 does not limit them: an owner's
+// agent could otherwise delete users or upload photos.
+test('every other endpoint treats an agent token as no sign-in', async () => {
+  const req = bearer => ({ headers: { authorization: `Bearer ${bearer}` } })
+  assert.equal(getBearerToken(req(AGENT_TOKEN)), '')
+  assert.equal(getBearerToken(req(token({ sub: 'u1' }))), token({ sub: 'u1' }))
+  assert.equal(getBearerToken(req('cron-secret')), 'cron-secret')
+  for (const check of [requireAdminRole, requireMenuEditAccess]) {
+    await assert.rejects(check(req(AGENT_TOKEN)), error => error.status === 401)
+  }
+  const readers = readdirSync(new URL('../api', import.meta.url), { recursive: true })
+    .filter(file => file.endsWith('.js') && /headers\.authorization|headers\[.authorization|headers\.get\(.authorization/i.test(read(`api/${file}`)))
+  assert.deepEqual(readers.sort(), ['assistant/_lib/assistant.js', 'telegram/_lib/http.js'])
+})
+
+test('an approval can only be sent to Claude, ChatGPT or this computer', () => {
+  for (const uri of ['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback',
+    'https://chatgpt.com/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/abc_1', 'http://localhost:3118/callback', 'http://127.0.0.1:5000/cb',
+    'https://claude.ai/api/mcp/auth_callback?code=a&state=b', 'https://chatgpt.com/connector/oauth/abc_1?code=a', 'http://localhost:3118/callback?code=a']) {
+    assert.equal(isKnownAgentAddress(uri), true, uri)
+  }
+  for (const uri of ['https://evil.test/api/mcp/auth_callback', 'https://claude.ai.evil.test/api/mcp/auth_callback', 'https://claude.ai@evil.test/api/mcp/auth_callback',
+    'https://evil.test/cb?next=https://claude.ai/api/mcp/auth_callback', 'https://evil.test/#https://claude.ai/api/mcp/auth_callback', 'https://chatgpt.com/other', 'http://localhost.evil.test/cb', 'http://localhost@evil.test/cb', 'javascript:alert(1)', '', undefined]) {
+    assert.equal(isKnownAgentAddress(uri), false, String(uri))
+  }
+  // Supabase remembers an approval per agent, not per address, so the automatic
+  // way back after an earlier approval has to pass the same check.
+  const page = read('src/pages/AgentAccess.jsx')
+  assert.match(page, /disabled=\{Boolean\(busy\) \|\| !known\}/)
+  assert.match(page, /if \(data\?\.redirect_url\) returnToAgent\(data\.redirect_url\)/)
+  assert.match(page, /if \(action === 'approve'\) returnToAgent\(data\.redirect_url\)/)
+  assert.match(page, /if \(isKnownAgentAddress\(url\)\) window\.location\.assign\(url\)/)
 })
 
 test('menu and stock carry no costs or hidden dishes', async () => {
@@ -261,12 +348,10 @@ test('319 makes every request with an agent token read-only and leaves app sessi
 
 test('the consent page accepts the same accounts and the routes reach the shared function', () => {
   assert.equal(canConnectAgent(VIEWER), true)
-  assert.equal(canConnectAgent({ ...VIEWER, role: 'owner' }), false)
+  assert.equal(canConnectAgent({ ...VIEWER, role: 'owner', feature_access: null }), true)
+  assert.equal(canConnectAgent({ ...VIEWER, feature_access: ['reports'] }), false)
   assert.equal(canConnectAgent({ ...VIEWER, status: 'pending' }), false)
   assert.equal(canConnectAgent(null), false)
-  assert.equal(signOutScope(VIEWER), 'local')
-  assert.equal(signOutScope({ ...VIEWER, role: 'owner' }), 'global')
-  assert.equal(signOutScope(null), 'global')
   assert.equal(redirectHost('https://chatgpt.com/connector/oauth/1'), 'chatgpt.com')
   assert.equal(redirectHost('http://localhost:3118/callback'), 'localhost:3118')
   assert.equal(redirectHost('nonsense'), 'nonsense')

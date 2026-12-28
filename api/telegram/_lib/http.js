@@ -1,3 +1,5 @@
+import { agentClientId } from '../../_lib/agentToken.js'
+
 export function json(res, status, body) {
   res.statusCode = status
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
@@ -17,8 +19,12 @@ export async function readJson(req) {
   return raw ? JSON.parse(raw) : {}
 }
 
+/**
+ * The caller's token. An outside agent's token counts as none: agents may only read,
+ * through /api/mcp, while these endpoints act with the service role for the signed-in person.
+ */
 export function getBearerToken(req) {
   const header = req.headers.authorization || ''
-  const match = header.match(/^Bearer\s+(.+)$/i)
-  return match ? match[1] : ''
+  const token = header.match(/^Bearer\s+(.+)$/i)?.[1] || ''
+  return agentClientId(token) ? '' : token
 }

@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { supabase, getProfile } from '../lib/supabase'
 import { isRetryableProfileLoadError, loadProfileWithRetry } from '../lib/profileLoading'
 import { withReadTimeout } from '../lib/writeTimeout'
-import { signOutScope } from '../lib/agentAccess'
 
 const AuthContext = createContext(null)
 const OAUTH_RETURN_TO_KEY = 'zk_oauth_return_to'
@@ -260,7 +259,6 @@ export function AuthProvider({ children }) {
 
   async function signOut() {
     try {
-      if (signOutScope(profileRef.current) === 'local') return await supabase.auth.signOut({ scope: 'local' })
       return await supabase.auth.signOut()
     } finally {
       sessionRef.current = null

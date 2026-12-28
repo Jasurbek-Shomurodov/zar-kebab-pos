@@ -1,3 +1,4 @@
+import { agentClientId } from '../../_lib/agentToken.js'
 import { createClient } from '@supabase/supabase-js'
 import { AssistantError, createAssistantHandler, providerFromEnv } from 'hoggish-assistant/server'
 import { createSupabaseQuotaStore } from 'hoggish-assistant/supabase'
@@ -45,17 +46,9 @@ function serviceQuotaStore(env) {
   }
 }
 
-/**
- * The OAuth client an access token was issued to, '' for the app's own sessions.
- * Not verified here: only a hint until auth.getUser() accepts the token.
- */
+/** Set when the request comes from an outside agent rather than the app. */
 export function tokenClientId(request) {
-  const token = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
-  try {
-    return String(JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')).client_id || '')
-  } catch {
-    return ''
-  }
+  return agentClientId(String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''))
 }
 
 /**
