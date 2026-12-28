@@ -1280,6 +1280,10 @@ export default {
   {
    "filename": "318_owner_only_new_ingredients.sql",
    "sha256": "6ba902618a4fd44907a60335d8d2921d8c8d929371cc58f85f5142c97751bf90"
+  },
+  {
+   "filename": "319_agent_tokens_read_only.sql",
+   "sha256": "986dd5628f9ed653da84a480c04caa8a82ea714511ff9fe3cd330e9f9e6641a4"
   }
  ],
  "functions": [
@@ -2287,6 +2291,31 @@ export default {
    "name": "require_known_tech_card_ingredient",
    "filename": "318_owner_only_new_ingredients.sql",
    "md5": "7a8d25a3313374e00f238eb685f69349"
+  },
+  {
+   "name": "register_agent_gateway",
+   "filename": "319_agent_tokens_read_only.sql",
+   "md5": "2507a0c1cf23065935ccc3249132110c"
+  },
+  {
+   "name": "agent_gateway_accepts",
+   "filename": "319_agent_tokens_read_only.sql",
+   "md5": "d842953910a95e2dbc6b79552cac2e5e"
+  },
+  {
+   "name": "restrict_agent_tokens",
+   "filename": "319_agent_tokens_read_only.sql",
+   "md5": "fcdecfe6898f67f851c52648d93832d7"
+  },
+  {
+   "name": "agent_request_allowed",
+   "filename": "319_agent_tokens_read_only.sql",
+   "md5": "aa559ec5053017c3ac353d500608e0eb"
+  },
+  {
+   "name": "agent_token_is_read_only",
+   "filename": "319_agent_tokens_read_only.sql",
+   "md5": "63f8e453409506a2d44db2373a7fdde7"
   }
  ]
 }

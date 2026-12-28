@@ -13,17 +13,17 @@ const LANGS = ['uz', 'ru', 'en']
 // Sent as a header, not chat context, so switching language never refetches the quota.
 export const LANG_HEADER = 'x-assistant-lang'
 
-function supabaseUrl(env) {
+export function supabaseUrl(env) {
   return env.SUPABASE_URL || env.VITE_SUPABASE_URL
 }
 
 /** A client acting as the caller: every read keeps their RLS and RPC access checks. */
-function userClient(env, authorization) {
+export function userClient(env, authorization, extraHeaders = {}) {
   const anonKey = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY
   if (!supabaseUrl(env) || !anonKey) throw new AssistantError('NOT_CONFIGURED')
   return createClient(supabaseUrl(env), anonKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { headers: { Authorization: authorization } },
+    global: { headers: { ...extraHeaders, Authorization: authorization } },
   })
 }
 
@@ -42,6 +42,19 @@ function serviceQuotaStore(env) {
   return {
     load: day => store()?.load(day) ?? null,
     record: async (day, model, result) => { await store()?.record(day, model, result) },
+  }
+}
+
+/**
+ * The OAuth client an access token was issued to, '' for the app's own sessions.
+ * Not verified here: only a hint until auth.getUser() accepts the token.
+ */
+export function tokenClientId(request) {
+  const token = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
+  try {
+    return String(JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')).client_id || '')
+  } catch {
+    return ''
   }
 }
 
@@ -88,7 +101,11 @@ export function createZarAssistant({
   onError,
 } = {}) {
   return createAssistantHandler({
-    authorize: request => authorizeAssistantRequest(request, { createUserClient }),
+    authorize: request => {
+      // Outside agents get the narrower tools of /api/mcp (mcp.js), never this chat.
+      if (tokenClientId(request)) throw new AssistantError('FORBIDDEN')
+      return authorizeAssistantRequest(request, { createUserClient })
+    },
     provider,
     system: ASSISTANT_SYSTEM_PROMPT,
     context: ctx => assistantContextPrompt(ctx),

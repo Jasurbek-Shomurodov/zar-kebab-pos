@@ -143,6 +143,7 @@
     "src/pages/AdminSettings.jsx",
     "src/pages/AdminTables.jsx",
     "src/pages/AdminUsers.jsx",
+    "src/pages/AgentAccess.jsx",
     "src/pages/AttendanceKiosk.jsx",
     "src/pages/AuthCallback.jsx",
     "src/pages/BazaarIngredients.jsx",

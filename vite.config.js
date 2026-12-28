@@ -53,6 +53,9 @@ function localApiRoutes() {
       server.middlewares.use('/api/telegram/employee-notification', (req, res) => notifyTelegramEmployee(req, res))
       server.middlewares.use('/api/telegram/order-status', (req, res) => notifyTelegramOrderStatus(req, res))
       server.middlewares.use('/api/assistant', (req, res) => assistant(req, res))
+      // Same rewrites as vercel.json: agents (MCP) share the assistant function.
+      server.middlewares.use('/api/mcp', (req, res) => { req.url = '/api/mcp?mcp=server'; return assistant(req, res) })
+      server.middlewares.use('/.well-known/oauth-protected-resource', (req, res) => { req.url = '/api/mcp?mcp=metadata'; return assistant(req, res) })
     },
   }
 }

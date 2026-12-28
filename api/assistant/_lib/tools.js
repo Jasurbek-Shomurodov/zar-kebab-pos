@@ -8,7 +8,7 @@ import { DatasetQueryError } from './loaders.js'
 
 const MAX_EXPORT_DATASETS = 6
 
-const DATASET_HELP = {
+export const DATASET_HELP = {
   summary: 'headline Accounting totals for the period: cafe income, orders, average check, cost of sales, gross profit and margin, income by payment method, investor support, other income, expenses by group (salaries, bazaar, other), calculated staff meals for information (already inside bazaar, not in the totals) and net result',
   daily: 'one row per day (max 92 days): cafe income, orders, cost of sales, spent, spending groups, left',
   monthly: 'one row per month for the last N months (use `months`, max 24): cafe income, orders, cost of sales, other income, investor support, spent, salaries, operating result; ignores from/to',
@@ -17,14 +17,14 @@ const DATASET_HELP = {
   dish_sales: 'direct dish sales from paid orders (max 92 days): quantity, item sales before service fee, orders; best sellers first',
 }
 
-const queryShape = {
+export const queryShape = {
   from: z.string().max(10).optional().describe('Period start, YYYY-MM-DD. Defaults to the first day of the current month.'),
   to: z.string().max(10).optional().describe('Period end, YYYY-MM-DD, inclusive. Defaults to today.'),
   months: z.number().int().min(1).max(MAX_TREND_MONTHS).optional().describe('Only for the monthly dataset. Defaults to 12.'),
   category: z.string().max(64).optional().describe('Only for the expenses dataset: an expense category key such as products_bazaar, rent or salary_waiter.'),
 }
 
-const toQuery = (dataset, input) => ({
+export const toQuery = (dataset, input) => ({
   dataset,
   from: input.from,
   to: input.to,
@@ -37,7 +37,7 @@ const toQuery = (dataset, input) => ({
  * descriptions only the system-written ones that translate are listed, so
  * typed notes are not repeated.
  */
-function valueLabels(table, labels) {
+export function valueLabels(table, labels) {
   const out = {}
   for (const column of table.columns) {
     if (!['category', 'paymentMethod', 'description'].includes(column.key)) continue
@@ -50,7 +50,7 @@ function valueLabels(table, labels) {
   return out
 }
 
-async function load(loader, query) {
+export async function loadDataset(loader, query) {
   try {
     return await loader.load(query)
   } catch (error) {
@@ -93,7 +93,7 @@ export function assistantTools({ datasets, loader, labels }) {
       ].join('\n'),
       inputSchema: z.object({ dataset, ...queryShape }),
       execute: async input => {
-        const { table, period } = await load(loader, toQuery(input.dataset, input))
+        const { table, period } = await loadDataset(loader, toQuery(input.dataset, input))
         return { period, ...tableForModel(table), labels: valueLabels(table, labels) }
       },
     }),
@@ -109,7 +109,7 @@ export function assistantTools({ datasets, loader, labels }) {
         ...queryShape,
       }),
       execute: async (input, { attachFile }) => {
-        const loaded = await Promise.all([...new Set(input.datasets)].map(key => load(loader, toQuery(key, input))))
+        const loaded = await Promise.all([...new Set(input.datasets)].map(key => loadDataset(loader, toQuery(key, input))))
         const file = await excelFile(
           input.file_title || labels.defaultFileName(),
           loaded.map(entry => excelSheet(entry, labels)),

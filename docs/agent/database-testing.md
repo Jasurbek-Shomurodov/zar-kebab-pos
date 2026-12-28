@@ -44,7 +44,7 @@
 - Atomic RPCs for multi-table writes: kitchen submit, menu item + protected cost, Tech Cards, Daily Bazaar, payment corrections.
 - Enforce UI permissions with RLS/RPCs; no subqueries in `profiles` policies (`299`).
 - Stale errors: `PT409`, never `40001` (PostgREST loops): `246`.
-- Preserve order/cost/category/payroll/notification/audit snapshots.
+- Keep order/cost/category/payroll/notification/audit snapshots.
 - Uncertain writes reuse request/round IDs; reconcile receipts before retrying.
 - Archive referenced catalog records; never hard-delete them.
 
@@ -66,7 +66,7 @@
 
 ## Build
 
-- Authenticate routes.
+- Auth routes.
 - `179` (Game Club) ships before its frontend. Never require `090`'s reopen function. `tests/gameClubOrders.test.js`.
 - `180` SQL: `scripts/check-game-club-migration.mjs`.
 - `184`: deletion reasons, snapshotted for Investor alerts. Apply before UI.
@@ -83,7 +83,7 @@
 - `204`: keep audit actors on account deletion. Tests: `tests/accountDeletionAudit.test.js`.
 - `205`: Take Away/Delivery/Game Club schedules; apply before UI. Tests: `tests/gameClubCategorySchedule.test.js`.
 - `207`–`209`: rate date guard, audits, owner-only DELETE. Apply before UI. Tests: `tests/salaryRateDateWindow.test.js`, `tests/salaryRateHistory.test.js`.
-- `210`: salary-orders.md; `314`: inventory.md; `315`: when closed; `317`/`318`: before UI.
+- `210`: salary-orders.md; `314`: inventory.md; `315`: when closed; `317`/`318`: before UI; `319` agents.
 - `211`: profile name realtime. Tests: `tests/activeOrderWaiters.test.js`.
 - `212`/`220`: bill edits (payments); `221`: price-mode guard (ordering); `222`: insert image guard (menu); `224`: payments
 - `214`: `custom:<name>` ingredient categories; `227`/`228`/`239`–`242` menu; `229`–`235`, `261`, `264` payments/orders; `265` daily income, `286` by method.

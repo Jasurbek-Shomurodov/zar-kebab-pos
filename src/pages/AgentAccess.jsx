@@ -1,0 +1,180 @@
+import React, { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { AlertTriangle, Bot, Loader2 } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
+import { useApp } from '../store/AppContext'
+import { supabase } from '../lib/supabase'
+import { canConnectAgent, redirectHost } from '../lib/agentAccess'
+import { Shimmer } from '../components/PageShimmer'
+
+const L = {
+  uz: {
+    title: 'AI agentni ulash',
+    asks: '{name} Zar Kebab ma’lumotlarini o‘qimoqchi.',
+    can: 'Ko‘ra oladi: savdo, foyda, xarajatlar, taomlar savdosi, menyu va qoldiqlar.',
+    cannot: 'Hech narsani o‘zgartira olmaydi. Xodimlarga alohida to‘lovlar yuborilmaydi.',
+    shared: 'Agent o‘qigan ma’lumot uning kompaniyasiga yuboriladi. Faqat hozir o‘zingiz ulayotgan agentga ruxsat bering.',
+    account: 'Hisob', returns: 'Qaytish manzili', approve: 'Ruxsat berish', deny: 'Rad etish',
+    wrongTitle: 'Bu hisob mos emas',
+    wrong: 'Agentlar faqat “Ko‘ruvchi” rolidagi, AI yordamchi ruxsati bor hisob bilan ulanadi. Chiqib, o‘sha hisob bilan kiring.',
+    signOut: 'Boshqa hisob bilan kirish', retry: 'Qayta urinish',
+    missing: 'Havola to‘liq emas. Ulanishni agentdan qaytadan boshlang.',
+    failed: 'So‘rovni ochib bo‘lmadi yoki muddati tugagan. Qayta urinib ko‘ring yoki ulanishni agentdan qaytadan boshlang.',
+  },
+  ru: {
+    title: 'Подключение ИИ-агента',
+    asks: '{name} хочет читать данные Zar Kebab.',
+    can: 'Увидит: продажи, прибыль, расходы, продажи блюд, меню и остатки.',
+    cannot: 'Ничего не сможет изменить. Отдельные выплаты сотрудникам не передаются.',
+    shared: 'Всё, что прочитает агент, получит его компания. Разрешайте только агенту, которого подключаете сейчас сами.',
+    account: 'Аккаунт', returns: 'Адрес возврата', approve: 'Разрешить', deny: 'Отклонить',
+    wrongTitle: 'Этот аккаунт не подходит',
+    wrong: 'Агенты подключаются только через аккаунт с ролью «Просмотр» и доступом к ИИ-ассистенту. Выйдите и войдите в него.',
+    signOut: 'Войти в другой аккаунт', retry: 'Повторить',
+    missing: 'Ссылка неполная. Начните подключение в агенте заново.',
+    failed: 'Не удалось открыть запрос, или он истёк. Повторите или начните подключение в агенте заново.',
+  },
+  en: {
+    title: 'Connect an AI agent',
+    asks: '{name} wants to read Zar Kebab data.',
+    can: 'It can see: sales, profit, expenses, dish sales, the menu and stock.',
+    cannot: 'It cannot change anything. Individual salary payments are not sent.',
+    shared: 'Whatever the agent reads goes to its company. Approve only an agent you are connecting yourself right now.',
+    account: 'Account', returns: 'Returns to', approve: 'Allow', deny: 'Deny',
+    wrongTitle: 'This account cannot be used',
+    wrong: 'Agents connect only through a Viewer account with AI assistant access. Sign out and sign in with that account.',
+    signOut: 'Use another account', retry: 'Try again',
+    missing: 'The link is incomplete. Start the connection again from the agent.',
+    failed: 'The request could not be opened or has expired. Try again, or start the connection again from the agent.',
+  },
+}
+
+function Row({ label, value }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-2.5">
+      <dt className="ws-caption flex-shrink-0">{label}</dt>
+      <dd className="text-right text-sm font-medium [overflow-wrap:anywhere]">{value}</dd>
+    </div>
+  )
+}
+
+/** Supabase's OAuth server sends the browser here when an agent asks to connect to /api/mcp. */
+export default function AgentAccess() {
+  const { profile, signOut } = useAuth()
+  const { state } = useApp()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const l = L[state.lang] || L.ru
+  const authorizationId = searchParams.get('authorization_id') || ''
+  const allowed = canConnectAgent(profile)
+  const [request, setRequest] = useState(null)
+  // A code from L, worded at render.
+  const [errorCode, setErrorCode] = useState('')
+  const [busy, setBusy] = useState('')
+
+  const load = useCallback(async () => {
+    setErrorCode('')
+    setRequest(null)
+    try {
+      const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(authorizationId)
+      if (error) throw error
+      // Already approved earlier: Supabase answers with the way back to the agent.
+      if (data?.redirect_url) window.location.assign(data.redirect_url)
+      else setRequest(data)
+    } catch {
+      setErrorCode('failed')
+    }
+  }, [authorizationId])
+
+  useEffect(() => {
+    if (!allowed) return
+    if (authorizationId) load()
+    else setErrorCode('missing')
+  }, [allowed, authorizationId, load])
+
+  async function decide(action) {
+    setBusy(action)
+    setErrorCode('')
+    try {
+      const oauth = supabase.auth.oauth
+      const { data, error } = action === 'approve'
+        ? await oauth.approveAuthorization(authorizationId, { skipBrowserRedirect: true })
+        : await oauth.denyAuthorization(authorizationId, { skipBrowserRedirect: true })
+      if (error) throw error
+      window.location.assign(data.redirect_url)
+    } catch {
+      setErrorCode('failed')
+      setBusy('')
+    }
+  }
+
+  async function switchAccount() {
+    const returnTo = `/oauth/consent?authorization_id=${encodeURIComponent(authorizationId)}`
+    try {
+      await signOut()
+    } finally {
+      navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`, { replace: true })
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#f6f5f3] p-4">
+      <section className="ws-panel w-full max-w-md">
+        <h1 className="flex items-center gap-2.5 text-lg font-semibold">
+          <Bot size={22} className="text-[#ff5a00]" aria-hidden="true" />
+          {allowed ? l.title : l.wrongTitle}
+        </h1>
+
+        {!allowed && (
+          <>
+            <p className="mt-3 text-sm">{l.wrong}</p>
+            <dl className="mt-3"><Row label={l.account} value={profile?.email || ''} /></dl>
+            <button type="button" onClick={switchAccount} className="ws-btn ws-btn-primary mt-4 w-full">{l.signOut}</button>
+          </>
+        )}
+
+        {allowed && errorCode && (
+          <div role="alert" className="mt-4 flex items-start gap-2 text-sm text-[#c4262c]">
+            <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
+            <span>{l[errorCode]}</span>
+          </div>
+        )}
+        {allowed && errorCode === 'failed' && !request && (
+          <button type="button" onClick={load} className="ws-btn ws-btn-outline mt-4 w-full">{l.retry}</button>
+        )}
+
+        {allowed && !request && !errorCode && (
+          <div aria-busy="true" className="mt-4 space-y-3">
+            <Shimmer className="h-4 w-3/4" />
+            <Shimmer className="h-4 w-full" />
+            <Shimmer className="h-4 w-5/6" />
+            <Shimmer className="h-11 w-full rounded-[10px]" />
+          </div>
+        )}
+
+        {allowed && request && (
+          <>
+            <p className="mt-3 text-sm font-medium [overflow-wrap:anywhere]">{l.asks.replace('{name}', () => request.client?.name || 'AI')}</p>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm">
+              <li>{l.can}</li>
+              <li>{l.cannot}</li>
+              <li>{l.shared}</li>
+            </ul>
+            <dl className="mt-3 divide-y divide-[#e4e1de]">
+              <Row label={l.account} value={profile?.email || ''} />
+              <Row label={l.returns} value={redirectHost(request.redirect_uri)} />
+            </dl>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <button type="button" disabled={Boolean(busy)} onClick={() => decide('deny')} className="ws-btn ws-btn-outline">
+                {busy === 'deny' && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}{l.deny}
+              </button>
+              <button type="button" disabled={Boolean(busy)} onClick={() => decide('approve')} className="ws-btn ws-btn-primary">
+                {busy === 'approve' && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}{l.approve}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </main>
+  )
+}

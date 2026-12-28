@@ -78,6 +78,8 @@ export function createAssistantLabels(lang) {
     column: key => pick(COLUMN_LABELS[key], lang) || key,
     // Stored keys shown as words in the user's language; null keeps the raw value.
     value: (columnKey, value) => {
+      // `salaries`: every salary category as one total (api/assistant/_lib/mcp.js).
+      if (columnKey === 'category' && value === 'salaries') return pick(COLUMN_LABELS.salaryExpenses, lang)
       if (columnKey === 'category') return expenseCategoryLabel(value, lang)
       if (columnKey === 'paymentMethod') return expensePaymentMethodLabel(value, lang)
       // System-written descriptions (salary payments, bazaar purchases…); typed notes stay as written.

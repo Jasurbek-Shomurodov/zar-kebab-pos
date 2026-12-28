@@ -57,6 +57,14 @@
       "destination": "https://bcdbljpwhyawaasimjmk.supabase.co/rest/v1/:path*"
     },
     {
+      "source": "/api/mcp",
+      "destination": "/api/assistant?mcp=server"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/:path*",
+      "destination": "/api/assistant?mcp=metadata"
+    },
+    {
       "source": "/yandex-menu.yml",
       "destination": "/api/google-reviews/run?task=yandex-feed"
     },
@@ -176,7 +184,7 @@
       ]
     },
     {
-      "source": "/(admin|waiter|cashier|receipt|kitchen|kitchen-check|checkin-screen|checkin-qr|login|auth|reset-password|pending-approval|telegram|search|premium-menu)(.*)",
+      "source": "/(admin|waiter|cashier|receipt|kitchen|kitchen-check|checkin-screen|checkin-qr|login|auth|oauth|reset-password|pending-approval|telegram|search|premium-menu)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

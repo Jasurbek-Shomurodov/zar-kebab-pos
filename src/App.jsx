@@ -94,6 +94,7 @@ const AdminAudit = lazy(() => import('./pages/AdminAudit'))
 const AdminSettings = lazy(() => import('./pages/AdminSettings'))
 const AttendanceKiosk = lazy(() => import('./pages/AttendanceKiosk'))
 const CheckinQr = lazy(() => import('./pages/CheckinQr'))
+const AgentAccess = lazy(() => import('./pages/AgentAccess'))
 
 function defaultPath(role) {
   return roleDefaultPath(role)
@@ -375,6 +376,7 @@ function PublicCustomerRoutes() {
       <Route path="/telegram" element={<TelegramMiniApp />} />
       <Route path="/login" element={<PublicHostAdminRedirect />} />
       <Route path="/auth/callback" element={<PublicHostAdminRedirect />} />
+      <Route path="/oauth/consent" element={<PublicHostAdminRedirect />} />
       <Route path="/reset-password" element={<PublicHostAdminRedirect />} />
       <Route path="/pending-approval" element={<PublicHostAdminRedirect />} />
       <Route path="/admin" element={<PublicHostAdminRedirect />} />
@@ -422,6 +424,11 @@ function InternalAppRoutes({ adminHost = false }) {
         {/* Any signed-in account; the page and database check the Settings list and time window. */}
         <Route path="/checkin-qr" element={
           <LazyProtectedRoute><CheckinQr /></LazyProtectedRoute>
+        } />
+
+        {/* An AI agent asks to connect (MCP). The page itself accepts only the read-only Viewer account. */}
+        <Route path="/oauth/consent" element={
+          <LazyProtectedRoute><AgentAccess /></LazyProtectedRoute>
         } />
 
         {/* Tables/order flow: visible to profiles with the tables feature. */}
