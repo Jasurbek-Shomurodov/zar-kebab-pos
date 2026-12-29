@@ -1300,6 +1300,10 @@ export default {
   {
    "filename": "323_remove_september_rent_topup.sql",
    "sha256": "975e3ddea6207b7f5bf99d3c5a1b3d8b6d4bda96cab918b46d086645f331c097"
+  },
+  {
+   "filename": "324_agent_guard_restaurant_tables.sql",
+   "sha256": "64d43d69b0795f26d9a1433abd0124e22f495be6e2040262c9efba5a417dc26c"
   }
  ],
  "functions": [

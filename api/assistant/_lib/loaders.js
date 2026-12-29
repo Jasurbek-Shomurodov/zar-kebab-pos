@@ -29,6 +29,9 @@ import { clampMonths, MAX_ORDER_RANGE_DAYS, MAX_RANGE_DAYS, resolveRange } from 
 /** A problem with the request the model can fix (bad dates, no access). */
 export class DatasetQueryError extends Error {}
 
+/** For outside agents: saved staff names fall back to the account's email when it has no name. */
+export const person = name => (name && !String(name).includes('@') ? name : null)
+
 export function isAccessError(error) {
   return error?.code === '42501' || /permission denied|access is required|not allowed/i.test(String(error?.message || ''))
 }

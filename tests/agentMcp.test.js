@@ -6,6 +6,9 @@ import { createHash } from 'node:crypto'
 import { createZarAssistant } from '../api/assistant/_lib/assistant.js'
 import { createZarMcp, gatewaySecret, withoutSalaryDetail } from '../api/assistant/_lib/mcp.js'
 import { createAgentLimits } from '../api/assistant/_lib/agentLimits.js'
+import { loadSalaries } from '../api/assistant/_lib/payrollData.js'
+import { loadOpenTables } from '../api/assistant/_lib/pageData.js'
+import { FEATURE_KEYS } from '../src/lib/permissions.js'
 import { expensesTable } from '../src/lib/assistant/datasets.js'
 import { getBearerToken } from '../api/telegram/_lib/http.js'
 import { requireAdminRole, requireMenuEditAccess } from '../api/menu-image/_lib/auth.js'
@@ -29,7 +32,7 @@ const MENU = {
   ],
 }
 
-function fakeClient({ profile = VIEWER, readOnly = true, signedIn = true, reports = {} } = {}) {
+function fakeClient({ profile = VIEWER, readOnly = true, signedIn = true, reports = {}, tables = {} } = {}) {
   const query = rows => {
     const chain = new Proxy({}, {
       get(_, key) {
@@ -42,7 +45,7 @@ function fakeClient({ profile = VIEWER, readOnly = true, signedIn = true, report
   }
   return {
     auth: { getUser: async () => (signedIn ? { data: { user: { id: 'u1' } }, error: null } : { data: {}, error: new Error('bad token') }) },
-    from: table => query(MENU[table] || []),
+    from: table => query(tables[table] || MENU[table] || []),
     rpc: async name => (name === 'agent_token_is_read_only' ? { data: readOnly, error: null }
       : name in reports ? { data: reports[name], error: null } : { data: null, error: new Error(name) }),
   }
@@ -99,7 +102,7 @@ test('an agent without a token is sent to the sign-in server', async () => {
   assert.equal(spoofed.resource, 'https://admin.zarkebab.uz/api/mcp')
 })
 
-test('only an OAuth token of an active account with the assistant feature is served, and only behind 319', async () => {
+test('only an OAuth token of an active staff account is served, and only behind 319', async () => {
   const status = async (client, bearer) => (await mcp(client).handle(request('tools/list', {}, bearer))).status
   assert.equal(await status(fakeClient()), 200)
   assert.equal(await status(fakeClient(), token({ sub: 'u1' })), 403)
@@ -107,7 +110,8 @@ test('only an OAuth token of an active account with the assistant feature is ser
   assert.equal(await status(fakeClient({ profile: { ...VIEWER, role: 'admin' } })), 200)
   assert.equal(await status(fakeClient({ profile: { ...VIEWER, role: 'customer', feature_access: null } })), 403)
   assert.equal(await status(fakeClient({ profile: { ...VIEWER, status: 'disabled' } })), 403)
-  assert.equal(await status(fakeClient({ profile: { ...VIEWER, feature_access: ['reports'] } })), 403)
+  assert.equal(await status(fakeClient({ profile: { ...VIEWER, feature_access: ['reports'] } })), 200)
+  assert.equal(await status(fakeClient({ profile: { ...VIEWER, role: 'guest', feature_access: ['reports'] } })), 403)
   assert.equal(await status(fakeClient({ readOnly: false })), 403)
 })
 
@@ -116,7 +120,7 @@ test('an agent completes the handshake and sees only read-only tools for its fea
   assert.equal(hello.serverInfo.name, 'zar-kebab-pos')
 
   const { tools } = await rpc(mcp(), 'tools/list', {})
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ['get_data', 'get_financial_analysis', 'get_menu', 'get_salaries', 'get_sales_report', 'get_stock'])
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ['get_data', 'get_financial_analysis', 'get_menu', 'get_paid_orders', 'get_salaries', 'get_sales_report', 'get_stock'])
   for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, true)
   assert.deepEqual(tools.find(tool => tool.name === 'get_data').inputSchema.properties.dataset.enum,
     ['summary', 'daily', 'monthly', 'categories', 'expenses', 'dish_sales'])
@@ -135,38 +139,108 @@ test('expenses leave out individual salary rows', async () => {
   assert.doesNotMatch(text, /Waiter Name|salary_waiter/)
 })
 
-test('salaries are totalled per worker and add up to Accounting salary expenses', async () => {
-  const client = fakeClient({ reports: { get_reports_accounting: {
+test('an agent gets exactly the pages of its account in Team access', async () => {
+  const always = ['get_menu', 'get_stock']
+  const byPage = {
+    dashboard: ['get_open_tables', 'get_paid_orders'],
+    tables: ['get_open_tables'],
+    menu: [],
+    off_premise_orders: [],
+    cashier: ['get_open_tables', 'get_paid_orders'],
+    loyalty: ['get_loyalty_cards'],
+    expenses: ['get_data', 'get_salaries'],
+    financial_analysis: [], // needs Accounting too
+    bazaar: ['get_bazaar_purchases'],
+    ingredients: ['get_ingredients'],
+    inventory: ['get_inventory'],
+    tech_cards: ['get_tech_cards'],
+    team: ['get_team'],
+    reports: ['get_data', 'get_paid_orders', 'get_sales_report'],
+    assistant: [],
+    audit: ['get_audit_log'],
+    settings: ['get_settings'],
+    delete_paid_orders: [],
+  }
+  assert.deepEqual(Object.keys(byPage), FEATURE_KEYS, 'a new Team permission needs a decision about agents')
+  const names = async (role, access) => (await rpc(mcp(fakeClient({ profile: { ...VIEWER, role, feature_access: access } })), 'tools/list', {}))
+    .tools.map(tool => tool.name).sort()
+  for (const [key, tools] of Object.entries(byPage)) {
+    assert.deepEqual(await names('admin', [key]), [...always, ...tools].sort(), key)
+  }
+  assert.deepEqual(await names('viewer', ['audit']), always, 'the database gives the audit log to owners and admins only')
+})
+
+const PAYROLL = {
+  employee_salary_profiles: [
+    { id: 's1', employee_name: 'Ali', job_function: 'waiter', joined_at: '2026-12-01', is_active: true },
+    { id: 's2', employee_name: 'Vali', job_function: 'cook', joined_at: '2026-12-01', is_active: true },
+    { id: 's3', employee_name: 'Gone', job_function: 'cook', joined_at: '2026-01-01', ended_at: '2026-01-02', is_active: false, deleted_at: '2026-01-03' },
+  ],
+  employee_salary_rates: [
+    { id: 'r1', salary_profile_id: 's1', effective_from: '2026-12-01', amount: 100, daily_amount: 100, rate_unit: 'daily' },
+    { id: 'r2', salary_profile_id: 's2', effective_from: '2026-12-01', amount: 200, daily_amount: 200, rate_unit: 'daily' },
+  ],
+  employee_salary_payments: [
+    { id: 'p1', salary_profile_id: 's1', amount: 300, paid_date: '2026-12-02', payment_method: 'cash', payment_kind: 'salary', note: 'First' },
+    { id: 'p2', salary_profile_id: 's1', amount: 200, paid_date: '2026-12-04', payment_method: 'cash', payment_kind: 'advance' },
+    { id: 'p3', salary_profile_id: 's2', amount: 900, paid_date: '2026-12-04', payment_method: 'cash', payment_kind: 'salary' },
+    { id: 'p4', salary_profile_id: 's1', amount: 40, paid_date: '2026-12-05', payment_method: 'salary', payment_kind: 'salary' },
+  ],
+  employee_salary_bonuses: [{ id: 'b1', salary_profile_id: 's2', amount: 70, bonus_date: '2026-12-04', accrues_to_salary: true }],
+  employee_salary_fines: [{ id: 'f1', salary_profile_id: 's1', amount: 30, fine_date: '2026-12-03', reason: 'Late' }],
+  employee_salary_absences: [{ id: 'a1', salary_profile_id: 's1', absence_date: '2026-12-02' }],
+}
+
+const payrollClient = () => fakeClient({
+  tables: PAYROLL,
+  reports: { get_reports_accounting: {
     expenses: [
       { id: 'e1', entry_type: 'expense', category: 'salary_one_time', amount: 50, expense_date: '2026-12-03', vendor: 'Helper', description: 'One day' },
       { id: 'e2', entry_type: 'expense', category: 'rent', amount: 700, expense_date: '2026-12-01' },
     ],
     employee_meals: [],
-    salary: {
-      profiles: [
-        { id: 's1', employee_name: 'Ali', job_function: 'waiter' },
-        { id: 's2', employee_name: 'Vali', job_function: 'cook' },
-        { id: 's3', employee_name: 'Unpaid', job_function: 'cook' },
-      ],
-      payments: [
-        { id: 'p1', salary_profile_id: 's1', amount: 300, paid_date: '2026-12-02', payment_method: 'cash', payment_kind: 'salary', note: 'Private note' },
-        { id: 'p2', salary_profile_id: 's1', amount: 200, paid_date: '2026-12-04', payment_method: 'cash', payment_kind: 'advance' },
-        { id: 'p3', salary_profile_id: 's2', amount: 900, paid_date: '2026-12-04', payment_method: 'cash', payment_kind: 'salary' },
-        { id: 'p4', salary_profile_id: 's1', amount: 40, paid_date: '2026-12-05', payment_method: 'salary', payment_kind: 'salary' },
-      ],
-      bonuses: [{ id: 'b1', salary_profile_id: 's2', amount: 70, bonus_date: '2026-12-04', accrues_to_salary: true }],
-      team: [],
-    },
-  } } })
-  const text = (await callTool(mcp(client), 'get_salaries', { from: '2026-12-01', to: '2026-12-31' })).content[0].text
-  const result = JSON.parse(text)
-  assert.equal(result.total, 1490)
-  assert.deepEqual(result.workers, [
-    { worker: 'Vali', job: 'cook', paid: 900, advances: 0, ordersFromSalary: 0, payments: 1 },
-    { worker: 'Ali', job: 'waiter', paid: 540, advances: 200, ordersFromSalary: 40, payments: 3 },
+    salary: { profiles: PAYROLL.employee_salary_profiles, payments: PAYROLL.employee_salary_payments, bonuses: PAYROLL.employee_salary_bonuses, team: [] },
+  } },
+})
+
+test('salaries per worker add up to Accounting and use the Salaries page balance', async () => {
+  const loaded = await loadSalaries(payrollClient(), { from: '2026-12-01', to: '2026-12-05', today: '2026-12-05' })
+  assert.equal(loaded.totalPaid, 1490)
+  assert.deepEqual(loaded.workers.map(row => row.worker), ['Vali', 'Ali'])
+  assert.deepEqual(loaded.workers[1], {
+    worker: 'Ali', job: 'waiter', status: 'active', paid: 540, advances: 200, ordersFromSalary: 40, payments: 3,
+    basePay: 400, bonuses: 0, fines: 30, absentDays: 1,
+    rateToday: { amount: 100, per: 'day', since: '2026-12-01' }, balanceToday: 400 - 30 - 540,
+  })
+  assert.equal(loaded.workers[0].balanceToday, 5 * 200 + 70 - 900)
+  assert.deepEqual(loaded.oneTimePayments, [{ date: '2026-12-03', name: 'Helper', description: 'One day', amount: 50 }])
+
+  const { workers: [ali], ...rest } = await loadSalaries(payrollClient(), { from: '2026-12-01', to: '2026-12-05', worker: 'ali', today: '2026-12-05' })
+  assert.deepEqual(Object.keys(rest), ['period'])
+  assert.deepEqual(ali.history.map(row => `${row.date} ${row.type} ${row.amount}`).sort(), [
+    '2026-12-02 absence 0', '2026-12-02 payment 300', '2026-12-03 fine 30', '2026-12-04 advance 200', '2026-12-05 payment 40',
   ])
-  assert.deepEqual(result.oneTimePayments, [{ date: '2026-12-03', name: 'Helper', description: 'One day', amount: 50 }])
-  assert.doesNotMatch(text, /Private note|Unpaid/)
+  await assert.rejects(loadSalaries(payrollClient(), { worker: 'nobody', today: '2026-12-05' }), /No worker has that name/)
+})
+
+test('a staff email saved in place of a name is not sent', async () => {
+  const client = fakeClient({ tables: {
+    orders: [{ id: 'o1', table_id: 't1', waiter_name: 'staff@example.test', opened_by_name: 'Ali', items: [] }, { id: 'o2', opened_by_name: 'staff@example.test', items: [] }],
+    restaurant_tables: [{ id: 't1', name: 'Stol 1' }, { id: 't2', name: 'Stol 2' }],
+  } })
+  const { openOrders, tables } = await loadOpenTables(client)
+  assert.deepEqual(openOrders.map(order => order.waiter), ['Ali', null])
+  assert.deepEqual(tables.map(table => table.hasOpenOrder), [true, false])
+})
+
+test('page readers never ask for contact details, card tokens or order notes', () => {
+  const source = read('api/assistant/_lib/pageData.js')
+  const selects = [...source.matchAll(/\.select\(\s*(['`])([\s\S]*?)\1/g)].map(match => match[2]).join('\n')
+    + source.match(/ORDER_COLUMNS = '([^']+)'/)[1]
+  assert.doesNotMatch(selects, /phone|public_token|telegram|customer_id|reservation_notes/)
+  assert.doesNotMatch(source.match(/ORDER_COLUMNS = '([^']+)'/)[1], /notes/)
+  assert.equal([...selects.matchAll(/\bemail\b/g)].length, 1, 'the email only tells which accounts always have every page')
+  assert.doesNotMatch(source, /email: |phone: /)
 })
 
 test('the sales report carries the Reports breakdowns', async () => {
@@ -177,7 +251,7 @@ test('the sales report carries the Reports breakdowns', async () => {
       order_types: [{ type: 'dine_in', orders: 3, revenue: 900, items: 7 }],
       price_modes: [{ mode: 'tourist', orders: 1, revenue: 400 }],
       hourly: [{ hour: 13, revenue: 900, orders: 3 }],
-      waiters: [{ name: 'Ali', revenue: 900, orders: 3, items: 7 }],
+      waiters: [{ name: 'Ali', revenue: 900, orders: 3, items: 7 }, { name: 'staff@example.test', revenue: 5, orders: 1, items: 1 }],
     },
     get_reports_item_sales: { by_category: [{ category_id: 'c1', revenue: 800, qty: 7 }, { category_id: null, revenue: 20, qty: 1 }] },
   } })
@@ -185,7 +259,7 @@ test('the sales report carries the Reports breakdowns', async () => {
   assert.deepEqual(report.period, { from: '2026-12-01', to: '2026-12-02' })
   assert.deepEqual(report.totals, { revenue: 900, orders: 3, paidWithLoyalty: 10, cashbackIssued: 5, cancelledOrders: 1 })
   assert.deepEqual(report.byHour, [{ hour: 13, revenue: 900, orders: 3 }])
-  assert.deepEqual(report.byWaiter, [{ waiter: 'Ali', revenue: 900, orders: 3, items: 7 }])
+  assert.deepEqual(report.byWaiter, [{ waiter: 'Ali', revenue: 900, orders: 3, items: 7 }, { waiter: 'Unknown', revenue: 5, orders: 1, items: 1 }])
   assert.deepEqual(report.byMenuCategory, [
     { category: 'Kebabs', itemRevenue: 800, quantity: 7 }, { category: 'Uncategorized', itemRevenue: 20, quantity: 1 },
   ])
@@ -213,7 +287,7 @@ test('financial analysis merges salaries and names what it could not read', asyn
   assert.deepEqual(result.expensePlanThisMonth, [{ category: 'charcoal', planned: 90 }])
   assert.equal(result.otherDebts, null)
   assert.equal(result.breakEven, null)
-  assert.deepEqual(result.unavailable.sort(), ['breakEven', 'otherDebts'])
+  assert.deepEqual(result.unavailable.sort(), ['breakEven', 'otherDebts', 'ownerProfit'])
   assert.doesNotMatch(text, /salary_one_time/)
 })
 
@@ -322,7 +396,7 @@ test('319 makes every request with an agent token read-only and leaves app sessi
     create role anon; create role authenticated; create role service_role; create role authenticator;
     create table public.notes (id int);
     grant select, insert on public.notes to authenticated;
-    ${['expenses', 'orders', 'order_items', 'loyalty_cards', 'loyalty_transactions', 'profiles'].map(table => `
+    ${['expenses', 'orders', 'order_items', 'loyalty_cards', 'loyalty_transactions', 'profiles', 'restaurant_tables'].map(table => `
       create table public.${table} (id int); insert into public.${table} values (1);
       alter table public.${table} enable row level security; grant select on public.${table} to authenticated;
       create policy staff_read on public.${table} for select to authenticated using (true);`).join('')}
@@ -331,6 +405,7 @@ test('319 makes every request with an agent token read-only and leaves app sessi
   const sql = read('migrations/319_agent_tokens_read_only.sql')
   await db.exec(sql)
   await db.exec(sql)
+  await db.exec(read('migrations/324_agent_guard_restaurant_tables.sql'))
   const { rows } = await db.query("select unnest(setconfig) as setting from pg_db_role_setting")
   assert.deepEqual(rows, [{ setting: 'pgrst.db_pre_request=public.restrict_agent_tokens' }])
 
@@ -369,7 +444,7 @@ test('319 makes every request with an agent token read-only and leaves app sessi
     await tx.query("select set_config('request.jwt.claims', $1, true)", [claims])
     return (await tx.query(`select * from public.${table}`)).rows.length
   })
-  for (const table of ['expenses', 'orders', 'order_items', 'loyalty_cards', 'loyalty_transactions', 'profiles']) {
+  for (const table of ['expenses', 'orders', 'order_items', 'loyalty_cards', 'loyalty_transactions', 'profiles', 'restaurant_tables']) {
     assert.equal(await overRealtime(agent, table), 0, table)
     assert.equal(await overRealtime(app, table), 1, table)
     assert.equal((await asRequest(agent, `select * from public.${table}`)).length, 1, table)
@@ -385,7 +460,8 @@ test('319 makes every request with an agent token read-only and leaves app sessi
 test('the consent page accepts the same accounts and the routes reach the shared function', () => {
   assert.equal(canConnectAgent(VIEWER), true)
   assert.equal(canConnectAgent({ ...VIEWER, role: 'owner', feature_access: null }), true)
-  assert.equal(canConnectAgent({ ...VIEWER, feature_access: ['reports'] }), false)
+  assert.equal(canConnectAgent({ ...VIEWER, feature_access: ['reports'] }), true)
+  assert.equal(canConnectAgent({ ...VIEWER, role: 'customer', feature_access: null }), false)
   assert.equal(canConnectAgent({ ...VIEWER, status: 'pending' }), false)
   assert.equal(canConnectAgent(null), false)
   assert.equal(redirectHost('https://chatgpt.com/connector/oauth/1'), 'chatgpt.com')

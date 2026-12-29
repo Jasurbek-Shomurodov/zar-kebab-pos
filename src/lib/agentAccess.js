@@ -1,8 +1,11 @@
-import { canViewPage } from './permissions.js'
+import { FEATURE_KEYS, canViewPage, isPublicOnlyRole } from './permissions.js'
 
-/** People connect outside AI agents with their own account; it needs the assistant feature (api/assistant/_lib/mcp.js checks again). */
+/**
+ * Agents follow Team access: any active staff account can connect one with its
+ * own sign-in, and the agent gets the pages that account can open (api/assistant/_lib/mcp.js).
+ */
 export function canConnectAgent(profile) {
-  return profile?.status === 'active' && canViewPage(profile, 'assistant')
+  return profile?.status === 'active' && !isPublicOnlyRole(profile.role) && FEATURE_KEYS.some(key => canViewPage(profile, key))
 }
 
 /** Where the browser goes after the decision, shown so a stranger's request stands out. */

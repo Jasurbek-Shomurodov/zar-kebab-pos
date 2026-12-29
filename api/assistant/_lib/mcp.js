@@ -3,12 +3,13 @@
 // /oauth/consent; every read then runs with that account's own token, so RLS
 // and RPC checks apply. Three things keep it read-only:
 //   1. no tool here writes;
-//   2. only an OAuth token of an active account with the assistant feature is accepted,
+//   2. only an OAuth token of an active staff account is accepted, and it gets only
+//      the pages that account can open in Team access,
 //      and every other endpoint refuses such a token (api/_lib/agentToken.js);
 //   3. migration 319 makes every database request with such a token read-only,
 //      and nothing is served until that is in force (agent_token_is_read_only).
 // 319 also refuses such a token unless this server sends it (gatewaySecret), so
-// an agent cannot read around these tools, for example recipes or dish costs.
+// an agent cannot read around these tools, for example customers' phone numbers.
 import { createHash, createHmac } from 'node:crypto'
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { createClient } from '@supabase/supabase-js'
@@ -17,12 +18,17 @@ import { z } from 'zod'
 import { spendingGroupOfCategory } from '../../../src/lib/accountingAnalysis.js'
 import { tableForModel } from '../../../src/lib/assistant/datasets.js'
 import { createAssistantLabels } from '../../../src/lib/assistant/labels.js'
-import { canViewPage } from '../../../src/lib/permissions.js'
+import { canConnectAgent } from '../../../src/lib/agentAccess.js'
+import { canViewPage, EDITOR_ROLES, normalizeRole } from '../../../src/lib/permissions.js'
 import { createAgentLimits } from './agentLimits.js'
 import { authorizeAssistantRequest, supabaseUrl, tokenClientId, userClient } from './assistant.js'
-import { createDatasetLoader, DatasetQueryError } from './loaders.js'
+import { createDatasetLoader, DatasetQueryError, isAccessError } from './loaders.js'
 import { loadMenuForAgents, loadStockForAgents } from './menuData.js'
-import { loadFinancialAnalysis, loadSalariesByWorker, loadSalesReport } from './reportData.js'
+import {
+  loadAudit, loadBazaar, loadIngredients, loadInventory, loadLoyalty, loadOpenTables, loadPaidOrders, loadSettings, loadTeam, loadTechCardsForAgents,
+} from './pageData.js'
+import { loadSalaries } from './payrollData.js'
+import { loadFinancialAnalysis, loadSalesReport } from './reportData.js'
 import { DATASET_HELP, loadDataset, queryShape, toQuery, valueLabels } from './tools.js'
 
 const HOSTS = new Set(['admin.zarkebab.uz', 'www.zarkebab.uz'])
@@ -101,10 +107,10 @@ class AgentAccessError extends Error {}
 export async function authorizeAgent(request, { createUserClient }) {
   let ctx
   try {
-    ctx = await authorizeAssistantRequest(request, { createUserClient })
+    ctx = await authorizeAssistantRequest(request, { createUserClient, allows: canConnectAgent })
   } catch (error) {
     if (error instanceof AssistantError && error.code === 'FORBIDDEN') {
-      throw new AgentAccessError('This account has no access. Use an active account with the AI assistant feature.')
+      throw new AgentAccessError('This account has no access. Use an active staff account.')
     }
     throw error
   }
@@ -123,7 +129,8 @@ function explained(run) {
   return async input => {
     try {
       return content(await run(input))
-    } catch (error) {
+    } catch (caught) {
+      const error = isAccessError(caught) ? new DatasetQueryError('This account has no access to that data.') : caught
       const known = error instanceof ToolError || error instanceof DatasetQueryError
       if (!known) console.error('[mcp] tool failed:', error?.message || error)
       return {
@@ -176,15 +183,80 @@ function buildServer(ctx, createLoader, limits) {
     }))
   }
 
-  // The same access as the Salaries page.
-  if (canViewPage(ctx.profile, 'expenses')) {
-    server.registerTool('get_salaries', {
-      title: 'Salaries by worker',
-      description: 'Salary paid to each worker in a period of up to 366 days: name, job, `paid` in total, and how much of `paid` was advances (`advances`) or cafe orders taken off the salary instead of money (`ordersFromSalary`). `oneTimePayments` are salary expenses entered without a worker record. `total` includes them and equals salaryExpenses in the summary dataset. `paid` also includes bonuses paid out at once. This is what was paid in the period, not what was earned or is still owed. The same name can appear twice when a worker was hired again. Money is whole UZS.',
-      inputSchema: z.object({ from: queryShape.from, to: queryShape.to }),
-      annotations: READ_ONLY,
-    }, guarded(input => loadSalariesByWorker(ctx.dbClient, { from: input.from, to: input.to, today: ctx.today })))
+  const period = { from: queryShape.from, to: queryShape.to }
+  const lately = 'Period start, YYYY-MM-DD. Defaults to today.'
+  /** One reader per page: registered only when the account can open one of `pages` in Team access. */
+  const page = (pages, name, { title, description, input = {} }, run) => {
+    if (!pages.some(key => canViewPage(ctx.profile, key))) return
+    server.registerTool(name, { title, description, inputSchema: z.object(input), annotations: READ_ONLY },
+      guarded(args => run({ ...args, lang: args.lang || 'en', today: ctx.today })))
   }
+
+  page(['expenses'], 'get_salaries', {
+    title: 'Salaries and workers',
+    description: 'The Salaries page, up to 366 days. Per worker, for the period: `paid` (all salary money, bonuses paid out at once included) with its `advances` and `ordersFromSalary` (cafe orders taken off the salary, not money) parts, and what was earned: `basePay` + `bonuses` - `fines`, plus `absentDays`. As of today: `rateToday` and `balanceToday` (positive: the cafe owes the worker; negative: overpaid). `totalPaid` includes `oneTimePayments` (no worker record) and equals salaryExpenses in the summary dataset. Give `worker` for that person\'s rates and every payment, advance, bonus, fine and absence. A name can appear twice when a worker was hired again. Money is whole UZS.',
+    input: { ...period, worker: z.string().max(80).optional().describe('Part of a worker name, for their full history in the period.') },
+  }, input => loadSalaries(ctx.dbClient, input))
+
+  page(['tables', 'cashier', 'dashboard'], 'get_open_tables', {
+    title: 'Tables and open orders',
+    description: 'What is open right now: every table with its reservation, and each unpaid order with its dishes and total. Money is whole UZS.',
+  }, () => loadOpenTables(ctx.dbClient))
+
+  page(['cashier', 'reports', 'dashboard'], 'get_paid_orders', {
+    title: 'Paid orders',
+    description: 'Paid orders one by one with dishes, waiter, payment and times, newest first; at most 7 days and 200 orders in one answer. For totals use get_sales_report or get_data.',
+    input: { from: z.string().max(10).optional().describe(lately), to: queryShape.to },
+  }, input => loadPaidOrders(ctx.dbClient, input))
+
+  page(['loyalty'], 'get_loyalty_cards', {
+    title: 'Loyalty cards',
+    description: 'Every loyalty card (customer name, balance, earned, used) and the card transactions of the period. Phone numbers are never included. Money is whole UZS.',
+    input: period,
+  }, input => loadLoyalty(ctx.dbClient, input))
+
+  page(['bazaar'], 'get_bazaar_purchases', {
+    title: 'Daily Bazaar',
+    description: 'Bazaar purchases, up to 92 days: total and spending per product. Each purchase with its products is listed only for periods of up to 14 days (`purchases` is null for longer ones). Money is whole UZS.',
+    input: period,
+  }, input => loadBazaar(ctx.dbClient, input))
+
+  page(['ingredients'], 'get_ingredients', {
+    title: 'Ingredients',
+    description: 'The Ingredients pages. `view`: `prices` (catalog with usual and cost price per unit; no period), `movement` (bought against used by the recipes of sold dishes; `difference` is bought minus used, not a stock count) or `write_offs` (goods written off, for owners and admins). Money is whole UZS.',
+    input: { view: z.enum(['prices', 'movement', 'write_offs']), ...period, lang },
+  }, input => loadIngredients(ctx.dbClient, input))
+
+  page(['inventory'], 'get_inventory', {
+    title: 'Inventory',
+    description: 'Plates, cutlery and equipment with their counts.',
+  }, () => loadInventory(ctx.dbClient))
+
+  page(['tech_cards'], 'get_tech_cards', {
+    title: 'Tech cards',
+    description: 'Dishes with a tech card: price and cost of one portion (`portionCost` null: a part has no cost yet). Give `dish` for the full recipe with ingredients, quantities and preparation. Money is whole UZS.',
+    input: { dish: z.string().max(80).optional().describe('Part of a dish name, for its full recipe.'), lang },
+  }, input => loadTechCardsForAgents(ctx.dbClient, input))
+
+  page(['team'], 'get_team', {
+    title: 'Team',
+    description: 'POS accounts of the staff: name, role, status and the pages each can open. Emails and phone numbers are never included.',
+    input: { lang },
+  }, input => loadTeam(ctx.dbClient, input.lang))
+
+  // The database gives the audit log to owners and admins only.
+  if (EDITOR_ROLES.includes(normalizeRole(ctx.profile.role))) {
+    page(['audit'], 'get_audit_log', {
+      title: 'Audit',
+      description: 'Changes to orders and payments (who, when, from what to what), newest first; at most 31 days and 200 changes in one answer.',
+      input: { from: z.string().max(10).optional().describe(lately), to: queryShape.to },
+    }, input => loadAudit(ctx.dbClient, input))
+  }
+
+  page(['settings'], 'get_settings', {
+    title: 'Settings',
+    description: 'Restaurant settings: service rates, cashback, monthly rent and utilities, tourist menu and printing. Money is whole UZS.',
+  }, () => loadSettings(ctx.dbClient))
 
   if (canViewPage(ctx.profile, 'reports')) {
     server.registerTool('get_sales_report', {
@@ -198,7 +270,7 @@ function buildServer(ctx, createLoader, limits) {
   if (canViewPage(ctx.profile, 'financial_analysis')) {
     server.registerTool('get_financial_analysis', {
       title: 'Financial analysis',
-      description: 'The Financial analysis page: money left since opening (`allTimeBalance`), spending by category for each month, order income by order type and price mode for each month, the break-even daily income, this month\'s expense plan and open debts. `monthlyOrderIncome` leaves out other income and investor support: they are in the monthly dataset of get_data. `expensePlanThisMonth` leaves out rent, utilities and salaries. `otherDebts` is only supplier, loan and other debts: salaries, rent and utilities still owed are not included, so never present it as everything the cafe owes. A part listed in `unavailable` could not be read: say so, do not treat it as zero. Money is whole UZS.',
+      description: 'The Financial analysis page: money left since opening (`allTimeBalance`), spending by category for each month, order income by order type and price mode for each month, the break-even daily income, this month\'s expense plan and open debts, and `ownerProfit` per month (income - costs + mealCorrection, salary counted when earned; months not `closed` can still change). `monthlyOrderIncome` leaves out other income and investor support: they are in the monthly dataset of get_data. `expensePlanThisMonth` leaves out rent, utilities and salaries. `otherDebts` is only supplier, loan and other debts: salaries, rent and utilities still owed are not included, so never present it as everything the cafe owes. A part listed in `unavailable` could not be read: say so, do not treat it as zero. Money is whole UZS.',
       inputSchema: z.object({ months: z.number().int().min(1).max(24).optional().describe('How many months, this one included. Defaults to 12.') }),
       annotations: READ_ONLY,
     }, guarded(input => loadFinancialAnalysis(ctx.dbClient, { months: input.months, today: ctx.today })))

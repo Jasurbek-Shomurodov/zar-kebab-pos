@@ -55,7 +55,7 @@ export function tokenClientId(request) {
  * Bearer token → active profile with the assistant feature. Returns null for
  * UNAUTHORIZED and throws AssistantError('FORBIDDEN') for other accounts.
  */
-export async function authorizeAssistantRequest(request, { createUserClient }) {
+export async function authorizeAssistantRequest(request, { createUserClient, allows = profile => canViewPage(profile, 'assistant') }) {
   const authorization = request.headers.get('authorization') || ''
   const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]
   if (!token) return null
@@ -70,7 +70,7 @@ export async function authorizeAssistantRequest(request, { createUserClient }) {
     .eq('id', user.id)
     .maybeSingle()
   if (error) throw error
-  if (!profile || profile.status !== 'active' || !canViewPage(profile, 'assistant')) throw new AssistantError('FORBIDDEN')
+  if (!profile || profile.status !== 'active' || !allows(profile)) throw new AssistantError('FORBIDDEN')
 
   const requestedLang = request.headers.get(LANG_HEADER)
   return {

@@ -330,7 +330,7 @@
     {
       "name": "ai-assistant",
       "keywords": ["AI assistant", "hoggish-assistant", "ask about sales", "chat with data", "Gemini", "Claude", "free quota", "Excel export from chat", "assistant datasets", "assistant access", "MCP server", "outside agents", "ChatGPT", "Claude Code", "OAuth consent"],
-      "files": ["src/pages/AdminAssistant.jsx", "api/assistant/index.js", "api/assistant/_lib/assistant.js", "api/assistant/_lib/node.js", "api/assistant/_lib/loaders.js", "api/assistant/_lib/tools.js", "api/assistant/_lib/prompt.js", "src/lib/assistant/datasets.js", "src/lib/assistant/labels.js", "src/lib/assistant/ranges.js", "migrations/251_ai_assistant.sql", "api/assistant/_lib/mcp.js", "api/assistant/_lib/menuData.js", "src/pages/AgentAccess.jsx", "src/lib/agentAccess.js", "migrations/319_agent_tokens_read_only.sql", "docs/agent/assistant.md"],
+      "files": ["src/pages/AdminAssistant.jsx", "api/assistant/index.js", "api/assistant/_lib/assistant.js", "api/assistant/_lib/node.js", "api/assistant/_lib/loaders.js", "api/assistant/_lib/tools.js", "api/assistant/_lib/prompt.js", "src/lib/assistant/datasets.js", "src/lib/assistant/labels.js", "src/lib/assistant/ranges.js", "migrations/251_ai_assistant.sql", "api/assistant/_lib/mcp.js", "api/assistant/_lib/menuData.js", "api/assistant/_lib/reportData.js", "api/assistant/_lib/pageData.js", "api/assistant/_lib/payrollData.js", "src/pages/AgentAccess.jsx", "src/lib/agentAccess.js", "migrations/319_agent_tokens_read_only.sql", "migrations/324_agent_guard_restaurant_tables.sql", "docs/agent/assistant.md"],
       "tests": ["tests/assistant.test.js", "tests/agentMcp.test.js", "tests/permissions.test.js"]
     },
     {
