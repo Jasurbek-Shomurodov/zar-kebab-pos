@@ -295,6 +295,7 @@ export function getAccountingHistoryPageSummary(rows = [], orders = [], dateFrom
     ...getAccountingExpenseBreakdown(rows),
     incomeSummary,
     investorSupportTotal: incomeSummary.byCategory.investor_support || 0,
+    otherIncomeTotal: incomeSummary.total - (incomeSummary.byCategory.investor_support || 0),
     cafeIncomeSummary: getCafeIncomeForRange(orders, dateFrom, dateTo),
   }
 }
@@ -311,6 +312,7 @@ export function groupAccountingHistoryRows(visibleRows = [], allRows = [], order
   return groups.map(group => {
     const dayRows = (allRows || []).filter(row => row?.expense_date === group.date)
     const cafeIncomeSummary = getCafeIncomeForRange(orders, group.date, group.date)
+    const dayIncome = summarizeIncomeEntries(dayRows)
     return {
       ...group,
       totalExpenses: summarizeExpenses(dayRows).total,
@@ -319,6 +321,7 @@ export function groupAccountingHistoryRows(visibleRows = [], allRows = [], order
       investorIncome: dayRows
         .filter(row => normalizeExpenseEntryType(row?.entry_type) === 'income' && row?.category === 'investor_support')
         .reduce((sum, row) => sum + Number(row?.amount || 0), 0),
+      otherIncome: dayIncome.total - (dayIncome.byCategory.investor_support || 0),
     }
   })
 }

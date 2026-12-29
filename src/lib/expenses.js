@@ -83,6 +83,18 @@ export const INCOME_CATEGORIES = [
     key: 'investor_support',
     labels: { uz: 'Investor yordami', ru: 'Поддержка инвестора', en: 'Investor support' },
   },
+  {
+    key: 'uzum_income',
+    labels: { uz: 'Uzum', ru: 'Uzum', en: 'Uzum' },
+  },
+  {
+    key: 'yandex_income',
+    labels: { uz: 'Yandex', ru: 'Яндекс', en: 'Yandex' },
+  },
+  {
+    key: 'catering_income',
+    labels: { uz: 'Ketring', ru: 'Кейтеринг', en: 'Catering' },
+  },
 ]
 
 const LEGACY_INCOME_CATEGORIES = [

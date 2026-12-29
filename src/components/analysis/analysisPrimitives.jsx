@@ -37,6 +37,9 @@ const CATEGORY_VISUALS = {
   investment: [TrendingUp, 'green'],
   investor_support: [HandCoins, 'purple'],
   other_income: [Banknote, 'green'],
+  uzum_income: [ShoppingBasket, 'purple'],
+  yandex_income: [Truck, 'amber'],
+  catering_income: [UtensilsCrossed, 'green'],
   __bank_fees__: [Percent, 'red'],
   __other__: [CircleEllipsis, 'gray'],
 }

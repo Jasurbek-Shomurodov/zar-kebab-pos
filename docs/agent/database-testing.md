@@ -86,5 +86,5 @@
 - `210`: salary-orders.md; `314`: inventory.md; `315`: when closed; `317`/`318`: before UI; `319` agents; `320` customers.
 - `211`: profile name realtime. Tests: `tests/activeOrderWaiters.test.js`.
 - `212`/`220`: bill edits (payments); `221`: price-mode guard (ordering); `222`: insert image guard (menu); `224`: payments
-- `214`: `custom:<name>` ingredient categories; `227`/`228`/`239`–`242` menu; `229`–`235`, `261`, `264` payments/orders; `265`/`286`/`321` daily income.
+- `214`: `custom:<name>` ingredient categories; `227`/`228`/`239`–`242` menu; `229`–`235`, `261`, `264`, `322` payments/orders; `265`/`286`/`321` daily income.
 - `215`–`217`: payroll.md; `218`–`219`: architecture.md.

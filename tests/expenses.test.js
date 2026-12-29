@@ -220,8 +220,8 @@ test('manual expense categories offer specific tracking choices without removing
   assert.equal(manualKeys.includes('tax'), true)
 })
 
-test('new income entry offers investor support only while retaining legacy labels', () => {
-  assert.deepEqual(INCOME_CATEGORIES.map(category => category.key), ['investor_support'])
+test('new income entry offers investor support, Uzum, Yandex and catering while retaining legacy labels', () => {
+  assert.deepEqual(INCOME_CATEGORIES.map(category => category.key), ['investor_support', 'uzum_income', 'yandex_income', 'catering_income'])
   assert.equal(expenseCategoryLabel('other_income', 'en'), 'Other income')
 })
 

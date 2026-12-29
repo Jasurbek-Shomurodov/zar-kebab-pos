@@ -24,6 +24,7 @@ import {
   buildSalaryBonusExpenseRows,
   buildSalaryPaymentExpenseRows,
   EXPENSE_CATEGORIES,
+  INCOME_CATEGORIES,
   expenseCategoryLabel,
   expenseDescriptionLabel,
   expensePaymentMethodLabel,
@@ -97,7 +98,7 @@ export default function AccountingHistory() {
   const requestedFrom = linkedHistoryDate(searchParams.get('from'))
   const requestedTo = linkedHistoryDate(searchParams.get('to'))
   const hasLinkedRange = Boolean(requestedFrom && requestedTo && requestedFrom <= requestedTo)
-  const expenseCategoryKeys = useMemo(() => new Set(EXPENSE_CATEGORIES.map(item => item.key)), [])
+  const expenseCategoryKeys = useMemo(() => new Set([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].map(item => item.key)), [])
   const [query, setQuery] = useState(() => searchParams.get('query') || '')
   const [type, setType] = useState(() => ['all', 'expense', 'income'].includes(requestedType) ? requestedType : 'all')
   const [category, setCategory] = useState(() => (requestedCategory === 'salaries' || expenseCategoryKeys.has(requestedCategory)) ? requestedCategory : 'all')
@@ -113,9 +114,9 @@ export default function AccountingHistory() {
 
 
   const labels = {
-    uz: { entries: 'Yozuvlar', retry: 'Qayta urinish', loadFailedHint: 'Ulanishni tekshirib, qayta urinib ko‘ring. Yuklanmagan summalar «—» bilan ko‘rsatiladi.', telegramRemoveFailed: 'Telegram xabarini olib tashlab bo‘lmadi, yozuv saqlab qolindi. Qayta urinib ko‘ring.', period: 'Davr', type: 'Yozuv turi', dayTotals: 'Kun yakunlari', allSalaries: 'Barcha maoshlar', title: 'Barcha buxgalteriya', back: 'Buxgalteriyaga qaytish', search: 'Qidirish', all: 'Barchasi', expense: 'Xarajat', income: 'Daromad', thisMonth: 'Bu oy', lastMonth: 'O‘tgan oy', allTime: 'Barcha vaqt', date: 'Sana va vaqt', category: 'Kategoriya', method: 'To‘lov turi', vendor: 'Yetkazuvchi / xodim', description: 'Izoh', author: 'Kiritgan', amount: 'Summa', actions: 'Amallar', remove: 'O‘chirish', confirmRemove: 'Tasdiqlash', removing: 'O‘chirilmoqda…', removeFailed: 'Yozuvni o‘chirib bo‘lmadi.', manageBazaar: 'Kunlik bozorda boshqarish', bazaarManaged: 'Kunlik bozorda boshqariladi', totalExpenses: 'Jami xarajat', salaryExpenses: 'Maosh xarajatlari', employeeMeals: 'Xodimlar ovqati', productBazaarExpenses: 'Mahsulot / bozor xarajatlari', otherExpenses: 'Boshqa xarajatlar', investorSupport: 'Investor yordami', cafeIncome: 'Kafe daromadi', loyaltyIncome: 'Loyallik daromadi', investorIncome: 'Investor yordami', empty: 'Yozuv topilmadi', loadFailed: 'Buxgalteriya tarixini yuklab bo‘lmadi', salaryPayment: 'Maosh to‘lovi', salaryBonus: 'Maosh bonusi' },
-    ru: { entries: 'Записей', retry: 'Повторить', loadFailedHint: 'Проверьте соединение и повторите. Незагруженные суммы показаны как «—».', telegramRemoveFailed: 'Не удалось убрать сообщение в Telegram, запись сохранена. Повторите попытку.', period: 'Период', type: 'Тип записи', dayTotals: 'Итоги дня', allSalaries: 'Все зарплаты', title: 'Вся бухгалтерия', back: 'Назад к бухгалтерии', search: 'Поиск', all: 'Все', expense: 'Расход', income: 'Доход', thisMonth: 'Этот месяц', lastMonth: 'Прошлый месяц', allTime: 'За всё время', date: 'Дата и время', category: 'Категория', method: 'Способ оплаты', vendor: 'Поставщик / сотрудник', description: 'Описание', author: 'Добавил', amount: 'Сумма', actions: 'Действия', remove: 'Удалить', confirmRemove: 'Подтвердить', removing: 'Удаление…', removeFailed: 'Не удалось удалить запись.', manageBazaar: 'Управлять в Ежедневном базаре', bazaarManaged: 'Управляется в Ежедневном базаре', totalExpenses: 'Всего расходов', salaryExpenses: 'Расходы на зарплаты', employeeMeals: 'Питание сотрудников', productBazaarExpenses: 'Расходы на продукты / базар', otherExpenses: 'Остальные расходы', investorSupport: 'Поддержка инвестора', cafeIncome: 'Доход кафе', loyaltyIncome: 'Доход по лояльности', investorIncome: 'Поддержка инвестора', empty: 'Записей не найдено', loadFailed: 'Не удалось загрузить историю бухгалтерии', salaryPayment: 'Выплата зарплаты', salaryBonus: 'Бонус к зарплате' },
-    en: { entries: 'Entries', retry: 'Retry', loadFailedHint: 'Check the connection and try again. Totals that did not load are shown as “—”.', telegramRemoveFailed: 'Could not remove the Telegram message, so the entry was kept. Try again.', period: 'Period', type: 'Entry type', dayTotals: 'Day totals', allSalaries: 'All salaries', title: 'All accounting', back: 'Back to accounting', search: 'Search', all: 'All', expense: 'Expense', income: 'Income', thisMonth: 'This month', lastMonth: 'Last month', allTime: 'All time', date: 'Date and time', category: 'Category', method: 'Payment method', vendor: 'Vendor / employee', description: 'Description', author: 'Added by', amount: 'Amount', actions: 'Actions', remove: 'Delete', confirmRemove: 'Confirm', removing: 'Deleting…', removeFailed: 'Could not delete the entry.', manageBazaar: 'Manage in Daily Bazaar', bazaarManaged: 'Managed in Daily Bazaar', totalExpenses: 'Total expenses', salaryExpenses: 'Salary expenses', employeeMeals: 'Employee meals', productBazaarExpenses: 'Products / bazaar expenses', otherExpenses: 'Other expenses', investorSupport: 'Investor support', cafeIncome: 'Cafe income', loyaltyIncome: 'Loyalty income', investorIncome: 'Investor support', empty: 'No entries found', loadFailed: 'Could not load accounting history', salaryPayment: 'Salary payment', salaryBonus: 'Salary bonus' },
+    uz: { entries: 'Yozuvlar', retry: 'Qayta urinish', loadFailedHint: 'Ulanishni tekshirib, qayta urinib ko‘ring. Yuklanmagan summalar «—» bilan ko‘rsatiladi.', telegramRemoveFailed: 'Telegram xabarini olib tashlab bo‘lmadi, yozuv saqlab qolindi. Qayta urinib ko‘ring.', period: 'Davr', type: 'Yozuv turi', dayTotals: 'Kun yakunlari', allSalaries: 'Barcha maoshlar', title: 'Barcha buxgalteriya', back: 'Buxgalteriyaga qaytish', search: 'Qidirish', all: 'Barchasi', expense: 'Xarajat', income: 'Daromad', thisMonth: 'Bu oy', lastMonth: 'O‘tgan oy', allTime: 'Barcha vaqt', date: 'Sana va vaqt', category: 'Kategoriya', method: 'To‘lov turi', vendor: 'Yetkazuvchi / xodim', description: 'Izoh', author: 'Kiritgan', amount: 'Summa', actions: 'Amallar', remove: 'O‘chirish', confirmRemove: 'Tasdiqlash', removing: 'O‘chirilmoqda…', removeFailed: 'Yozuvni o‘chirib bo‘lmadi.', manageBazaar: 'Kunlik bozorda boshqarish', bazaarManaged: 'Kunlik bozorda boshqariladi', totalExpenses: 'Jami xarajat', salaryExpenses: 'Maosh xarajatlari', employeeMeals: 'Xodimlar ovqati', productBazaarExpenses: 'Mahsulot / bozor xarajatlari', otherExpenses: 'Boshqa xarajatlar', investorSupport: 'Investor yordami', cafeIncome: 'Kafe daromadi', loyaltyIncome: 'Loyallik daromadi', investorIncome: 'Investor yordami', otherIncome: 'Uzum, Yandex, ketring va boshqa', empty: 'Yozuv topilmadi', loadFailed: 'Buxgalteriya tarixini yuklab bo‘lmadi', salaryPayment: 'Maosh to‘lovi', salaryBonus: 'Maosh bonusi' },
+    ru: { entries: 'Записей', retry: 'Повторить', loadFailedHint: 'Проверьте соединение и повторите. Незагруженные суммы показаны как «—».', telegramRemoveFailed: 'Не удалось убрать сообщение в Telegram, запись сохранена. Повторите попытку.', period: 'Период', type: 'Тип записи', dayTotals: 'Итоги дня', allSalaries: 'Все зарплаты', title: 'Вся бухгалтерия', back: 'Назад к бухгалтерии', search: 'Поиск', all: 'Все', expense: 'Расход', income: 'Доход', thisMonth: 'Этот месяц', lastMonth: 'Прошлый месяц', allTime: 'За всё время', date: 'Дата и время', category: 'Категория', method: 'Способ оплаты', vendor: 'Поставщик / сотрудник', description: 'Описание', author: 'Добавил', amount: 'Сумма', actions: 'Действия', remove: 'Удалить', confirmRemove: 'Подтвердить', removing: 'Удаление…', removeFailed: 'Не удалось удалить запись.', manageBazaar: 'Управлять в Ежедневном базаре', bazaarManaged: 'Управляется в Ежедневном базаре', totalExpenses: 'Всего расходов', salaryExpenses: 'Расходы на зарплаты', employeeMeals: 'Питание сотрудников', productBazaarExpenses: 'Расходы на продукты / базар', otherExpenses: 'Остальные расходы', investorSupport: 'Поддержка инвестора', cafeIncome: 'Доход кафе', loyaltyIncome: 'Доход по лояльности', investorIncome: 'Поддержка инвестора', otherIncome: 'Uzum, Яндекс, кейтеринг и другое', empty: 'Записей не найдено', loadFailed: 'Не удалось загрузить историю бухгалтерии', salaryPayment: 'Выплата зарплаты', salaryBonus: 'Бонус к зарплате' },
+    en: { entries: 'Entries', retry: 'Retry', loadFailedHint: 'Check the connection and try again. Totals that did not load are shown as “—”.', telegramRemoveFailed: 'Could not remove the Telegram message, so the entry was kept. Try again.', period: 'Period', type: 'Entry type', dayTotals: 'Day totals', allSalaries: 'All salaries', title: 'All accounting', back: 'Back to accounting', search: 'Search', all: 'All', expense: 'Expense', income: 'Income', thisMonth: 'This month', lastMonth: 'Last month', allTime: 'All time', date: 'Date and time', category: 'Category', method: 'Payment method', vendor: 'Vendor / employee', description: 'Description', author: 'Added by', amount: 'Amount', actions: 'Actions', remove: 'Delete', confirmRemove: 'Confirm', removing: 'Deleting…', removeFailed: 'Could not delete the entry.', manageBazaar: 'Manage in Daily Bazaar', bazaarManaged: 'Managed in Daily Bazaar', totalExpenses: 'Total expenses', salaryExpenses: 'Salary expenses', employeeMeals: 'Employee meals', productBazaarExpenses: 'Products / bazaar expenses', otherExpenses: 'Other expenses', investorSupport: 'Investor support', cafeIncome: 'Cafe income', loyaltyIncome: 'Loyalty income', investorIncome: 'Investor support', otherIncome: 'Uzum, Yandex, catering and other', empty: 'No entries found', loadFailed: 'Could not load accounting history', salaryPayment: 'Salary payment', salaryBonus: 'Salary bonus' },
   }
   const l = labels[lang] || labels.en
 
@@ -208,6 +209,7 @@ export default function AccountingHistory() {
     expenseSummary,
     cafeIncomeSummary,
     investorSupportTotal,
+    otherIncomeTotal,
     salaryExpensesTotal,
     employeeMealExpensesTotal,
     productBazaarExpensesTotal,
@@ -289,6 +291,7 @@ export default function AccountingHistory() {
         ? <span className="ws-badge ws-tone-negative whitespace-nowrap">{l.totalExpenses}: {formatCurrency(group.totalExpenses)}</span>
         : <span className="ws-badge whitespace-nowrap">{l.totalExpenses}: —</span>}
       <span className="ws-badge ws-tone-info whitespace-nowrap">{l.investorIncome}: {formatCurrency(group.investorIncome)}</span>
+      {group.otherIncome > 0 && <span className="ws-badge ws-tone-positive whitespace-nowrap">{l.otherIncome}: {formatCurrency(group.otherIncome)}</span>}
     </div>
   )
 
@@ -339,13 +342,13 @@ export default function AccountingHistory() {
               onChange={event => {
                 const nextCategory = event.target.value
                 setCategory(nextCategory)
-                if (nextCategory !== 'all') setType('expense')
+                if (nextCategory !== 'all') setType(INCOME_CATEGORIES.some(item => item.key === nextCategory) ? 'income' : 'expense')
               }}
               className="ws-input !w-auto min-w-[210px] flex-1 sm:flex-none"
             >
               <option value="all">{l.all} — {l.category}</option>
               <option value="salaries">{l.allSalaries}</option>
-              {EXPENSE_CATEGORIES.map(item => (
+              {[...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].map(item => (
                 <option key={item.key} value={item.key}>{expenseCategoryLabel(item.key, lang)}</option>
               ))}
             </select>
@@ -365,6 +368,7 @@ export default function AccountingHistory() {
             <Kpi loading={loading} icon={ShoppingBasket} label={l.productBazaarExpenses} value={money(expensesKnown, productBazaarExpensesTotal)} tone="blue" />
             <Kpi loading={loading} icon={WalletCards} label={l.otherExpenses} value={money(expensesKnown, otherExpensesTotal)} tone="orange" emphasizeValue />
             <Kpi loading={loading} icon={HandCoins} label={l.investorSupport} value={money(expensesKnown, investorSupportTotal)} tone="blue" />
+            {expensesKnown && otherIncomeTotal > 0 && <Kpi loading={false} icon={Banknote} label={l.otherIncome} value={formatCurrency(otherIncomeTotal)} tone="green" />}
           </div>
 
           {anyFailed && !failed.expenses && (

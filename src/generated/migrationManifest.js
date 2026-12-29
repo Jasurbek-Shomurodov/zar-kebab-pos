@@ -1292,6 +1292,10 @@ export default {
   {
    "filename": "321_accounting_daily_orders_and_cost.sql",
    "sha256": "c4b0aafb0497a37dbbc7f7f1a3296418af1fda10bd7c80a3e5bef682ac530119"
+  },
+  {
+   "filename": "322_sales_income_categories.sql",
+   "sha256": "2327ed0b1feeebdf8d641661a943d95c2420c152eeb41a34183357795fcc9f38"
   }
  ],
  "functions": [

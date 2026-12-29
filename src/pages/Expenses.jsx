@@ -220,7 +220,7 @@ export default function Expenses() {
       allTimeLeft: 'Barcha vaqtdagi qoldiq',
       allTimeLeftSub: 'Barcha qayd etilgan kirim minus to‘langan xarajatlar va yopilgan oylar egasi foydasi',
       add: 'Xarajat qo‘shish',
-      addIncome: 'Investor yordamini qo‘shish',
+      addIncome: 'Daromad qo‘shish',
       date: 'Sana',
       entryType: 'Yozuv turi',
       expenseType: 'Xarajat',
@@ -230,6 +230,7 @@ export default function Expenses() {
       amount: 'Summa',
       vendor: 'Yetkazuvchi yoki xodim',
       source: 'Investor yoki manba',
+      salesSource: 'Mijoz yoki manba',
       description: 'Izoh',
       save: 'Saqlash',
       saving: 'Saqlanmoqda...',
@@ -249,11 +250,12 @@ export default function Expenses() {
       overviewSalary: 'Maosh majburiyatlari',
       overviewSalaryHelp: 'Hozirgi qarz va oy oxirigacha kutilayotgan summa.',
       operations: 'Yozuvlar',
-      operationsHelp: 'Yangi xarajat yoki investor yordamini yozing.',
+      operationsHelp: 'Yangi xarajat yoki daromadni yozing.',
       recentActivity: 'So‘nggi operatsiyalar',
       recentActivityHelp: 'Investor yordami va xarajatlar yonma-yon ko‘rsatiladi.',
       recordExpenseHelp: 'Kafedan chiqqan pulni yozing.',
-      recordIncomeHelp: 'Investordan olingan yordamni yozing.',
+      recordIncomeHelp: 'Investor yordami, Uzum, Yandex yoki ketringdan tushgan pulni yozing.',
+      salesIncomeHelp: 'Faqat kassada buyurtma sifatida kiritilmagan pulni yozing, aks holda u ikki marta hisoblanadi.',
       expenseSaved: 'Xarajat saqlandi',
       incomeSaved: 'Daromad saqlandi',
       today: 'Bugun',
@@ -276,6 +278,7 @@ export default function Expenses() {
       to: 'Gacha',
       incomeSources: 'Qo‘shimcha daromad manbalari',
       investorHistory: 'Investor yordami',
+      salesIncomeHistory: 'Uzum, Yandex, ketring va boshqa daromad',
       history: 'Xarajatlar tarixi',
       more: 'Batafsil',
       seeAll: 'Barchasini ko‘rish',
@@ -319,7 +322,7 @@ export default function Expenses() {
       allTimeLeft: 'Остаток за всё время',
       allTimeLeftSub: 'Все учтённые поступления минус оплаченные расходы и прибыль владельца закрытых месяцев',
       add: 'Добавить расход',
-      addIncome: 'Добавить поддержку инвестора',
+      addIncome: 'Добавить доход',
       date: 'Дата',
       entryType: 'Тип записи',
       expenseType: 'Расход',
@@ -329,6 +332,7 @@ export default function Expenses() {
       amount: 'Сумма',
       vendor: 'Поставщик или сотрудник',
       source: 'Инвестор или источник',
+      salesSource: 'Клиент или источник',
       description: 'Описание',
       save: 'Сохранить',
       saving: 'Сохраняется...',
@@ -348,11 +352,12 @@ export default function Expenses() {
       overviewSalary: 'Зарплатные обязательства',
       overviewSalaryHelp: 'Текущий долг и прогнозируемая сумма к концу месяца.',
       operations: 'Запись операций',
-      operationsHelp: 'Запишите новый расход или поддержку инвестора.',
+      operationsHelp: 'Запишите новый расход или доход.',
       recentActivity: 'Последние операции',
       recentActivityHelp: 'Поддержка инвестора и расходы показаны рядом.',
       recordExpenseHelp: 'Запишите деньги, которые были потрачены из кассы кафе.',
-      recordIncomeHelp: 'Запишите поддержку, полученную от инвестора.',
+      recordIncomeHelp: 'Запишите поддержку инвестора или деньги от Uzum, Яндекс и кейтеринга.',
+      salesIncomeHelp: 'Записывайте только деньги, которые не пробиты заказом в кассе, иначе они посчитаются дважды.',
       expenseSaved: 'Расход сохранён',
       incomeSaved: 'Доход сохранён',
       today: 'Сегодня',
@@ -375,6 +380,7 @@ export default function Expenses() {
       to: 'По',
       incomeSources: 'Источники внешнего дохода',
       investorHistory: 'Поддержка инвестора',
+      salesIncomeHistory: 'Uzum, Яндекс, кейтеринг и другой доход',
       history: 'История расходов',
       more: 'Подробнее',
       seeAll: 'Показать все',
@@ -418,7 +424,7 @@ export default function Expenses() {
       allTimeLeft: 'All-time left',
       allTimeLeftSub: 'All recorded income minus paid expenses and closed months’ owner profit',
       add: 'Add expense',
-      addIncome: 'Add investor support',
+      addIncome: 'Add income',
       date: 'Date',
       entryType: 'Entry type',
       expenseType: 'Expense',
@@ -428,6 +434,7 @@ export default function Expenses() {
       amount: 'Amount',
       vendor: 'Vendor or employee',
       source: 'Investor or source',
+      salesSource: 'Client or source',
       description: 'Description',
       save: 'Save',
       saving: 'Saving...',
@@ -447,11 +454,12 @@ export default function Expenses() {
       overviewSalary: 'Salary obligations',
       overviewSalaryHelp: 'Amount due now and projected through the end of the month.',
       operations: 'Record',
-      operationsHelp: 'Record a new expense or investor support.',
+      operationsHelp: 'Record a new expense or income.',
       recentActivity: 'Recent activity',
       recentActivityHelp: 'Investor support and expenses are shown side by side.',
       recordExpenseHelp: 'Record money spent from the cafe.',
-      recordIncomeHelp: 'Record support received from an investor.',
+      recordIncomeHelp: 'Record investor support or money from Uzum, Yandex or catering.',
+      salesIncomeHelp: 'Record only money that was not entered as an order in the POS, otherwise it is counted twice.',
       expenseSaved: 'Expense saved',
       incomeSaved: 'Income saved',
       today: 'Today',
@@ -474,6 +482,7 @@ export default function Expenses() {
       to: 'To',
       incomeSources: 'Other income sources',
       investorHistory: 'Investor support',
+      salesIncomeHistory: 'Uzum, Yandex, catering and other income',
       history: 'Expense history',
       more: 'More',
       seeAll: 'See all',
@@ -509,6 +518,7 @@ export default function Expenses() {
   }
   const l = L[lang] || L.en
   const categoryOptions = form.entry_type === 'income' ? INCOME_CATEGORIES : MANUAL_EXPENSE_CATEGORIES
+  const salesIncomeForm = form.entry_type === 'income' && form.category !== 'investor_support'
   const formGuidance = form.entry_type === 'income' ? l.recordIncomeHelp : l.recordExpenseHelp
   const expenseEntryMinDate = pastMonthExpenseEntryOpen ? undefined : getExpenseEntryMinDate()
   const expenseDateAllowed = form.entry_type === 'income' || pastMonthExpenseEntryOpen || isExpenseEntryDateAllowed(form.expense_date)
@@ -666,6 +676,12 @@ export default function Expenses() {
       expense.category === 'investor_support'
     ))
   ), [filteredExpenses])
+  const filteredSalesIncome = useMemo(() => (
+    filteredExpenses.filter(expense => (
+      normalizeExpenseEntryType(expense.entry_type) === 'income' &&
+      expense.category !== 'investor_support'
+    ))
+  ), [filteredExpenses])
   const filteredExpenseRows = useMemo(() => (
     collapseDailyBazaarExpenseRows(
       filteredExpenses.filter(expense => normalizeExpenseEntryType(expense.entry_type) !== 'income')
@@ -686,6 +702,7 @@ export default function Expenses() {
     netIncome,
     employeeMealExpensesTotal,
     investorSupportTotal,
+    otherIncomeTotal,
     incomeSummary,
   } = accountingSummary
   const currentAccountingDate = todayExpenseDate()
@@ -814,7 +831,6 @@ export default function Expenses() {
     }
     setForm(current => ({
       ...current,
-      category: entryType === 'income' ? 'investor_support' : current.category,
       amount: '',
       vendor: '',
       description: '',
@@ -823,7 +839,8 @@ export default function Expenses() {
     // The list refresh starts now instead of waiting for the Telegram send.
     const refresh = loadExpenses()
     if (entryType === 'income') {
-      try {
+      // Only investor support is announced in the Investor group.
+      if (payload.category === 'investor_support') try {
         await notifyInvestorIncome(savedExpense.id)
       } catch (notificationError) {
         console.error('[accounting] investor Telegram notification failed:', notificationError)
@@ -1027,6 +1044,7 @@ export default function Expenses() {
                         ))}
                       </select>
                       </Field>
+                      {salesIncomeForm && <p className="ws-caption mt-1">{l.salesIncomeHelp}</p>}
                     </div>
                     <ChoiceGroup label={l.method} className="sm:col-span-2" columns="grid-cols-3">
                       {EXPENSE_PAYMENT_METHODS.map(method => {
@@ -1045,7 +1063,7 @@ export default function Expenses() {
                       })}
                     </ChoiceGroup>
                     <div className="sm:col-span-2">
-                      <Field label={form.entry_type === 'income' ? l.source : l.vendor}>
+                      <Field label={salesIncomeForm ? l.salesSource : form.entry_type === 'income' ? l.source : l.vendor}>
                         <input
                           value={form.vendor}
                           onChange={event => setForm(current => ({ ...current, vendor: event.target.value }))}
@@ -1138,6 +1156,35 @@ export default function Expenses() {
                 seeAllLabel={l.seeAll}
                 onSeeAll={() => navigate('/admin/accounting/history')}
               />
+              {filteredSalesIncome.length > 0 && (
+                <ExpenseHistorySection
+                  title={l.salesIncomeHistory}
+                  titleAmount={investorKnown ? otherIncomeTotal : undefined}
+                  rows={filteredSalesIncome}
+                  loading={loading}
+                  failed={loadFailures.expenses}
+                  failedTitle={l.loadFailed}
+                  failedHint={l.loadFailedHint}
+                  retryLabel={l.retry}
+                  onRetry={loadExpenses}
+                  emptyText={l.empty}
+                  loadingTitle={l.loadingHistory}
+                  lang={lang}
+                  canDelete={canDelete}
+                  confirmDeleteId={confirmDeleteId}
+                  deletingExpenseId={deletingExpenseId}
+                  confirmDeleteLabel={l.confirmDelete}
+                  deleteLabel={l.delete}
+                  onDelete={deleteExpense}
+                  canEdit={canAdd}
+                  onEdit={setEditingExpense}
+                  editLabel={l.editExpense}
+                  salaryPaymentLabel={l.automaticSalary}
+                  salaryBonusLabel={l.salaryBonus}
+                  seeAllLabel={l.seeAll}
+                  onSeeAll={() => navigate('/admin/accounting/history')}
+                />
+              )}
             </div>
           </section>
         </div>
