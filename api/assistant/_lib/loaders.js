@@ -29,8 +29,29 @@ import { clampMonths, MAX_ORDER_RANGE_DAYS, MAX_RANGE_DAYS, resolveRange } from 
 /** A problem with the request the model can fix (bad dates, no access). */
 export class DatasetQueryError extends Error {}
 
-function isAccessError(error) {
+export function isAccessError(error) {
   return error?.code === '42501' || /permission denied|access is required|not allowed/i.test(String(error?.message || ''))
+}
+
+/** Accounting's expense rows for a period, salary payments included, with the employees they belong to. */
+export async function loadAccountingEntries(dbClient, from, to) {
+  const bundle = await loadReportsAccountingBundle({ dateFrom: from, dateTo: to }, { dbClient })
+  if (!bundle) throw new DatasetQueryError('Accounting data is not available yet (migration 235 is missing).')
+  const salaryProfiles = composeSalaryProfiles(
+    bundle.salary.profiles,
+    [],
+    bundle.salary.payments,
+    bundle.salary.bonuses,
+    [],
+    [],
+    bundle.salary.team,
+  )
+  const entries = buildAccountingPeriodEntries({
+    expenses: bundle.expenses,
+    salaryProfiles,
+    employeeMealSnapshots: bundle.employeeMealSnapshots,
+  }, from, to)
+  return { entries, salaryProfiles }
 }
 
 /**
@@ -46,24 +67,9 @@ export function createDatasetLoader({ dbClient, today }) {
     return cache.get(key)
   }
 
-  const accountingEntries = (from, to) => once(`entries:${from}:${to}`, async () => {
-    const bundle = await loadReportsAccountingBundle({ dateFrom: from, dateTo: to }, { dbClient })
-    if (!bundle) throw new DatasetQueryError('Accounting data is not available yet (migration 235 is missing).')
-    const salaryProfiles = composeSalaryProfiles(
-      bundle.salary.profiles,
-      [],
-      bundle.salary.payments,
-      bundle.salary.bonuses,
-      [],
-      [],
-      bundle.salary.team,
-    )
-    return buildAccountingPeriodEntries({
-      expenses: bundle.expenses,
-      salaryProfiles,
-      employeeMealSnapshots: bundle.employeeMealSnapshots,
-    }, from, to)
-  })
+  const accountingEntries = (from, to) => once(`entries:${from}:${to}`, async () => (
+    (await loadAccountingEntries(dbClient, from, to)).entries
+  ))
 
   const paidOrderSummary = (from, to) => once(`orders-summary:${from}:${to}`, async () => (
     normalizeAccountingPaidOrderSummary(

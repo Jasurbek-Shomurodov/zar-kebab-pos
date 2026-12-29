@@ -8,7 +8,7 @@
 //   3. migration 319 makes every database request with such a token read-only,
 //      and nothing is served until that is in force (agent_token_is_read_only).
 // 319 also refuses such a token unless this server sends it (gatewaySecret), so
-// an agent cannot read around these tools, for example salaries or dish costs.
+// an agent cannot read around these tools, for example recipes or dish costs.
 import { createHash, createHmac } from 'node:crypto'
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { createClient } from '@supabase/supabase-js'
@@ -22,7 +22,7 @@ import { createAgentLimits } from './agentLimits.js'
 import { authorizeAssistantRequest, supabaseUrl, tokenClientId, userClient } from './assistant.js'
 import { createDatasetLoader, DatasetQueryError } from './loaders.js'
 import { loadMenuForAgents, loadStockForAgents } from './menuData.js'
-import { loadFinancialAnalysis, loadSalesReport } from './reportData.js'
+import { loadFinancialAnalysis, loadSalariesByWorker, loadSalesReport } from './reportData.js'
 import { DATASET_HELP, loadDataset, queryShape, toQuery, valueLabels } from './tools.js'
 
 const HOSTS = new Set(['admin.zarkebab.uz', 'www.zarkebab.uz'])
@@ -33,7 +33,7 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 const HELP = {
   ...DATASET_HELP,
   categories: 'expenses grouped by category with share of all expenses; all salaries are one `salaries` row',
-  expenses: 'expense rows (date, category, amount, payment method, vendor, description) without the individual salary payments, whose totals are in summary, daily and categories; includes calculated staff-meal rows that are information only; optional `category` filter',
+  expenses: 'expense rows (date, category, amount, payment method, vendor, description) without salary payments: use get_salaries for those; includes calculated staff-meal rows that are information only; optional `category` filter',
 }
 
 const INSTRUCTIONS = [
@@ -137,8 +137,8 @@ function explained(run) {
 const isSalary = row => spendingGroupOfCategory(row.category) === 'salaries'
 
 /**
- * Salary rows carry employee names and pay, and a role with one employee is one
- * person's pay, so only the salary total leaves the POS.
+ * get_salaries is the one place that gives pay per worker, so the other
+ * datasets carry only the salary total.
  */
 export function withoutSalaryDetail(table) {
   if (table.dataset === 'expenses') return { ...table, rows: table.rows.filter(row => !isSalary(row)) }
@@ -174,6 +174,16 @@ function buildServer(ctx, createLoader, limits) {
       const shown = withoutSalaryDetail(table)
       return { period, ...tableForModel(shown), labels: valueLabels(shown, createAssistantLabels(input.lang || 'en')) }
     }))
+  }
+
+  // The same access as the Salaries page.
+  if (canViewPage(ctx.profile, 'expenses')) {
+    server.registerTool('get_salaries', {
+      title: 'Salaries by worker',
+      description: 'Salary paid to each worker in a period of up to 366 days: name, job, `paid` in total, and how much of `paid` was advances (`advances`) or cafe orders taken off the salary instead of money (`ordersFromSalary`). `oneTimePayments` are salary expenses entered without a worker record. `total` includes them and equals salaryExpenses in the summary dataset. `paid` also includes bonuses paid out at once. This is what was paid in the period, not what was earned or is still owed. The same name can appear twice when a worker was hired again. Money is whole UZS.',
+      inputSchema: z.object({ from: queryShape.from, to: queryShape.to }),
+      annotations: READ_ONLY,
+    }, guarded(input => loadSalariesByWorker(ctx.dbClient, { from: input.from, to: input.to, today: ctx.today })))
   }
 
   if (canViewPage(ctx.profile, 'reports')) {

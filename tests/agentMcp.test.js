@@ -116,7 +116,7 @@ test('an agent completes the handshake and sees only read-only tools for its fea
   assert.equal(hello.serverInfo.name, 'zar-kebab-pos')
 
   const { tools } = await rpc(mcp(), 'tools/list', {})
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ['get_data', 'get_financial_analysis', 'get_menu', 'get_sales_report', 'get_stock'])
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ['get_data', 'get_financial_analysis', 'get_menu', 'get_salaries', 'get_sales_report', 'get_stock'])
   for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, true)
   assert.deepEqual(tools.find(tool => tool.name === 'get_data').inputSchema.properties.dataset.enum,
     ['summary', 'daily', 'monthly', 'categories', 'expenses', 'dish_sales'])
@@ -124,6 +124,7 @@ test('an agent completes the handshake and sees only read-only tools for its fea
   const limited = await rpc(mcp(fakeClient({ profile: { ...VIEWER, feature_access: ['assistant', 'reports'] } })), 'tools/list', {})
   assert.deepEqual(limited.tools.find(tool => tool.name === 'get_data').inputSchema.properties.dataset.enum, ['dish_sales'])
   assert.equal(limited.tools.some(tool => tool.name === 'get_financial_analysis'), false)
+  assert.equal(limited.tools.some(tool => tool.name === 'get_salaries'), false)
 })
 
 test('expenses leave out individual salary rows', async () => {
@@ -132,6 +133,40 @@ test('expenses leave out individual salary rows', async () => {
   assert.equal(result.rowCount, 1)
   assert.equal(result.rows[0].category, 'rent')
   assert.doesNotMatch(text, /Waiter Name|salary_waiter/)
+})
+
+test('salaries are totalled per worker and add up to Accounting salary expenses', async () => {
+  const client = fakeClient({ reports: { get_reports_accounting: {
+    expenses: [
+      { id: 'e1', entry_type: 'expense', category: 'salary_one_time', amount: 50, expense_date: '2026-12-03', vendor: 'Helper', description: 'One day' },
+      { id: 'e2', entry_type: 'expense', category: 'rent', amount: 700, expense_date: '2026-12-01' },
+    ],
+    employee_meals: [],
+    salary: {
+      profiles: [
+        { id: 's1', employee_name: 'Ali', job_function: 'waiter' },
+        { id: 's2', employee_name: 'Vali', job_function: 'cook' },
+        { id: 's3', employee_name: 'Unpaid', job_function: 'cook' },
+      ],
+      payments: [
+        { id: 'p1', salary_profile_id: 's1', amount: 300, paid_date: '2026-12-02', payment_method: 'cash', payment_kind: 'salary', note: 'Private note' },
+        { id: 'p2', salary_profile_id: 's1', amount: 200, paid_date: '2026-12-04', payment_method: 'cash', payment_kind: 'advance' },
+        { id: 'p3', salary_profile_id: 's2', amount: 900, paid_date: '2026-12-04', payment_method: 'cash', payment_kind: 'salary' },
+        { id: 'p4', salary_profile_id: 's1', amount: 40, paid_date: '2026-12-05', payment_method: 'salary', payment_kind: 'salary' },
+      ],
+      bonuses: [{ id: 'b1', salary_profile_id: 's2', amount: 70, bonus_date: '2026-12-04', accrues_to_salary: true }],
+      team: [],
+    },
+  } } })
+  const text = (await callTool(mcp(client), 'get_salaries', { from: '2026-12-01', to: '2026-12-31' })).content[0].text
+  const result = JSON.parse(text)
+  assert.equal(result.total, 1490)
+  assert.deepEqual(result.workers, [
+    { worker: 'Vali', job: 'cook', paid: 900, advances: 0, ordersFromSalary: 0, payments: 1 },
+    { worker: 'Ali', job: 'waiter', paid: 540, advances: 200, ordersFromSalary: 40, payments: 3 },
+  ])
+  assert.deepEqual(result.oneTimePayments, [{ date: '2026-12-03', name: 'Helper', description: 'One day', amount: 50 }])
+  assert.doesNotMatch(text, /Private note|Unpaid/)
 })
 
 test('the sales report carries the Reports breakdowns', async () => {

@@ -1,5 +1,5 @@
 // The Reports and Financial analysis figures for outside agents, from the same
-// readers and helpers as those pages. Read only; salaries only as one total.
+// readers and helpers as those pages, and salaries paid per worker. Read only.
 import {
   loadAccountingAllTimeBalance,
   loadAccountingMonthlyBreakdown,
@@ -10,7 +10,8 @@ import { breakEvenTargetForPeriod, loadBreakEvenTargetHistory, loadLatestDailyBr
 import { loadBusinessDebts } from '../../../src/lib/businessDebts.js'
 import { loadExpensePlans, planMonthStart } from '../../../src/lib/expensePlan.js'
 import { localizedText } from '../../_lib/posMenu.js'
-import { DatasetQueryError } from './loaders.js'
+import { normalizeExpenseAmount, normalizeExpenseEntryType } from '../../../src/lib/expenses.js'
+import { DatasetQueryError, isAccessError, loadAccountingEntries } from './loaders.js'
 
 const number = value => Number(value) || 0
 
@@ -51,6 +52,47 @@ export async function loadSalesReport(dbClient, { from, to, today, lang }) {
     byMenuCategory: (items.by_category || []).map(row => ({
       category: names.get(row.category_id) || 'Uncategorized', itemRevenue: number(row.revenue), quantity: number(row.qty),
     })),
+  }
+}
+
+/**
+ * Salary paid to each worker in a period, from the same rows as Accounting's
+ * salary expenses, so `total` equals salaryExpenses in the summary dataset.
+ */
+export async function loadSalariesByWorker(dbClient, { from, to, today }) {
+  const period = resolveRange(from, to, today, MAX_RANGE_DAYS)
+  if (period.error) throw new DatasetQueryError(period.error)
+  const { entries, salaryProfiles } = await loadAccountingEntries(dbClient, period.from, period.to).catch(error => {
+    throw isAccessError(error) ? new DatasetQueryError('This account has no access to that data.') : error
+  })
+  const profiles = new Map(salaryProfiles.map(profile => [profile.id, profile]))
+  const advances = new Set(salaryProfiles.flatMap(profile => profile.payments)
+    .filter(payment => payment.payment_kind === 'advance').map(payment => payment.id))
+  const workers = new Map()
+  const oneTimePayments = []
+  let total = 0
+  for (const row of entries) {
+    const amount = normalizeExpenseAmount(row.amount)
+    if (normalizeExpenseEntryType(row.entry_type) !== 'expense' || spendingGroupOfCategory(row.category) !== 'salaries' || amount <= 0) continue
+    total += amount
+    if (!row.salary_profile_id) {
+      oneTimePayments.push({ date: row.expense_date, name: row.vendor || null, description: row.description || null, amount })
+      continue
+    }
+    const worker = workers.get(row.salary_profile_id) || {
+      worker: row.vendor, job: profiles.get(row.salary_profile_id)?.job_function || null, paid: 0, advances: 0, ordersFromSalary: 0, payments: 0,
+    }
+    worker.paid += amount
+    worker.payments += 1
+    if (row.is_salary_payment && advances.has(row.source_id)) worker.advances += amount
+    if (row.payment_method === 'salary') worker.ordersFromSalary += amount
+    workers.set(row.salary_profile_id, worker)
+  }
+  return {
+    period,
+    total,
+    workers: [...workers.values()].sort((a, b) => b.paid - a.paid || a.worker.localeCompare(b.worker)),
+    oneTimePayments,
   }
 }
 

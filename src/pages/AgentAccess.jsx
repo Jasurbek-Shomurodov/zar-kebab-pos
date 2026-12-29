@@ -11,8 +11,8 @@ const L = {
   uz: {
     title: 'AI agentni ulash',
     asks: '{name} Zar Kebab ma’lumotlarini o‘qimoqchi.',
-    can: 'Ko‘ra oladi: savdo (ofitsiantlar bo‘yicha ham), foyda, xarajatlar, pul qoldig‘i, qarzlar, menyu va mahsulot qoldiqlari.',
-    cannot: 'Hech narsani o‘zgartira olmaydi. Xodimlarga alohida to‘lovlar yuborilmaydi.',
+    can: 'Ko‘ra oladi: savdo (ofitsiantlar bo‘yicha ham), foyda, xarajatlar, har bir xodimga to‘langan maosh, pul qoldig‘i, qarzlar, menyu va mahsulot qoldiqlari.',
+    cannot: 'Hech narsani o‘zgartira olmaydi.',
     shared: 'Agent o‘qigan ma’lumot uning kompaniyasiga yuboriladi. Faqat hozir o‘zingiz ulayotgan agentga ruxsat bering.',
     account: 'Hisob', returns: 'Qaytish manzili', approve: 'Ruxsat berish', deny: 'Rad etish',
     wrongTitle: 'Bu hisob mos emas',
@@ -25,8 +25,8 @@ const L = {
   ru: {
     title: 'Подключение ИИ-агента',
     asks: '{name} хочет читать данные Zar Kebab.',
-    can: 'Увидит: продажи (в том числе по официантам), прибыль, расходы, остаток денег, долги, меню и остатки товаров.',
-    cannot: 'Ничего не сможет изменить. Отдельные выплаты сотрудникам не передаются.',
+    can: 'Увидит: продажи (в том числе по официантам), прибыль, расходы, выплаченную зарплату каждого сотрудника, остаток денег, долги, меню и остатки товаров.',
+    cannot: 'Ничего не сможет изменить.',
     shared: 'Всё, что прочитает агент, получит его компания. Разрешайте только агенту, которого подключаете сейчас сами.',
     account: 'Аккаунт', returns: 'Адрес возврата', approve: 'Разрешить', deny: 'Отклонить',
     wrongTitle: 'Этот аккаунт не подходит',
@@ -39,8 +39,8 @@ const L = {
   en: {
     title: 'Connect an AI agent',
     asks: '{name} wants to read Zar Kebab data.',
-    can: 'It can see: sales (also by waiter), profit, expenses, money left, debts, the menu and stock.',
-    cannot: 'It cannot change anything. Individual salary payments are not sent.',
+    can: 'It can see: sales (also by waiter), profit, expenses, salary paid to each worker, money left, debts, the menu and stock.',
+    cannot: 'It cannot change anything.',
     shared: 'Whatever the agent reads goes to its company. Approve only an agent you are connecting yourself right now.',
     account: 'Account', returns: 'Returns to', approve: 'Allow', deny: 'Deny',
     wrongTitle: 'This account cannot be used',
