@@ -1296,6 +1296,10 @@ export default {
   {
    "filename": "322_sales_income_categories.sql",
    "sha256": "2327ed0b1feeebdf8d641661a943d95c2420c152eeb41a34183357795fcc9f38"
+  },
+  {
+   "filename": "323_remove_september_rent_topup.sql",
+   "sha256": "975e3ddea6207b7f5bf99d3c5a1b3d8b6d4bda96cab918b46d086645f331c097"
   }
  ],
  "functions": [
