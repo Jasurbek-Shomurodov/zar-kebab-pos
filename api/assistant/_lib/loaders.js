@@ -13,6 +13,7 @@ import {
   buildDailySpending,
   composeSalaryProfiles,
 } from '../../../src/lib/accountingAnalysis.js'
+import { summarizeEarnedIncome } from '../../../src/lib/expenses.js'
 import { loadStockWriteOffTotals } from '../../../src/lib/stockWriteOffsData.js'
 import {
   categoriesTable,
@@ -106,7 +107,12 @@ export function createDatasetLoader({ dbClient, today }) {
           day.date,
           { cafeIncome: day.cafe_income, orderCount: day.order_count, costTotal: day.cost_total },
         ]))
-        return dailyTable(buildDailySpending(entries, period.from, period.to), incomeByDate)
+        const spendingDays = buildDailySpending(entries, period.from, period.to)
+        const earnedByDate = new Map(spendingDays.map(({ date }) => [
+          date,
+          summarizeEarnedIncome(entries.filter(entry => entry?.expense_date === date)).total,
+        ]))
+        return dailyTable(spendingDays, incomeByDate, earnedByDate)
       }
       case 'monthly': {
         const { months } = await loadAccountingMonthlyCashflow(clampMonths(query.months), { dbClient })

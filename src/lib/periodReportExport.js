@@ -47,6 +47,7 @@ const LABELS = {
   notMeasured:    { uz: 'O‘lchanmagan', ru: 'Не измерено', en: 'Not measured' },
   expenses:       { uz: 'Xarajatlar', ru: 'Расходы', en: 'Expenses' },
   employeeMeals:  { uz: 'Xodimlar ovqati', ru: 'Питание сотрудников', en: 'Employees meal' },
+  otherIncome:    { uz: 'Boshqa daromad', ru: 'Прочий доход', en: 'Other income' },
   netIncome:      { uz: 'Barcha xarajatlardan keyin', ru: 'После всех расходов', en: 'After all expenses' },
   mealsNote:      { uz: 'Ma’lumot uchun: bozor xarajatlari ichida, qayta ayirilmaydi', ru: 'Справочно: уже в расходах базара, повторно не вычитается', en: 'For information: already in Bazaar spending, not subtracted again' },
   leftNote:       { uz: 'Davr harakati, boshlang‘ich qoldiqsiz', ru: 'Движение за период, без начального остатка', en: 'Movement for the period, excluding opening balances' },
@@ -196,6 +197,7 @@ function writeOverviewSheet(workbook, data) {
   if (data.expenses) {
     const { expenses } = data
     section('result')
+    if (expenses.otherIncome > 0) line('otherIncome', expenses.otherIncome, { color: COLORS.positive, note: expenses.otherIncomeNote || '' })
     line('expenses', expenses.total, { color: COLORS.negative })
     line('employeeMeals', expenses.employeeMeals, { note: label('mealsNote', lang) })
     line('netIncome', expenses.net, { strong: true, color: expenses.net >= 0 ? COLORS.positive : COLORS.negative })

@@ -42,6 +42,7 @@ import { collectOrderIds, loadOrderItemCosts, withOrderItemCosts } from '../lib/
 import { getOrdersNetProfit, getSaleProfitSummary, hasOrdersCostCoverage } from '../lib/profit'
 import { profitAfterStockWriteOffs } from '../lib/stockWriteOffs'
 import { loadStockWriteOffTotals } from '../lib/stockWriteOffsData'
+import { loadEarnedIncome } from '../lib/earnedIncomeData'
 import { RollingValue } from '../components/RollingNumber'
 
 // ── Localisation ──────────────────────────────────────────────────────────────
@@ -53,6 +54,8 @@ const L = {
     activeBills:    'Faol hisoblar',
     needAttention:  'Diqqat talab qiladi',
     partialCost:    'Sotilgan ayrim taomlarda saqlangan tannarx yo‘q, foyda hisoblanmaydi',
+    otherIncome:    'Boshqa daromad',
+    otherIncomeFailed:'Boshqa daromadni (Uzum, Yandex, katering) yuklab bo‘lmadi. Sof foyda usiz ko‘rsatilgan.',
     writeOffs:      'Hisobdan chiqarilgan',
     comparisonFailed:'Kechagi kun bilan taqqoslashni yuklab bo‘lmadi. Bugungi raqamlar to‘g‘ri.',
     retry:          'Qayta urinish',
@@ -92,6 +95,8 @@ const L = {
     activeBills:    'Активные счета',
     needAttention:  'Требует внимания',
     partialCost:    'У части проданных блюд нет сохранённой себестоимости, прибыль не считается',
+    otherIncome:    'Прочий доход',
+    otherIncomeFailed:'Не удалось загрузить прочий доход (Uzum, Яндекс, кейтеринг). Чистая прибыль показана без него.',
     writeOffs:      'Списания',
     comparisonFailed:'Не удалось загрузить сравнение со вчерашним днём. Сегодняшние цифры верны.',
     retry:          'Повторить',
@@ -131,6 +136,8 @@ const L = {
     activeBills:    'Active bills',
     needAttention:  'Needs attention',
     partialCost:    'Some sold items have no saved cost, so profit is not shown',
+    otherIncome:    'Other income',
+    otherIncomeFailed:'Could not load other income (Uzum, Yandex, catering). Net profit is shown without it.',
     writeOffs:      'Write-offs',
     comparisonFailed:'Could not load yesterday for comparison. Today’s figures are correct.',
     retry:          'Retry',
@@ -429,6 +436,29 @@ export default function AdminDashboard() {
   const todayWriteOffs = writeOffTotals?.byDate[todayStr()] || 0
   const yesterdayWriteOffs = writeOffTotals?.byDate[yesterdayStr()] || 0
 
+  // Uzum, Yandex and catering income of yesterday and today: earned money with no
+  // POS order, so net profit adds it and sales, orders and average check do not.
+  // Only for people who may open Accounting.
+  const canViewAccounting = canViewPage(profile || { role: state.user?.role }, 'expenses')
+  const earnedDay = todayStr()
+  const [earned, setEarned] = useState({ status: 'loading', byDate: {} })
+  const [earnedRetry, setEarnedRetry] = useState(0)
+  useEffect(() => {
+    if (!canViewAccounting) { setEarned({ status: 'ready', byDate: {} }); return undefined }
+    let cancelled = false
+    setEarned({ status: 'loading', byDate: {} })
+    loadEarnedIncome(addRestaurantDays(earnedDay, -1), earnedDay)
+      .then(result => { if (!cancelled) setEarned({ status: 'ready', byDate: result.byDate }) })
+      .catch(error => {
+        if (cancelled) return
+        console.error('[dashboard] other income load failed:', error)
+        setEarned({ status: 'error', byDate: {} })
+      })
+    return () => { cancelled = true }
+  }, [canViewAccounting, earnedDay, earnedRetry])
+  const todayOtherIncome = earned.byDate[todayStr()] || 0
+  const yesterdayOtherIncome = earned.byDate[yesterdayStr()] || 0
+
   const categoryMap = useMemo(
     () => Object.fromEntries(state.categories.filter(c => c.id !== 'all').map(c => [c.id, c])),
     [state.categories]
@@ -445,6 +475,9 @@ export default function AdminDashboard() {
     const previousRevenue = yesterdayPaidOrders.reduce((sum, order) => sum + getOrderRevenueTotal(order), 0)
     const currentNetProfit = profitAfterStockWriteOffs(getOrdersNetProfit(todayPaidOrders, menuItemMap), todayWriteOffs)
     const previousNetProfit = profitAfterStockWriteOffs(getOrdersNetProfit(yesterdayPaidOrders, menuItemMap), yesterdayWriteOffs)
+    // The margin stays the margin on dishes sold; other income only joins the totals.
+    const currentTotalProfit = currentNetProfit + todayOtherIncome
+    const previousTotalProfit = previousNetProfit + yesterdayOtherIncome
     const currentOrderCount = todayPaidOrders.length
     const previousCount = yesterdayPaidOrders.length
     return {
@@ -454,14 +487,14 @@ export default function AdminDashboard() {
       revenueChange: previousRevenue > 0
         ? Math.round(((currentRevenue - previousRevenue) / previousRevenue) * 100)
         : null,
-      todayNetProfit: currentNetProfit,
+      todayNetProfit: currentTotalProfit,
       todayProfitMargin: getSaleProfitSummary(
         currentRevenue,
         currentRevenue - currentNetProfit
       )?.marginPct ?? null,
-      yesterdayNetProfit: previousNetProfit,
-      netProfitChange: previousNetProfit > 0
-        ? Math.round(((currentNetProfit - previousNetProfit) / previousNetProfit) * 100)
+      yesterdayNetProfit: previousTotalProfit,
+      netProfitChange: previousTotalProfit > 0
+        ? Math.round(((currentTotalProfit - previousTotalProfit) / previousTotalProfit) * 100)
         : null,
       todayOrderCount: currentOrderCount,
       yesterdayOrderCount: previousCount,
@@ -469,7 +502,7 @@ export default function AdminDashboard() {
         ? Math.round(((currentOrderCount - previousCount) / previousCount) * 100)
         : null,
     }
-  }, [todayPaidOrders, yesterdayPaidOrders, menuItemMap, todayWriteOffs, yesterdayWriteOffs])
+  }, [todayPaidOrders, yesterdayPaidOrders, menuItemMap, todayWriteOffs, yesterdayWriteOffs, todayOtherIncome, yesterdayOtherIncome])
 
   // Net profit is only a number when every sold item carries its cost snapshot;
   // a missing cost would count as zero and overstate the profit.
@@ -563,6 +596,13 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        {earned.status === 'error' && (
+          <div role="alert" className="ws-notice ws-tone-negative flex flex-wrap items-center justify-between gap-3">
+            <span>{l.otherIncomeFailed}</span>
+            <button type="button" onClick={() => setEarnedRetry(value => value + 1)} className="ws-btn ws-btn-outline ws-btn-sm">{l.retry}</button>
+          </div>
+        )}
+
         {/* ── KPI cards ── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <KpiCard
@@ -579,8 +619,8 @@ export default function AdminDashboard() {
             label={`${l.netProfit} · ${l.today}`}
             value={todayCostCovered ? formatCurrencyWithPercentage(todayNetProfit, todayProfitMargin, lang) : '—'}
             sub={todayCostCovered
-              ? `${todayWriteOffs > 0 ? `${l.writeOffs}: −${formatCurrency(todayWriteOffs)} · ` : ''}${l.yesterday}: ${yesterdayKnown && yesterdayCostCovered ? formatCurrency(yesterdayNetProfit) : '—'}`
-              : l.partialCost}
+              ? `${todayOtherIncome > 0 ? `${l.otherIncome}: +${formatCurrency(todayOtherIncome)} · ` : ''}${todayWriteOffs > 0 ? `${l.writeOffs}: −${formatCurrency(todayWriteOffs)} · ` : ''}${l.yesterday}: ${yesterdayKnown && yesterdayCostCovered ? formatCurrency(yesterdayNetProfit) : '—'}`
+              : todayOtherIncome > 0 ? `${l.otherIncome}: +${formatCurrency(todayOtherIncome)} · ${l.partialCost}` : l.partialCost}
             subColor={todayCostCovered ? '' : '!text-[#9a5a00]'}
             badge={todayCostCovered && yesterdayKnown && yesterdayCostCovered ? pctBadge(netProfitChange) : null}
             tone={!todayCostCovered ? 'default' : todayNetProfit < 0 ? 'loss' : 'profit'}

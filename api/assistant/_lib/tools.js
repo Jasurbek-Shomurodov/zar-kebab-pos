@@ -10,7 +10,7 @@ const MAX_EXPORT_DATASETS = 6
 
 export const DATASET_HELP = {
   summary: 'headline Accounting totals for the period: cafe income, orders, average check, cost of sales, gross profit and margin, income by payment method, investor support, other income, expenses by group (salaries, bazaar, other), calculated staff meals for information (already inside bazaar, not in the totals) and net result',
-  daily: 'one row per day (max 92 days): cafe income, orders, cost of sales, spent, spending groups, left',
+  daily: 'one row per day (max 92 days): cafe income, orders, cost of sales, other income (Uzum, Yandex, catering), spent, spending groups, left',
   monthly: 'one row per month for the last N months (use `months`, max 24): cafe income, orders, cost of sales, other income, investor support, spent, salaries, operating result; ignores from/to',
   categories: 'expenses grouped by category with share of all expenses',
   expenses: 'every expense row including salary payments, plus calculated staff-meal rows that are information only (date, category, amount, payment method, vendor, description); optional `category` filter',

@@ -95,7 +95,8 @@ export function summaryTable(summary, orderSummary, stockWriteOffTotal = null) {
  * One row per day. `incomeByDate` maps a date to its normalized paid-order
  * summary; `spendingDays` comes from buildDailySpending.
  */
-export function dailyTable(spendingDays, incomeByDate) {
+// `earnedByDate`: Uzum, Yandex and catering income per day, which has no POS order.
+export function dailyTable(spendingDays, incomeByDate, earnedByDate = new Map()) {
   return {
     dataset: 'daily',
     columns: [
@@ -103,6 +104,7 @@ export function dailyTable(spendingDays, incomeByDate) {
       { key: 'cafeIncome', type: 'money' },
       { key: 'orderCount', type: 'number' },
       { key: 'salesCost', type: 'money' },
+      { key: 'otherIncome', type: 'money' },
       { key: 'spent', type: 'money' },
       { key: 'salaryExpenses', type: 'money' },
       { key: 'bazaarExpenses', type: 'money' },
@@ -113,17 +115,19 @@ export function dailyTable(spendingDays, incomeByDate) {
     rows: spendingDays.map(day => {
       const income = incomeByDate.get(day.date) || {}
       const cafeIncome = amount(income.cafeIncome)
+      const otherIncome = amount(earnedByDate.get(day.date))
       return {
         date: day.date,
         cafeIncome,
         orderCount: amount(income.orderCount),
         salesCost: amount(income.costTotal),
+        otherIncome,
         spent: amount(day.total),
         salaryExpenses: amount(day.salaries),
         bazaarExpenses: amount(day.bazaar),
         employeeMealExpenses: amount(day.meals),
         otherExpenses: amount(day.other),
-        left: cafeIncome - amount(day.total),
+        left: cafeIncome + otherIncome - amount(day.total),
       }
     }),
   }

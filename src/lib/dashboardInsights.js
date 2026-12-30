@@ -94,9 +94,10 @@ export function buildWeekdayAverages(days = []) {
  *
  * dailyRows:   [{ date, cafe_income }] from previous month start to today
  * spending:    buildMonthlySpending(rows, [previousMonth, thisMonth]) or null
+ * otherIncome: this month's Uzum, Yandex and catering income; only `left` counts it
  * targetOn:    date => that day's break-even target (0 when none)
  */
-export function buildMonthGlance({ dailyRows = [], spending = null, today, targetOn = () => 0 }) {
+export function buildMonthGlance({ dailyRows = [], spending = null, otherIncome = 0, today, targetOn = () => 0 }) {
   const monthStart = `${today.slice(0, 8)}01`
   const previousStart = previousMonthStart(monthStart)
   const income = new Map((dailyRows || []).map(row => [row.date, Math.max(0, Number(row.cafe_income) || 0)]))
@@ -150,7 +151,9 @@ export function buildMonthGlance({ dailyRows = [], spending = null, today, targe
     spentThisMonth,
     spentLastMonth,
     categories,
-    left: spentThisMonth == null ? null : incomeToDate - spentThisMonth,
+    otherIncome,
+    totalIncome: incomeToDate + otherIncome,
+    left: spentThisMonth == null ? null : incomeToDate + otherIncome - spentThisMonth,
   }
 }
 

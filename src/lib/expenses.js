@@ -906,6 +906,20 @@ export function summarizeIncomeEntries(entries = []) {
   return summary
 }
 
+// Income the cafe earned outside the POS (Uzum, Yandex, catering, legacy other
+// income). Investor support is capital, so it is never part of earned income.
+export function summarizeEarnedIncome(entries = []) {
+  return summarizeIncomeEntries((entries || []).filter(entry => entry?.category !== 'investor_support'))
+}
+
+// "Catering: 5 000 000 · Uzum: 200 000", largest first.
+export function earnedIncomeBreakdown(summary, lang, formatAmount) {
+  return Object.entries(summary?.byCategory || {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([category, amount]) => `${expenseCategoryLabel(category, lang)}: ${formatAmount(amount)}`)
+    .join(' · ')
+}
+
 // Calculated staff meals are information, not spending: the food is bought
 // through Daily Bazaar, so its money is already in the recorded expenses.
 export function isEmployeeMealRow(expense) {

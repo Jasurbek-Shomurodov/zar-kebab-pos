@@ -5,6 +5,7 @@ import { CHART_DASH, ChartLegend } from './charts/ChartKit'
 import { Shimmer } from './PageShimmer'
 import { loadAccountingDailyIncome, loadAccountingMonthlyBreakdown } from '../lib/accountingSummary'
 import { buildMonthlySpending } from '../lib/accountingAnalysis'
+import { loadEarnedIncome } from '../lib/earnedIncomeData'
 import { breakEvenTargetOn, loadBreakEvenTargetHistory } from '../lib/breakEvenTarget'
 import { buildMonthGlance } from '../lib/dashboardInsights'
 import { expenseCategoryLabel } from '../lib/expenses'
@@ -16,14 +17,15 @@ import { weekdayName } from '../lib/sheetKit'
 // income per day against each day's break-even target, the pace and forecast,
 // the best and weakest days, and where this month's money went. Three small
 // aggregate reads (per-day cafe income 286, monthly spending 261, the target
-// history 260); no orders or expense rows are downloaded.
+// history 260) and the month's few recorded income rows; no orders or expense
+// rows are downloaded.
 
 const L = {
   uz: {
     title: 'Shu oy hozircha', open: 'Moliyaviy tahlil', failed: 'Oy ko‘rsatkichlarini yuklab bo‘lmadi.', retry: 'Qayta urinish',
     income: 'Oy daromadi', vsSameDays: 'o‘tgan oyning shu kunlariga nisbatan', average: 'Kunlik o‘rtacha', target: 'Maqsad',
     forecast: 'Oy oxirigacha taxmin', forecastSub: 'o‘rtacha bo‘yicha', lastMonth: 'O‘tgan oy', aboveTarget: 'Maqsaddan yuqori kunlar',
-    targetGap: 'Maqsadga nisbatan', spent: 'Shu oy xarajat', left: 'Daromad − xarajat', leftSub: 'kafe daromadidan',
+    targetGap: 'Maqsadga nisbatan', spent: 'Shu oy xarajat', left: 'Daromad − xarajat', leftSub: 'daromaddan', otherIncome: 'Boshqa daromad',
     chartTitle: 'Kunlik daromad', completed: 'Daromad', today: 'Bugun (davom etmoqda)', avgLine: 'O‘rtacha', breakEven: 'Zararsizlik maqsadi',
     whereTitle: 'Pul qayerga ketdi', noSpending: 'Shu oy xarajat yozilmagan', ofSpending: 'xarajatdan',
     highlights: 'Muhim kunlar', bestDay: 'Eng yaxshi kun', weakestDay: 'Eng sust kun', bestWeekday: 'Eng yaxshi hafta kuni', weakestWeekday: 'Eng sust hafta kuni',
@@ -33,7 +35,7 @@ const L = {
     title: 'Этот месяц на сегодня', open: 'Финансовый анализ', failed: 'Не удалось загрузить показатели месяца.', retry: 'Повторить',
     income: 'Доход за месяц', vsSameDays: 'к тем же дням прошлого месяца', average: 'В среднем за день', target: 'Цель',
     forecast: 'Прогноз на месяц', forecastSub: 'по среднему', lastMonth: 'Прошлый месяц', aboveTarget: 'Дней выше цели',
-    targetGap: 'Относительно цели', spent: 'Расходы за месяц', left: 'Доход − расходы', leftSub: 'из дохода кафе',
+    targetGap: 'Относительно цели', spent: 'Расходы за месяц', left: 'Доход − расходы', leftSub: 'дохода', otherIncome: 'Прочий доход',
     chartTitle: 'Доход по дням', completed: 'Доход', today: 'Сегодня (идёт)', avgLine: 'Среднее', breakEven: 'Цель безубыточности',
     whereTitle: 'Куда ушли деньги', noSpending: 'В этом месяце расходов нет', ofSpending: 'расходов',
     highlights: 'Главные дни', bestDay: 'Лучший день', weakestDay: 'Самый слабый день', bestWeekday: 'Лучший день недели', weakestWeekday: 'Слабый день недели',
@@ -43,7 +45,7 @@ const L = {
     title: 'This month so far', open: 'Financial analysis', failed: 'Could not load the month’s figures.', retry: 'Retry',
     income: 'Income this month', vsSameDays: 'vs the same days last month', average: 'Average per day', target: 'Target',
     forecast: 'Month forecast', forecastSub: 'at this average', lastMonth: 'Last month', aboveTarget: 'Days above target',
-    targetGap: 'Against target', spent: 'Spent this month', left: 'Income − spending', leftSub: 'of cafe income',
+    targetGap: 'Against target', spent: 'Spent this month', left: 'Income − spending', leftSub: 'of income', otherIncome: 'Other income',
     chartTitle: 'Income by day', completed: 'Income', today: 'Today (in progress)', avgLine: 'Average', breakEven: 'Break-even target',
     whereTitle: 'Where the money went', noSpending: 'No spending recorded this month', ofSpending: 'of spending',
     highlights: 'Key days', bestDay: 'Best day', weakestDay: 'Weakest day', bestWeekday: 'Best weekday', weakestWeekday: 'Weakest weekday',
@@ -113,7 +115,7 @@ function GlanceShimmer({ label }) {
 
 export default function MonthGlancePanel({ lang = 'uz', today, fallbackTarget = 0, onOpen }) {
   const l = L[lang] || L.en
-  const [state, setState] = useState({ status: 'loading', daily: null, breakdown: null, history: [] })
+  const [state, setState] = useState({ status: 'loading', daily: null, breakdown: null, otherIncome: 0, history: [] })
   const [retry, setRetry] = useState(0)
 
   useEffect(() => {
@@ -122,11 +124,12 @@ export default function MonthGlancePanel({ lang = 'uz', today, fallbackTarget = 
     Promise.all([
       loadAccountingDailyIncome(previousMonthStart(today), today),
       loadAccountingMonthlyBreakdown(2),
+      loadEarnedIncome(`${today.slice(0, 8)}01`, today),
       // A missing target history only drops the target marks; the month still shows.
       loadBreakEvenTargetHistory().catch(() => []),
     ])
-      .then(([daily, breakdown, history]) => { if (active) setState({ status: 'ready', daily, breakdown, history }) })
-      .catch(() => { if (active) setState({ status: 'error', daily: null, breakdown: null, history: [] }) })
+      .then(([daily, breakdown, earned, history]) => { if (active) setState({ status: 'ready', daily, breakdown, otherIncome: earned.total, history }) })
+      .catch(() => { if (active) setState({ status: 'error', daily: null, breakdown: null, otherIncome: 0, history: [] }) })
     return () => { active = false }
   }, [today, retry])
 
@@ -137,6 +140,7 @@ export default function MonthGlancePanel({ lang = 'uz', today, fallbackTarget = 
     return buildMonthGlance({
       dailyRows: state.daily,
       spending: spending || { categories: [] },
+      otherIncome: state.otherIncome,
       today,
       targetOn: date => breakEvenTargetOn(state.history, date, fallbackTarget),
     })
@@ -199,9 +203,10 @@ export default function MonthGlancePanel({ lang = 'uz', today, fallbackTarget = 
               <span className="ws-caption tabular-nums">{l.lastMonth}: {compact(glance.spentLastMonth || 0)}</span>
             </Stat>
             <Stat label={l.left} value={money(glance.left)} tone={glance.left != null && glance.left < 0 ? 'text-[#c4262c]' : 'text-[#1d7a52]'}>
-              {glance.left != null && glance.incomeToDate > 0 && (
-                <span className="ws-caption tabular-nums">{formatPercent(Math.round((glance.left / glance.incomeToDate) * 100), lang, 0)} {l.leftSub}</span>
+              {glance.left != null && glance.totalIncome > 0 && (
+                <span className="ws-caption block tabular-nums">{formatPercent(Math.round((glance.left / glance.totalIncome) * 100), lang, 0)} {l.leftSub}</span>
               )}
+              {glance.otherIncome > 0 && <span className="ws-caption block tabular-nums">{l.otherIncome}: {formatCompactCurrency(glance.otherIncome, lang, { signed: true })}</span>}
             </Stat>
           </div>
 

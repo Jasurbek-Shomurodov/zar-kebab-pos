@@ -91,7 +91,7 @@ test('daily, monthly, category, expense and dish tables', () => {
     new Map([['2026-10-01', { cafeIncome: 1000, orderCount: 4, costTotal: 200 }]]),
   )
   assert.deepEqual(daily.rows[0], {
-    date: '2026-10-01', cafeIncome: 1000, orderCount: 4, salesCost: 200, spent: 300,
+    date: '2026-10-01', cafeIncome: 1000, orderCount: 4, salesCost: 200, otherIncome: 0, spent: 300,
     salaryExpenses: 100, bazaarExpenses: 150, employeeMealExpenses: 50, otherExpenses: 0, left: 700,
   })
 

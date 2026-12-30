@@ -1,6 +1,6 @@
 import { formatCurrency } from '../../lib/formatCurrency'
 import WorkspaceDialog from '../WorkspaceDialog'
-import { CreditCard, Monitor, Banknote, UtensilsCrossed, Wallet } from 'lucide-react'
+import { CreditCard, Monitor, Banknote, DollarSign, UtensilsCrossed, Wallet } from 'lucide-react'
 import {
   expenseCategoryLabel,
   expenseDescriptionLabel,
@@ -10,7 +10,7 @@ import { formatLongDate } from '../../lib/dateFormat'
 import { RollingValue } from '../RollingNumber'
 import { SummaryRow } from './reportPrimitives'
 
-export function ExpenseBreakdownDialog({ rows, expenseSummary, expenseCashflow, cashflowLeft, dateFrom, dateTo, lang, labels, onClose }) {
+export function ExpenseBreakdownDialog({ rows, expenseSummary, expenseCashflow, otherIncome = 0, cashflowLeft, dateFrom, dateTo, lang, labels, onClose }) {
   const periodLabel = dateFrom === dateTo
     ? formatLongDate(dateTo, lang, dateTo)
     : `${formatLongDate(dateFrom, lang, dateFrom)} — ${formatLongDate(dateTo, lang, dateTo)}`
@@ -32,6 +32,7 @@ export function ExpenseBreakdownDialog({ rows, expenseSummary, expenseCashflow, 
           <SummaryRow roll icon={CreditCard} label={labels.card} value={formatCurrency(expenseCashflow.byMethod.card.left)} />
           <SummaryRow roll icon={Monitor} label={labels.terminal} value={formatCurrency(expenseCashflow.byMethod.terminal.left)} />
           <SummaryRow roll icon={UtensilsCrossed} label={labels.employeeMeals} value={formatCurrency(expenseSummary.employeeMeals || 0)} />
+          {otherIncome > 0 && <SummaryRow roll icon={DollarSign} label={labels.otherIncome} value={formatCurrency(otherIncome)} />}
           <SummaryRow roll icon={Wallet} label={labels.totalLeft} value={formatCurrency(cashflowLeft)} bold valueClass={cashflowLeft < 0 ? 'text-[#c4262c]' : 'text-[#1d7a52]'} />
         </div>
       </div>
