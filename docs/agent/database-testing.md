@@ -4,7 +4,7 @@
 
 - DB/health: `src/lib/db.js`, `src/lib/dbHealth.js`
 - `migrations/migrate.js`, `scripts/check-db-health.js`
-- SQL: `migrations/` (`281`–3/`293` Reports, `294`/`302` pay, `296` meal `297`/`307` TG `308`–`312`/`323`/`327` exp `298` payer `299` RLS `300` plan `301` debt `303`/4/`313`/`315` TC `284`/`295`/`306` Google, `285` days `286` inc. `287`–92 grant/loyalty/Inv/profile/cost)
+- SQL: `migrations/` (`281`–3/`293` Reports, `294`/`302` pay, `296` meal `297`/`307` TG `308`–`312`/`323`/`327` exp `328` `298` payer `299` RLS `300` plan `301` debt `303`/4/`313`/`315` TC `284`/`295`/`306` Google, `285` days `286` inc. `287`–92 grant/loyalty/Inv/profile/cost)
 - Guards: `tests/sourceGuards.*.test.js`
 - Backups: `scripts/db-backup.sh`, `scripts/db-restore.sh`, `docs/database-backup.md`, `tests/dbBackup.test.js`
 - `194`/`206`/`237` roles; `238` tour `243`/5/7/9 QR; `244` KPI 4am `248` hire `250` edit `251` AI `252`/3/`305` remote `254`/`269`/`273` QR `256`/`270`/`274` TG `271`/`272` menu `257`–9 owner `276`/7 inventory `278`; `tests/employeeJobFunctions.test.js`.
@@ -75,7 +75,7 @@
 - `189`: ingredient Investor queue, minute dispatch. Tests: `tests/ingredientNotifications.test.js`; SQL: `scripts/check-ingredient-notifications.mjs`. Deploy sender first.
 - `190`–`193`: ten-day income, monthly Busy Hours RPCs; apply before UI.
 - `195`/`196`: own/all dine-in KPI from `2026-09-16`; apply before UI; history kept. SQL: `tests/employeeOpenedOrderKpi.test.js`.
-- `200`: fix KPI creator-label drift; keep actor checks/history. Tests: `tests/employeeOpenedOrderKpi.test.js`.
+- `200`: fix KPI creator-label drift; keep actor check/history. Tests: `tests/employeeOpenedOrderKpi.test.js`.
 - `201`: audited paid-payment splitting; apply before UI. Tests: `tests/paidPaymentSplit.test.js`.
 - `202`/`232`: today-only deletion (owner: old unpaid too), KPI cleanup; apply before UI. `tests/orderDeletion.test.js`.
 - `203`/`213`: KPI start/opening cutoff; apply before UI. Tests: `tests/timeBasedKpi.test.js`.

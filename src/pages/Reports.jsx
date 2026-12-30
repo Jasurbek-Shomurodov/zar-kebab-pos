@@ -15,6 +15,8 @@ import {
 } from '../lib/analytics'
 import { getPriceModeLabel } from '../lib/priceModes'
 import AppShell from '../components/AppShell'
+import CarryLines from '../components/CarryLines'
+import { getCarriedLeft, loadCarryMonths, periodTakesCarry, useCarryMonths } from '../lib/monthCarry'
 import DateRangePicker from '../components/DateRangePicker'
 import { applyPaymentSplit } from '../lib/paidPaymentSplit'
 import { OperationalError, OperationalLoading } from '../components/OperationalState'
@@ -367,6 +369,13 @@ export default function Reports() {
   )
   const cashflowLeft = kpiRevenue - expenseSummary.total + earnedIncome.total
   const netIncome = cashflowLeft
+  // What earlier months left (without investor support, like the result above).
+  // The monthly figures need Financial analysis access and cover the whole cafe,
+  // so a table or waiter filter hides them.
+  const carry = useCarryMonths(todayStr(), {
+    enabled: canViewExpenses && canViewPage(profile || { role: state.user?.role }, 'financial_analysis') && tableFilter === 'all' && waiterFilter === 'all',
+    reloadKey: `${reportsVersion}|${expensesRetry}`,
+  })
   const showOtherIncome = !expensesError && earnedIncome.total > 0
   const employeeMealTotal = expenseSummary.employeeMeals
 
@@ -470,6 +479,10 @@ export default function Reports() {
     setExportState('busy')
     try {
       const { reportOrders } = await loadExportOrders()
+      // The file never leaves the carry out silently: a load that is running or
+      // failed is asked for again, and a second failure is written in the file.
+      const wantsCarry = carry.status !== 'off' && periodTakesCarry(dateFrom)
+      const carryMonths = !wantsCarry || carry.status === 'ready' ? carry.months : await loadCarryMonths(todayStr()).catch(() => null)
       const expenseRows = expenseBreakdownRows.map(expense => ({
         date: formatLongDate(expense.expense_date, lang, expense.expense_date),
         isoDate: expense.expense_date,
@@ -500,6 +513,8 @@ export default function Reports() {
           total: expenseSummary.total,
           employeeMeals: employeeMealTotal,
           net: netIncome,
+          carriedIn: wantsCarry ? getCarriedLeft(carryMonths, dateFrom) : null,
+          carryFailed: wantsCarry && !carryMonths,
           otherIncome: earnedIncome.total,
           otherIncomeNote: earnedIncomeBreakdown(earnedIncome, lang, formatCurrency),
           leftByMethod: {
@@ -854,6 +869,7 @@ export default function Reports() {
                       {showOtherIncome && <SummaryRow roll icon={DollarSign} label={l.otherIncome} value={formatCurrency(earnedIncome.total)} />}
                       <SummaryRow roll icon={Receipt} label={l.expenses} value={formatCurrency(expenseSummary.total)} />
                       <SummaryRow roll icon={Wallet} label={l.totalLeft} value={formatCurrency(cashflowLeft)} />
+                      <div className="sm:col-span-2 lg:col-span-4"><CarryLines carry={carry} dateFrom={dateFrom} own={cashflowLeft} lang={lang} /></div>
                       <p className="ws-caption sm:col-span-2 lg:col-span-4">{lang === 'ru' ? 'Движение за выбранный период, без начального остатка. Питание сотрудников показано справочно: продукты для него уже куплены через базар и входят в расходы, поэтому оно не вычитается ещё раз.' : lang === 'uz' ? 'Tanlangan davr harakati, boshlang‘ich qoldiqsiz. Xodimlar ovqati ma’lumot uchun ko‘rsatilgan: uning mahsulotlari bozor orqali olingan va xarajatlarga kirgan, shuning uchun qayta ayirilmaydi.' : 'Movement for this period, excluding opening balances. Employee meals are shown for information: that food was bought through Bazaar and is already in expenses, so it is not subtracted again.'}</p>
                     </div>
                   </div>

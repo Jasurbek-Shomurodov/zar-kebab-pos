@@ -148,13 +148,14 @@ function LabelWithHelp({ label, help, as: Tag = 'p' }) {
   )
 }
 
-export function TotalTile({ label, value, change, goodWhenUp, vsLabel, tone, help = null, lang }) {
+export function TotalTile({ label, value, change, goodWhenUp, vsLabel, tone, help = null, lang, children = null }) {
   const tones = { green: 'text-[#1d7a52]', orange: 'text-[#bf4300]', blue: 'text-[#22201d]', red: 'text-[#c4262c]' }
   return (
     <div className="ws-panel">
       <LabelWithHelp label={label} help={help} />
       <p className={`mt-1 whitespace-nowrap text-[clamp(20px,1.7vw,24px)] font-semibold leading-tight tracking-[-.02em] tabular-nums ${tones[tone] || tones.blue}`}><RollingText text={formatCurrency(value)} /></p>
       <div className="mt-2"><ChangeBadge lang={lang} change={change} goodWhenUp={goodWhenUp} label={vsLabel} /></div>
+      {children}
     </div>
   )
 }

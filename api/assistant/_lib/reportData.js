@@ -87,6 +87,7 @@ export async function loadFinancialAnalysis(dbClient, { months, today }) {
       return buildOwnerProfitMonths({ ...data, salaryProfiles }).map(row => ({
         month: row.monthStart.slice(0, 7), status: row.status, income: row.income, costs: row.costs, mealCorrection: row.mealCorrection || 0,
         salaryEarned: row.salaryEarned, investorSupport: row.investorSupport, ownerProfit: row.ownerProfit, marginPct: row.marginPct,
+        carriedFromLastMonth: row.carriedIn, carriedToNextMonth: row.carriedOut,
       }))
     },
   }

@@ -36,17 +36,17 @@
 
 ## Accounting
 
-- Never show today-only POS orders as history; wait for expenses, orders, salary.
-- KPIs use permission-checked aggregates, never full history. All-time cash omits unpaid salary.
+- Never show today's POS orders as history; wait for expenses, orders, salary.
+- KPIs use permission-checked aggregates, never full history. All-time cash: no unpaid salary.
 - Order rows: reports, receipts, drilldowns.
-- Accounting: recording, spending/salary KPIs (no method-balance panel). Analysis/Estimate: `financial_analysis` (needs `expenses`; `230`); `229` growth; `231`/`233` bundles.
+- Accounting: recording, spending/salary KPIs (no method balances). Analysis/Estimate: `financial_analysis` (needs `expenses`; `230`); `229` growth; `231`/`233` bundles.
 - `278`: Gross profit; `buildSalesIndicators`; `salary_*`→`salaries`; dated fees → daily `__bank_fees__` estimates, not Accounting; cost>price alerts. Test: `financialAnalysisChecks`.
 - `300` Plan and actual (`expensePlan.js`): payroll, Settings rent/utilities, else `set_monthly_expense_plan` (carries forward, 0 ends). Total used %: salary = planned − left. Staff debt skips deleted staff. Where we stand (`financialPosition.js`): cash − dues − `301` debts (`businessDebts.js`; RPC-only, closed not deleted) − unrecovered investment; unloaded = null. Tests: same names.
-- Owner profit `257`–`259` (`ownerProfit.js`): month at zero, salary when earned. Owner closes oldest month from the 4th (KPI/meal days final) or reopens latest with reason; alerts Investor. Locks its expenses, meals, bonuses, fines; remainder − `settled_amount`. `296`: meals not subtracted; older closes frozen, their meals return once (`meal_correction`). Tests: `ownerProfit`, `staffMealsInformationOnly`.
+- Owner profit `257`–`259` (`ownerProfit.js`): own month, salary when earned; carry from 2026-09 (`328`) beside it. Owner closes oldest from the 4th (KPI/meal days final), reopens latest; alerts Investor. Locks expenses, meals, bonuses, fines; remainder − `settled_amount`. `296`: meals not subtracted; older closes frozen, meals return once (`meal_correction`). Tests: `ownerProfit`, `staffMealsInformationOnly`.
 
 ## Expenses and estimates
 
-- Expenses allow today or three prior Tashkent dates; UI/DB reject older. Income and unchanged history allowed. `322` (before UI): Uzum/Yandex/catering income is earned, not Investor; only money without a POS order. `308` switch lifts it for the owner only.
+- Expenses allow today or three prior Tashkent dates; UI/DB reject older. Income, unchanged history allowed. `322` (before UI): Uzum/Yandex/catering income is earned, not Investor; only money without a POS order. `308` switch lifts it for the owner only.
 - Bonus display rows are projections: deletes target `employee_salary_bonuses.source_id`, not a display id.
 - Overview can't delete salary rows or Bazaar totals.
 - Monthly Estimate: month actuals plus expected salary, rent, utilities, bazaar/sales at completed-day pace; no older arrears. Last month compares salary cost.

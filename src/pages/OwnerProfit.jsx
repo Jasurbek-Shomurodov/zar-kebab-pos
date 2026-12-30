@@ -35,11 +35,11 @@ const LABELS = {
     title: 'Egasi foydasi', refresh: 'Yangilash', loading: 'Oylar yuklanmoqda',
     tabOverview: 'Umumiy', tabTake: 'Foydani olish',
     mealsInfo: 'Xodimlar ovqati (ma’lumot uchun, bozor xarajatlari ichida)', mealCorrection: 'Oldingi oylarda ikki marta ayirilgan ovqat qaytarildi',
-    intro: 'Har oy noldan boshlanadi: o‘sha oy kirimi minus o‘sha oy xarajatlari, maosh ishlangan oyiga yoziladi. Yopilgan oylar o‘zgarmaydi, ochiq oylar jonli yangilanadi.',
+    intro: 'Har oy noldan boshlanadi: o‘sha oy kirimi minus o‘sha oy xarajatlari, maosh ishlangan oyiga yoziladi. Yopilgan oylar o‘zgarmaydi, ochiq oylar jonli yangilanadi. 2026-yil sentabrdan natija, zarar ham, keyingi oyga o‘tadi va alohida ko‘rsatiladi.',
     introTake: 'Tugagan oyni yopib, uning egasi foydasini oling: raqamlar muzlatiladi, qolgan pul umumiy qoldiqdan chiqariladi va Investor kanaliga xabar boradi. Oylar navbat bilan, keyingi oyning 4-sanasidan yopiladi. Yopish va qayta ochish faqat egasiga ruxsat.',
     totalClosed: 'Yopilgan oylar foydasi', totalClosedSub: '{n} ta yopilgan oy', average: 'O‘rtacha oylik foyda', averageSub: 'Yopilgan oylar bo‘yicha',
     best: 'Eng yaxshi oy', worst: 'Eng yomon oy', none: 'Hali yopilgan oy yo‘q',
-    chartTitle: 'Oylar bo‘yicha egasi foydasi', chartSub: 'Har oy alohida, oldingi oylardan qoldiqsiz',
+    chartTitle: 'Oylar bo‘yicha egasi foydasi', chartSub: 'Har oy alohida, oldingi oylardan qoldiqsiz', carriedIn: 'Oldingi oylardan', carriedOut: 'Keyingi oyga',
     tableTitle: 'Oylar', month: 'Oy', income: 'Kirim', expenses: 'Xarajatlar', salary: 'Ishlangan maosh', meals: 'Xodimlar ovqati', profit: 'Egasi foydasi', margin: 'Marja', status: 'Holat',
     closed: 'Yopilgan', ready: 'Yopishga tayyor', waiting: 'Kutilmoqda', current: 'Joriy oy',
     waitingFrom: '{date} dan yopish mumkin', waitingEarlier: 'Avval oldingi oyni yoping', soFar: '{date} gacha',
@@ -59,11 +59,11 @@ const LABELS = {
     title: 'Прибыль владельца', refresh: 'Обновить', loading: 'Загрузка месяцев',
     tabOverview: 'Обзор', tabTake: 'Снять прибыль',
     mealsInfo: 'Питание сотрудников (справочно, уже в расходах базара)', mealCorrection: 'Возврат питания, вычтенного дважды в прошлых месяцах',
-    intro: 'Каждый месяц начинается с нуля: доход месяца минус расходы месяца, зарплата — в месяце, когда её заработали. Закрытые месяцы не меняются, открытые обновляются в реальном времени.',
+    intro: 'Каждый месяц начинается с нуля: доход месяца минус расходы месяца, зарплата — в месяце, когда её заработали. Закрытые месяцы не меняются, открытые обновляются в реальном времени. С сентября 2026 результат, включая убыток, переходит на следующий месяц и показан отдельно.',
     introTake: 'Закройте завершённый месяц, чтобы снять его прибыль владельца: цифры фиксируются, остаток списывается с общего остатка, в канал инвестора уходит сообщение. Месяцы закрываются по порядку, с 4-го числа следующего месяца. Закрывать и открывать снова может только владелец.',
     totalClosed: 'Прибыль закрытых месяцев', totalClosedSub: 'Закрыто месяцев: {n}', average: 'Средняя прибыль в месяц', averageSub: 'По закрытым месяцам',
     best: 'Лучший месяц', worst: 'Худший месяц', none: 'Закрытых месяцев пока нет',
-    chartTitle: 'Прибыль владельца по месяцам', chartSub: 'Каждый месяц отдельно, без остатка прошлых месяцев',
+    chartTitle: 'Прибыль владельца по месяцам', chartSub: 'Каждый месяц отдельно, без остатка прошлых месяцев', carriedIn: 'С прошлых месяцев', carriedOut: 'На следующий месяц',
     tableTitle: 'Месяцы', month: 'Месяц', income: 'Доход', expenses: 'Расходы', salary: 'Заработанная зарплата', meals: 'Питание сотрудников', profit: 'Прибыль владельца', margin: 'Маржа', status: 'Статус',
     closed: 'Закрыт', ready: 'Можно закрыть', waiting: 'Ожидает', current: 'Текущий месяц',
     waitingFrom: 'Закрыть можно с {date}', waitingEarlier: 'Сначала закройте предыдущий месяц', soFar: 'по {date}',
@@ -83,11 +83,11 @@ const LABELS = {
     title: 'Owner profit', refresh: 'Refresh', loading: 'Loading months',
     tabOverview: 'Overview', tabTake: 'Take profit',
     mealsInfo: 'Employees meal (for information, already in Bazaar spending)', mealCorrection: 'Meals subtracted twice in earlier months, returned',
-    intro: 'Every month starts from zero: that month’s income minus that month’s costs, with salary counted in the month it was earned. Closed months are final; open months update live.',
+    intro: 'Every month starts from zero: that month’s income minus that month’s costs, with salary counted in the month it was earned. Closed months are final; open months update live. From September 2026 the result, losses included, moves on to the next month and is shown separately.',
     introTake: 'Close a finished month to take its owner profit: the figures are frozen, what is left leaves the all-time remainder, and the Investor channel is told. Months close in order from the 4th of the next month. Only the owner can close or reopen.',
     totalClosed: 'Closed months profit', totalClosedSub: '{n} closed months', average: 'Average monthly profit', averageSub: 'Across closed months',
     best: 'Best month', worst: 'Worst month', none: 'No closed months yet',
-    chartTitle: 'Owner profit by month', chartSub: 'Each month on its own, with nothing carried over',
+    chartTitle: 'Owner profit by month', chartSub: 'Each month on its own, with nothing carried over', carriedIn: 'From earlier months', carriedOut: 'To next month',
     tableTitle: 'Months', month: 'Month', income: 'Income', expenses: 'Expenses', salary: 'Salary earned', meals: 'Employees meal', profit: 'Owner profit', margin: 'Margin', status: 'Status',
     closed: 'Closed', ready: 'Ready to close', waiting: 'Waiting', current: 'This month',
     waitingFrom: 'Can be closed from {date}', waitingEarlier: 'Close the earlier month first', soFar: 'through {date}',
@@ -117,6 +117,11 @@ function fill(template, values) {
 function signed(value) {
   if (!value) return formatCurrency(0)
   return `${value > 0 ? '+' : '−'}${formatCurrency(Math.abs(value))}`
+}
+
+// Months before the carry start have nothing to show.
+function carriedText(value) {
+  return value == null ? '—' : signed(value)
 }
 
 function profitTone(value) {
@@ -300,6 +305,8 @@ function MonthDetails({ row, l, lang }) {
           <div key={label} className="flex justify-between gap-4"><dt className="text-[#68655f]">{label}</dt><dd className="whitespace-nowrap tabular-nums">{signed(value)}</dd></div>
         ))}
         <div className="flex justify-between gap-4 border-t border-[#e4e1de] pt-1.5 font-semibold"><dt>{l.profit}</dt><dd className={`whitespace-nowrap tabular-nums ${profitTone(row.ownerProfit)}`}>{signed(row.ownerProfit)}</dd></div>
+        <div className="flex justify-between gap-4 text-[#68655f]"><dt>{l.carriedIn}</dt><dd className="whitespace-nowrap tabular-nums">{carriedText(row.carriedIn)}</dd></div>
+        <div className="flex justify-between gap-4"><dt>{l.carriedOut}</dt><dd className={`whitespace-nowrap tabular-nums ${profitTone(row.carriedOut)}`}>{carriedText(row.carriedOut)}</dd></div>
         {!row.mealsDeducted && row.employeeMeals > 0 && (
           <div className="flex justify-between gap-4 text-[#68655f]"><dt>{l.mealsInfo}</dt><dd className="whitespace-nowrap tabular-nums">{formatCurrency(row.employeeMeals)}</dd></div>
         )}
@@ -552,11 +559,11 @@ export default function OwnerProfit() {
                 <div className="mt-3">
                   {showShimmer ? <TableShimmer label={l.loading} /> : (
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[900px] border-collapse text-[13px]">
+                      <table className="w-full min-w-[1120px] border-collapse text-[13px]">
                         <thead>
                           <tr className="border-b border-[#e4e1de] text-xs text-[#68655f]">
-                            {[l.month, l.income, l.expenses, l.salary, l.meals, l.profit, l.margin, l.status].map((column, index) => (
-                              <th key={column} scope="col" className={`py-2 px-3 font-semibold ${index === 0 || index === 7 ? 'text-left' : 'text-right'}`}>{column}</th>
+                            {[l.month, l.income, l.expenses, l.salary, l.meals, l.profit, l.margin, l.carriedIn, l.carriedOut, l.status].map((column, index) => (
+                              <th key={column} scope="col" className={`py-2 px-3 font-semibold ${index === 0 || index === 9 ? 'text-left' : 'text-right'}`}>{column}</th>
                             ))}
                           </tr>
                         </thead>
@@ -582,6 +589,8 @@ export default function OwnerProfit() {
                                   <td className={cell}>{formatCurrency(row.employeeMeals)}</td>
                                   <td className={`${cell} font-semibold ${profitTone(row.ownerProfit)}`}>{signed(row.ownerProfit)}</td>
                                   <td className={`${cell} text-[#68655f]`}>{row.marginPct == null ? '—' : formatPercent(row.marginPct, lang)}</td>
+                                  <td className={`${cell} text-[#68655f]`}>{carriedText(row.carriedIn)}</td>
+                                  <td className={`${cell} ${profitTone(row.carriedOut)}`}>{carriedText(row.carriedOut)}</td>
                                   <td className="py-2.5 px-3">
                                     <div className="flex flex-wrap items-center gap-3">
                                       <StatusBadge row={row} l={l} lang={lang} />
@@ -599,9 +608,9 @@ export default function OwnerProfit() {
                                 </tr>
                                 {taking && isConfirming && (
                                   <tr className="border-b border-[#efece9]">
-                                    <td colSpan={8} className="bg-[#fff8f3] px-3 py-3">
+                                    <td colSpan={10} className="bg-[#fff8f3] px-3 py-3">
                                       <p className="text-[13px] font-semibold text-[#22201d]">{fill(l.confirmTitle, { month: formatMonthYear(row.monthStart, lang) })}</p>
-                                      <p className="mt-1 text-[13px] text-[#68655f]">{fill(l.confirmText, { profit: signed(row.ownerProfit), settled: formatCurrency(row.settledAmount) })} {l.notifyClosed}</p>
+                                      <p className="mt-1 text-[13px] text-[#68655f]">{fill(l.confirmText, { profit: signed(row.ownerProfit), settled: formatCurrency(row.settledAmount) })} {l.carriedOut}: {carriedText(row.carriedOut)}. {l.notifyClosed}</p>
                                       {error && <p role="alert" className="mt-2 text-[13px] font-semibold text-[#c4262c]">{error}</p>}
                                       <div className="mt-3 flex flex-wrap gap-3">
                                         <button type="button" onClick={() => handleClose(row)} disabled={closing} className="ws-btn ws-btn-primary">
@@ -615,7 +624,7 @@ export default function OwnerProfit() {
                                 )}
                                 {taking && isReopening && (
                                   <tr className="border-b border-[#efece9]">
-                                    <td colSpan={8} className="bg-[#fff8f3] px-3 py-3">
+                                    <td colSpan={10} className="bg-[#fff8f3] px-3 py-3">
                                       <p className="text-[13px] font-semibold text-[#22201d]">{fill(l.reopenTitle, { month: formatMonthYear(row.monthStart, lang) })}</p>
                                       <p className="mt-1 text-[13px] text-[#68655f]">{l.reopenText}</p>
                                       <label className="mt-3 block max-w-xl">
@@ -642,7 +651,7 @@ export default function OwnerProfit() {
                                 )}
                                 {isExpanded && (
                                   <tr className="border-b border-[#efece9]">
-                                    <td colSpan={8} className="p-0"><MonthDetails row={row} l={l} lang={lang} /></td>
+                                    <td colSpan={10} className="p-0"><MonthDetails row={row} l={l} lang={lang} /></td>
                                   </tr>
                                 )}
                               </React.Fragment>

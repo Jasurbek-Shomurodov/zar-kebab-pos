@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { PGlite } from '@electric-sql/pglite'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
@@ -94,6 +95,35 @@ test('months start from zero and only the oldest finished open month is ready', 
   assert.equal(august.ownerProfit, 2_000_000 - 1_000_000 - 300_000 - 3_100_000)
   assert.equal(august.settledAmount, august.ownerProfit + 5_000_000)
   assert.equal(rows[3].salaryEarned, 2_500_000, 'this month earns only through today')
+})
+
+test('each month from September 2026 carries the running result on without changing its own profit', () => {
+  const closed = (monthStart, ownerProfit, investorSupport) => ({ ...components(monthStart, { investorSupport }), salaryEarned: 0, salaryBreakdown: [], ownerProfit, settledAmount: ownerProfit + investorSupport })
+  const rows = buildOwnerProfitMonths({
+    closes: [closed('2026-08-01', -100, 40), closed('2026-09-01', -70, 5)],
+    openMonths: [components('2026-10-01', { cafeIncome: 200 }), components('2026-11-01', { recordedExpenses: 50 })],
+    today: '2026-11-25',
+  })
+  assert.deepEqual(rows.map(row => [row.carriedIn, row.ownerProfit, row.carriedOut]), [[null, -100, null], [0, -70, -70], [-70, 200, 130], [130, -50, 80]])
+})
+
+test('migration 328 puts the running result of earlier closes in the month closed alert', async () => {
+  const db = new PGlite()
+  await db.exec(`
+    create role anon; create role authenticated;
+    create table public.accounting_month_closes (month_start date primary key, owner_profit bigint, investor_support bigint, closed_by_name text, closed_at timestamptz default now());
+    create table public.ingredient_investor_notifications (id serial, product_key text, event_type text, snapshot jsonb);
+    create function public.accounting_month_close_json(c public.accounting_month_closes) returns jsonb language sql as $$ select jsonb_build_object('month_start', c.month_start, 'owner_profit', c.owner_profit) $$;
+  `)
+  await db.exec(readFileSync(new URL('../migrations/328_owner_profit_carry_forward.sql', import.meta.url), 'utf8'))
+  await db.exec(`
+    create trigger t after insert on public.accounting_month_closes for each row execute function public.queue_accounting_month_closed_notification();
+    insert into public.accounting_month_closes values ('2026-08-01', -100, 40, 'Owner'), ('2026-09-01', -70, 5, 'Owner');
+    insert into public.accounting_month_closes values ('2026-10-01', 200, 0, 'Owner');
+  `)
+  const { rows } = await db.query('select snapshot from public.ingredient_investor_notifications order by id')
+  assert.deepEqual(rows.map(row => [row.snapshot.carried_in, row.snapshot.carried_out]), [[null, null], [0, -70], [-70, 130]])
+  await db.close()
 })
 
 test('a finished month waits for the back-date window before it is ready', () => {
@@ -243,6 +273,9 @@ test('Investor month messages come only from the frozen snapshot', () => {
   assert.match(closed, /Прибыль владельца: <b>\+7\s245\s069 UZS<\/b>/)
   assert.match(closed, /&lt;Owner&gt;/)
   assert.doesNotMatch(closed, /Другой доход|Сразу выплаченные/)
+  assert.doesNotMatch(closed, /На следующий месяц/, 'alerts queued before 328 have no carried result')
+  const carried = buildInvestorQueueMessage({ event_type: 'month_closed', month_start: '2026-10-01', owner_profit: 200, settled_amount: 200, carried_in: -70, carried_out: 130, actor_name: 'Owner', changed_at: '2026-11-05T10:00:00Z' })
+  assert.match(carried, /С прошлых месяцев: −70 UZS\nНа следующий месяц: <b>\+130 UZS<\/b>/)
   const reopened = buildInvestorQueueMessage({
     event_type: 'month_reopened', month_start: '2026-09-01', reason: 'Late <invoice>',
     previous_close: { owner_profit: -5 }, actor_name: 'Owner', changed_at: '2026-10-25T10:00:00Z',

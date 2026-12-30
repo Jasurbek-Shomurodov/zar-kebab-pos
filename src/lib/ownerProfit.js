@@ -6,13 +6,16 @@ import {
   normalizeExpenseAmount,
 } from './expenses.js'
 import { assignCategoryColors, buildAccountingSankey, getTopExpenseCategories } from './accountingAnalysis.js'
+import { CARRY_START_MONTH } from './carryStart.js'
 import { supabase } from './supabase.js'
 import { withReadTimeout, withWriteTimeout } from './writeTimeout.js'
 
 // Monthly owner-profit close (migration 257). Each month starts from zero:
 // its own income against its own costs, with salary counted in the month it
 // was earned. Expenses may be back-dated three days, so a month can be closed
-// from the 4th of the next month.
+// from the 4th of the next month. The running result of the months before it
+// (`carriedIn`, from September 2026, losses included, investor support left out) is shown beside the
+// month's own profit and never changes it.
 //
 // Calculated staff meals (migration 296) are information only: the food is
 // bought through Daily Bazaar, so it is already in the recorded expenses.
@@ -195,8 +198,13 @@ export function buildOwnerProfitMonths({ closes = [], openMonths = [], salaryPro
       settledAmount: income - costs + mealCorrection + month.investorSupport,
     })
   }
+  let carried = 0
   return rows.map(row => ({
     ...row,
+    // Months before the start carry nothing.
+    ...(row.monthStart < CARRY_START_MONTH
+      ? { carriedIn: null, carriedOut: null }
+      : { carriedIn: carried, carriedOut: (carried += row.ownerProfit) }),
     marginPct: row.income > 0 ? Math.round((row.ownerProfit / row.income) * 1000) / 10 : null,
   }))
 }

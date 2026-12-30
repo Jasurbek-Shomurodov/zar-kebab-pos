@@ -84,6 +84,8 @@ import { expenseCategoryLabel, todayExpenseDate } from '../lib/expenses'
 import { formatCurrency, formatCurrencyWithPercentage } from '../lib/formatCurrency'
 import { formatLongDate } from '../lib/dateFormat'
 import { collectPagedRows } from '../lib/orderHistory'
+import { useCarryMonths } from '../lib/monthCarry'
+import CarryLines from '../components/CarryLines'
 import { buildOwnerProfitOverview, loadOwnerProfitData } from '../lib/ownerProfit'
 import { buildPeriodHighlights } from '../lib/dashboardInsights'
 import { L, HELP } from '../components/analysis/analysisText'
@@ -468,6 +470,8 @@ export default function AccountingAnalysis() {
     return () => { active = false }
   }, [overall, costKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const feesForPeriod = fees.key === checksKey ? fees : { status: 'loading', current: null, previous: null }
+  // A saved fee rate changes earlier months too, so it reloads the carry.
+  const carry = useCarryMonths(todayExpenseDate(), { enabled: !overall, withFees: true, reloadKey: `${reloadKey}|${feeVersion}` })
   const feesSettled = feesForPeriod.status !== 'loading' && feesForPeriod.status !== 'idle'
   const costAnomalies = costChecks.key === costKey && costChecks.status === 'ready' ? costChecks.data : null
 
@@ -971,7 +975,9 @@ export default function AccountingAnalysis() {
               <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3">
                 <TotalTile lang={lang} help="moneyIn" label={l.moneyIn} value={indicators.moneyIn} change={getPercentChange(indicators.moneyIn, previousIndicators.moneyIn)} goodWhenUp vsLabel={l.vsPrevious} tone="green" />
                 <TotalTile lang={lang} help="spent" label={l.spent} value={indicators.spent} change={getPercentChange(indicators.spent, previousIndicators.spent)} goodWhenUp={false} vsLabel={l.vsPrevious} tone="orange" />
-                <TotalTile lang={lang} help="left" label={l.left} value={indicators.left} change={getPercentChange(indicators.left, previousIndicators.left)} goodWhenUp vsLabel={l.vsPrevious} tone={indicators.left >= 0 ? 'blue' : 'red'} />
+                <TotalTile lang={lang} help="left" label={l.left} value={indicators.left} change={getPercentChange(indicators.left, previousIndicators.left)} goodWhenUp vsLabel={l.vsPrevious} tone={indicators.left >= 0 ? 'blue' : 'red'}>
+                  <CarryLines carry={carry} dateFrom={dateFrom} own={indicators.left} withInvestor lang={lang} />
+                </TotalTile>
               </div>
 
               <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">

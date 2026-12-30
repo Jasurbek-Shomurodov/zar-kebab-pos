@@ -49,6 +49,10 @@ const LABELS = {
   employeeMeals:  { uz: 'Xodimlar ovqati', ru: 'Питание сотрудников', en: 'Employees meal' },
   otherIncome:    { uz: 'Boshqa daromad', ru: 'Прочий доход', en: 'Other income' },
   netIncome:      { uz: 'Barcha xarajatlardan keyin', ru: 'После всех расходов', en: 'After all expenses' },
+  carriedIn:      { uz: 'Oldingi oylardan (2026-yil sentabrdan)', ru: 'С прошлых месяцев (с сентября 2026)', en: 'From earlier months (since September 2026)' },
+  noInvestor:     { uz: 'Investor yordamisiz', ru: 'Без поддержки инвестора', en: 'Without investor support' },
+  notLoaded:      { uz: 'Yuklanmadi', ru: 'Не загружено', en: 'Not loaded' },
+  withCarry:      { uz: 'Oldingi oylar bilan', ru: 'Вместе с прошлыми месяцами', en: 'Together with earlier months' },
   mealsNote:      { uz: 'Ma’lumot uchun: bozor xarajatlari ichida, qayta ayirilmaydi', ru: 'Справочно: уже в расходах базара, повторно не вычитается', en: 'For information: already in Bazaar spending, not subtracted again' },
   leftNote:       { uz: 'Davr harakati, boshlang‘ich qoldiqsiz', ru: 'Движение за период, без начального остатка', en: 'Movement for the period, excluding opening balances' },
   ordersSuffix:   { uz: 'buyurtma', ru: 'заказов', en: 'orders' },
@@ -201,6 +205,12 @@ function writeOverviewSheet(workbook, data) {
     line('expenses', expenses.total, { color: COLORS.negative })
     line('employeeMeals', expenses.employeeMeals, { note: label('mealsNote', lang) })
     line('netIncome', expenses.net, { strong: true, color: expenses.net >= 0 ? COLORS.positive : COLORS.negative })
+    if (expenses.carryFailed) line('carriedIn', label('notLoaded', lang))
+    if (expenses.carriedIn != null) {
+      const together = expenses.net + expenses.carriedIn
+      line('carriedIn', expenses.carriedIn, { note: label('noInvestor', lang) })
+      line('withCarry', together, { strong: true, color: together >= 0 ? COLORS.positive : COLORS.negative })
+    }
     section('leftByMethod')
     line('cash', expenses.leftByMethod.cash)
     line('card', expenses.leftByMethod.card)

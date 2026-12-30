@@ -1316,6 +1316,10 @@ export default {
   {
    "filename": "327_catering_income_sep_dec_2026.sql",
    "sha256": "fe7a36669580f6142b03096bf37fe8f00e9e56d99383345e6798b4035ddd11db"
+  },
+  {
+   "filename": "328_owner_profit_carry_forward.sql",
+   "sha256": "58a958c1e2cf9f084583dccbfdd41cde62de41ff19187dcb1d24db3b9048af82"
   }
  ],
  "functions": [
@@ -1876,8 +1880,8 @@ export default {
   },
   {
    "name": "queue_accounting_month_closed_notification",
-   "filename": "259_owner_profit_close_notifications_and_reopen.sql",
-   "md5": "c459b140ffccd4e5b78d6049924bf16d"
+   "filename": "328_owner_profit_carry_forward.sql",
+   "md5": "10383084d4c2086d00eda1725a6a8320"
   },
   {
    "name": "reopen_accounting_month",

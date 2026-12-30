@@ -45,6 +45,10 @@ export function buildMonthCloseInvestorMessage(snapshot) {
     if (Number(snapshot.meal_correction) > 0) lines.push(`Возврат питания, вычтенного дважды в прошлых месяцах: +${money(snapshot.meal_correction)}`)
     if (snapshot.meals_deducted === false && Number(snapshot.employee_meals) > 0) lines.push(`Питание сотрудников (справочно, уже в расходах базара): ${money(snapshot.employee_meals)}`)
     if (Number(snapshot.investor_support) > 0) lines.push(`Поддержка инвестора (не прибыль): ${money(snapshot.investor_support)}`)
+    // Closes from migration 328 on carry the running result of all months.
+    if (snapshot.carried_out != null) {
+      lines.push('', `С прошлых месяцев: ${signedMoney(snapshot.carried_in)}`, `На следующий месяц: <b>${signedMoney(snapshot.carried_out)}</b>`)
+    }
     lines.push(`Списано с общего остатка: ${signedMoney(snapshot.settled_amount)}`, '', ...footer)
     return lines.join('\n')
   }
