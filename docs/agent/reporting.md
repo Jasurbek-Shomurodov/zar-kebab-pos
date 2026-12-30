@@ -38,7 +38,7 @@
 - Monthly/ten-day income charts: 12 months, zero labels hidden. Red dotted break-even per bar: average of its completed days' `260` targets (`breakEvenTarget.js`). Calculated (`263`, `dailyBreakEven.js`): cron saves each day once, dated that day; newest is current; Settings shows yesterday read-only. Past months: immutable snapshots; this month: completed days.
 - `157` backfills history; a daily cron finalizes last month. Completed months are never rescanned.
 - Daily income (`286`): per-day `payment_method_income`; `buildDailyIncome` stacks methods (rest = other), running avg
-- `dashboardInsights.js`: hourly today vs yesterday to the hour, This month (Financial analysis access: `286`, `261`, `260`), At a glance (Analysis, Reports); tests `dashboardInsights.test.js`
+- `dashboardInsights.js`: hourly today vs yesterday to the hour, This month (needs Financial analysis: `286`, `261`, `260`; running avg), At a glance (Analysis, Reports); tests `dashboardInsights.test.js`
 - Monthly avg: paid cafe income / calendar days; this month uses completed days (zero on day one)
 
 ## Accounting

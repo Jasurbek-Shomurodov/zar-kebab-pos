@@ -230,7 +230,7 @@ export default function MonthGlancePanel({ lang = 'uz', today, fallbackTarget = 
               lang={lang}
               height={220}
               minSlot={10}
-              lines={glance.averageDaily == null ? [] : [{ key: 'avg', color: AVERAGE_COLOR, values: glance.days.map(() => glance.averageDaily), dash: CHART_DASH.average }]}
+              lines={glance.averageDaily == null ? [] : [{ key: 'avg', color: AVERAGE_COLOR, values: glance.days.map(day => day.average), dash: CHART_DASH.average }]}
               markers={[{ key: 'target', color: TARGET_COLOR, values: glance.days.map(day => day.target) }]}
               xLabel={day => Number(day.date.slice(8))}
               rowLabel={day => `${formatLongDate(day.date, lang, day.date)} · ${formatCurrency(day.income)}`}
@@ -240,7 +240,7 @@ export default function MonthGlancePanel({ lang = 'uz', today, fallbackTarget = 
                 rows: [{ key: 'income', label: day.isToday ? l.today : l.completed, color: day.isToday ? TODAY_COLOR : INCOME_COLOR, value: formatCurrency(day.income) }],
                 footer: [
                   ...(day.target > 0 ? [{ key: 'target', label: l.breakEven, value: compact(day.target) }] : []),
-                  ...(glance.averageDaily != null ? [{ key: 'avg', label: l.avgLine, value: compact(glance.averageDaily) }] : []),
+                  ...(day.average != null ? [{ key: 'avg', label: l.avgLine, value: compact(day.average) }] : []),
                 ],
               })}
             />

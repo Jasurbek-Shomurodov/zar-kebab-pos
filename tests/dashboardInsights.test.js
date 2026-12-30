@@ -55,6 +55,8 @@ test('the month so far uses completed days for its average and compares the same
   assert.equal(glance.incomeToDate, 2700)
   assert.equal(glance.completedDays, 2)
   assert.equal(glance.averageDaily, 1200)
+  // The chart's Average line moves day by day; today is not counted, so it ends on the average shown.
+  assert.deepEqual(glance.days.map(day => day.average), [1500, 1200, 1200])
   assert.equal(glance.forecast, 36000)
   assert.equal(glance.previousSameIncome, 2000)
   assert.equal(glance.sameDaysChangePct, 20)
@@ -73,6 +75,7 @@ test('the month so far uses completed days for its average and compares the same
 test('on the first of the month there is no average, forecast or comparison yet', () => {
   const glance = buildMonthGlance({ dailyRows: [{ date: '2026-11-01', cafe_income: 400 }], today: '2026-11-01' })
   assert.equal(glance.averageDaily, null)
+  assert.deepEqual(glance.days.map(day => day.average), [null])
   assert.equal(glance.forecast, null)
   assert.equal(glance.sameDaysChangePct, null)
   assert.equal(glance.spentThisMonth, null)

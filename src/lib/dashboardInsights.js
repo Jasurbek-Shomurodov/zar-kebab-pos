@@ -5,7 +5,7 @@
 // migration 286, monthly spending from 261) and only draw the result. Money
 // is never recomputed here: every amount is a sum of the shared helpers' totals.
 
-import { listIsoDates } from './accountingAnalysis.js'
+import { buildRunningAverageIncome, listIsoDates } from './accountingAnalysis.js'
 import { isoWeekday } from './sheetKit.js'
 
 const sum = values => values.reduce((total, value) => total + (Number(value) || 0), 0)
@@ -105,6 +105,10 @@ export function buildMonthGlance({ dailyRows = [], spending = null, otherIncome 
   const completed = days.filter(day => !day.isToday)
   const completedIncome = sum(completed.map(day => day.income))
   const averageDaily = completed.length ? Math.round(completedIncome / completed.length) : null
+  // The average as it stood after each completed day. Today is not counted yet,
+  // so it holds the latest average (null on the 1st, before any day is complete).
+  const runningAverage = buildRunningAverageIncome(completed, Object.fromEntries(income))
+  days.forEach((day, index) => { day.average = day.isToday ? averageDaily : runningAverage[index] })
   const monthLength = daysInMonthOf(monthStart)
   // Last month's same calendar days that are complete this month (1st to yesterday).
   const previousDays = listIsoDates(previousStart, `${previousStart.slice(0, 8)}${String(daysInMonthOf(previousStart)).padStart(2, '0')}`)
