@@ -85,7 +85,7 @@ import { formatCurrency, formatCurrencyWithPercentage } from '../lib/formatCurre
 import { formatLongDate } from '../lib/dateFormat'
 import { collectPagedRows } from '../lib/orderHistory'
 import { useCarryMonths } from '../lib/monthCarry'
-import CarryLines from '../components/CarryLines'
+import LeftTile from '../components/analysis/LeftTile'
 import { buildOwnerProfitOverview, loadOwnerProfitData } from '../lib/ownerProfit'
 import { buildPeriodHighlights } from '../lib/dashboardInsights'
 import { L, HELP } from '../components/analysis/analysisText'
@@ -975,9 +975,7 @@ export default function AccountingAnalysis() {
               <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3">
                 <TotalTile lang={lang} help="moneyIn" label={l.moneyIn} value={indicators.moneyIn} change={getPercentChange(indicators.moneyIn, previousIndicators.moneyIn)} goodWhenUp vsLabel={l.vsPrevious} tone="green" />
                 <TotalTile lang={lang} help="spent" label={l.spent} value={indicators.spent} change={getPercentChange(indicators.spent, previousIndicators.spent)} goodWhenUp={false} vsLabel={l.vsPrevious} tone="orange" />
-                <TotalTile lang={lang} help="left" label={l.left} value={indicators.left} change={getPercentChange(indicators.left, previousIndicators.left)} goodWhenUp vsLabel={l.vsPrevious} tone={indicators.left >= 0 ? 'blue' : 'red'}>
-                  <CarryLines carry={carry} dateFrom={dateFrom} own={indicators.left} withInvestor lang={lang} />
-                </TotalTile>
+                <LeftTile carry={carry} dateFrom={dateFrom} own={indicators.left} change={getPercentChange(indicators.left, previousIndicators.left)} l={l} lang={lang} />
               </div>
 
               <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">

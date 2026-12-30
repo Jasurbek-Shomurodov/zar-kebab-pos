@@ -86,7 +86,7 @@ export function useCarryMonths(today, { enabled = true, withFees = false, reload
 }
 
 export const CARRY_LABELS = {
-  uz: { from: 'Oldingi oylardan (2026-yil sentabrdan)', total: 'Oldingi oylar bilan', noInvestor: 'Investor yordamisiz.', failed: 'Oldingi oylar qoldig‘ini yuklab bo‘lmadi. Sahifani yangilang.' },
-  ru: { from: 'С прошлых месяцев (с сентября 2026)', total: 'Вместе с прошлыми месяцами', noInvestor: 'Без поддержки инвестора.', failed: 'Не удалось загрузить остаток прошлых месяцев. Обновите страницу.' },
-  en: { from: 'From earlier months (since September 2026)', total: 'Together with earlier months', noInvestor: 'Without investor support.', failed: 'Could not load what earlier months carried over. Refresh the page.' },
+  uz: { from: 'Oldingi oylardan (2026-yil sentabrdan)', total: 'Oldingi oylar bilan', noInvestor: 'Investor yordamisiz.', own: 'Shu davr', earlier: 'oldingi oylar', failed: 'Oldingi oylar qoldig‘ini yuklab bo‘lmadi. Sahifani yangilang.' },
+  ru: { from: 'С прошлых месяцев (с сентября 2026)', total: 'Вместе с прошлыми месяцами', noInvestor: 'Без поддержки инвестора.', own: 'Этот период', earlier: 'прошлые месяцы', failed: 'Не удалось загрузить остаток прошлых месяцев. Обновите страницу.' },
+  en: { from: 'From earlier months (since September 2026)', total: 'Together with earlier months', noInvestor: 'Without investor support.', own: 'This period', earlier: 'earlier months', failed: 'Could not load what earlier months carried over. Refresh the page.' },
 }
