@@ -426,7 +426,7 @@ function InternalAppRoutes({ adminHost = false }) {
           <LazyProtectedRoute><CheckinQr /></LazyProtectedRoute>
         } />
 
-        {/* An AI agent asks to connect (MCP). The page itself accepts only the read-only Viewer account. */}
+        {/* An AI agent asks to connect (MCP). The page itself accepts any active staff account. */}
         <Route path="/oauth/consent" element={
           <LazyProtectedRoute><AgentAccess /></LazyProtectedRoute>
         } />

@@ -3,7 +3,7 @@
 // add but never edit. A purchase is shown first and saved on a second, confirmed
 // call; the same details always carry the same request key, so a repeat never saves
 // twice. The image then goes to the Investor group, as for an entry made in the POS.
-import { createHash } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import {
   BAZAAR_ENTRY_PAYMENT_METHODS, BAZAAR_UNITS, calculateBazaarNormalTotal, isBazaarLinePriceFarFromEstimate, normalizeBazaarProductKey,
   normalizeBazaarText, validateBazaarPurchase,
@@ -104,6 +104,14 @@ function requestKey(...parts) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }
 
+/** Proves that exactly this purchase was shown first: only the preview gives it out. */
+const previewCode = (secret, key) => createHmac('sha256', secret).update(`bazaar-preview:${key}`).digest('hex').slice(0, 24)
+
+function isPreviewCode(value, expected) {
+  const given = Buffer.from(String(value || ''))
+  return given.length === expected.length && timingSafeEqual(given, Buffer.from(expected))
+}
+
 async function samePurchases(dbClient, payload) {
   const { data, error } = await dbClient.from('bazaar_purchases')
     .select('request_key,purchase_date,bazaar_purchase_items(product_key,quantity,line_total)')
@@ -122,7 +130,7 @@ function saveError(error) {
   return new DatasetQueryError('It is not known whether the purchase was saved. Call again with exactly the same details: it will not be saved twice.')
 }
 
-export async function addBazaarPurchase({ dbClient, profile }, input, { today, notify }) {
+export async function addBazaarPurchase({ dbClient, profile }, input, { today, notify, secret }) {
   // The date is part of the request key: a repeat after midnight must not become another purchase.
   if (input.confirmed && !input.date) {
     throw new DatasetQueryError('Nothing was saved. Give `date` as well: the purchase date the person saw in the preview.')
@@ -169,7 +177,7 @@ export async function addBazaarPurchase({ dbClient, profile }, input, { today, n
   }
 
   const firstKey = requestKey(profile.id, payload)
-  const secondKey = requestKey(profile.id, payload, 'second')
+  const key = input.secondIdenticalPurchase ? requestKey(profile.id, payload, 'second') : firstKey
   const same = await samePurchases(dbClient, payload)
   const saved = same.some(row => row.request_key === firstKey)
   // Someone already entered exactly this: in the POS, or with another agent or note.
@@ -180,16 +188,20 @@ export async function addBazaarPurchase({ dbClient, profile }, input, { today, n
     return {
       saved: false,
       purchase,
-      ...(duplicate ? { possibleDuplicate: 'A purchase with exactly these lines is already saved for this date. Ask whether this is a second one.' } : {}),
-      next: 'Show the person every line, the total, the date, the payment method and the buyer. Only after a clear yes, call again with the same details, this `date` included, and confirmed: true.',
+      previewCode: previewCode(secret, key),
+      ...(duplicate ? { possibleDuplicate: 'A purchase with exactly these lines is already saved for this date. Ask whether this is a second one; if so, preview it again with secondIdenticalPurchase: true.' } : {}),
+      next: 'Show the person every line, the total, the date, the payment method and the buyer. Only after a clear yes, call again with the same details, this `date` and `previewCode` included, and confirmed: true.',
     }
   }
+  if (!isPreviewCode(input.previewCode, previewCode(secret, key))) {
+    throw new DatasetQueryError('Nothing was saved. These are not the details the person saw. Call again without `confirmed`, show the new preview, and use its `previewCode` after a yes.')
+  }
   if (others && !saved && !input.secondIdenticalPurchase) {
-    throw new DatasetQueryError('Nothing was saved. A purchase with exactly these lines is already saved for this date. If the person says this is a second one, call again with secondIdenticalPurchase: true.')
+    throw new DatasetQueryError('Nothing was saved. A purchase with exactly these lines is already saved for this date. If the person says this is a second one, preview it again with secondIdenticalPurchase: true.')
   }
 
   const { data, error } = await dbClient.rpc('agent_save_bazaar_purchase', {
-    payload: { ...payload, request_key: input.secondIdenticalPurchase ? secondKey : firstKey },
+    payload: { ...payload, request_key: key },
   })
   if (error) throw saveError(error)
 

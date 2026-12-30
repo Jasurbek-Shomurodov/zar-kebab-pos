@@ -163,7 +163,7 @@ export function withoutSalaryDetail(table) {
   return { ...table, rows: [...table.rows.filter(row => !isSalary(row)), merged].sort((a, b) => b.amount - a.amount) }
 }
 
-function buildServer(ctx, createLoader, limits, notifyBazaar) {
+function buildServer(ctx, createLoader, limits, bazaarEntry) {
   const guarded = run => explained(input => limits(ctx.profile.id, () => run(input)))
   const canAddBazaar = canEditFeature(ctx.profile, 'bazaar')
   const server = new McpServer({ name: 'zar-kebab-pos', version: '1.0.0' }, { instructions: instructions(canAddBazaar) })
@@ -235,8 +235,8 @@ function buildServer(ctx, createLoader, limits, notifyBazaar) {
       description: [
         `Add one Daily Bazaar purchase to the POS: ingredients bought, quantities and the exact amount paid. Today is ${ctx.today}. It becomes an expense in Accounting, and an image of it goes to the owner's Telegram group, marked as added by an agent.`,
         'Use it only when the person asks to enter a purchase, with the amounts they gave: never guess a quantity, an amount or the payment method, ask instead.',
-        'Always call it first without `confirmed`: nothing is saved and you get the purchase as it will be entered. Show it to the person, and only after a clear yes call it again with the same details, the previewed `date` included, and `confirmed: true`.',
-        'Ingredients come from the POS list; when a name is not found, the answer contains the list. A saved purchase can be corrected or deleted only in the POS.',
+        'Always call it first without `confirmed`: nothing is saved and you get the purchase as it will be entered. Show it to the person, and only after a clear yes call it again with the same details, the previewed `date` and `previewCode` included, and `confirmed: true`.',
+        'Ingredients come from the POS list; when a name is not found, the answer contains the list. A saved purchase can be corrected or deleted only in the POS. At most 10 purchases and 30 000 000 UZS in 24 hours can be added this way.',
       ].join('\n'),
       inputSchema: z.object({
         date: z.string().max(10).optional().describe('Purchase date, YYYY-MM-DD. Defaults to today in the preview, required with `confirmed`; earlier dates only up to 3 days back.'),
@@ -251,10 +251,11 @@ function buildServer(ctx, createLoader, limits, notifyBazaar) {
           note: z.string().max(500).optional(),
         })).min(1).max(MAX_ENTRY_LINES),
         confirmed: z.boolean().optional().describe('true only after the person has seen the purchase and said yes.'),
-        secondIdenticalPurchase: z.boolean().optional().describe('true only when the person says this is a second purchase with exactly the same lines on the same date.'),
+        previewCode: z.string().max(64).optional().describe('The code from the preview of exactly this purchase; required with `confirmed`.'),
+        secondIdenticalPurchase: z.boolean().optional().describe('true only when the person says this is a second purchase with exactly the same lines on the same date. Give it in the preview as well.'),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    }, guarded(input => addBazaarPurchase(ctx, input, { today: ctx.today, notify: notifyBazaar })))
+    }, guarded(input => addBazaarPurchase(ctx, input, { today: ctx.today, ...bazaarEntry })))
   }
 
   page(['ingredients'], 'get_ingredients', {
@@ -364,7 +365,7 @@ export function createZarMcp({
           return authorize()
         })
         if (!ctx) return unauthorized(request)
-        const handler = createMcpHandler(() => buildServer(ctx, createLoader, limits, notifyBazaar), {
+        const handler = createMcpHandler(() => buildServer(ctx, createLoader, limits, { notify: notifyBazaar, secret: gatewaySecret(env) }), {
           maxRequestBodySize: MAX_BODY_BYTES,
           // Nothing here ever changes mid-session, and a held-open stream would keep the function running.
           maxSubscriptions: 0,

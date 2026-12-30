@@ -1308,6 +1308,10 @@ export default {
   {
    "filename": "325_agent_bazaar_entry.sql",
    "sha256": "bfbf6cc2a8edc091f1ba03efe0153c8f693b24e504ee78d55b3dab8d96cc2040"
+  },
+  {
+   "filename": "326_agent_security.sql",
+   "sha256": "cc4f0e122953237e1dd1852db85171446c5720de94e54fa0899fc8351414162e"
   }
  ],
  "functions": [
@@ -2343,8 +2347,23 @@ export default {
   },
   {
    "name": "agent_save_bazaar_purchase",
-   "filename": "325_agent_bazaar_entry.sql",
-   "md5": "d1cc3970a0b69cc8c11d436d77d5f27b"
+   "filename": "326_agent_security.sql",
+   "md5": "b15e2e1c6443687ecf2f8852d6c78128"
+  },
+  {
+   "name": "require_owner_for_agent_connections",
+   "filename": "326_agent_security.sql",
+   "md5": "034eb7669526b4afcf6848c2732d05ec"
+  },
+  {
+   "name": "list_agent_connections",
+   "filename": "326_agent_security.sql",
+   "md5": "f260867e47d43e9d43c5ec73d1408fca"
+  },
+  {
+   "name": "disconnect_agent",
+   "filename": "326_agent_security.sql",
+   "md5": "2901ff301ab0c33904de142f562fcbf9"
   }
  ]
 }

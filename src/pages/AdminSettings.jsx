@@ -11,6 +11,7 @@ import { runDbHealthChecks } from '../lib/dbHealth'
 import { formatMoneyInput, normalizeMoneyInput } from '../lib/moneyInput'
 import { canEditFeature } from '../lib/permissions'
 import AttendanceQrAccessSettings from '../components/AttendanceQrAccessSettings'
+import AgentConnections from '../components/AgentConnections'
 import PlannedExpenseSettings from '../components/PlannedExpenseSettings'
 import BreakEvenTargetHistoryDialog from '../components/BreakEvenTargetHistoryDialog'
 import DailyBreakEvenBreakdown from '../components/DailyBreakEvenBreakdown'
@@ -870,6 +871,8 @@ export default function AdminSettings() {
               </SettingRow>
               </Section>
             )}
+
+            {isOwner && <AgentConnections lang={lang} />}
 
             {(
               <Section title={l.systemHealth}>

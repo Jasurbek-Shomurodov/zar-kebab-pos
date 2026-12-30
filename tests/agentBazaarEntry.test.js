@@ -33,6 +33,12 @@ async function setup() {
     create function auth.uid() returns uuid language sql as $$ select '${OWNER}'::uuid $$;
     grant usage on schema auth to authenticated;
     create table auth.oauth_clients (id uuid primary key, client_name text);
+    create table auth.sessions (id serial, user_id uuid, oauth_client_id uuid, created_at timestamptz default now(), refreshed_at timestamp, not_after timestamptz);
+    create table auth.oauth_consents (user_id uuid, client_id uuid, revoked_at timestamptz);
+    create schema storage; create table storage.objects (bucket_id text);
+    create policy "Public can read menu images" on storage.objects for select using (true);
+    create policy "Authenticated users can upload menu images" on storage.objects for insert to authenticated with check (true);
+    create policy "Authenticated users can update menu images" on storage.objects for update to authenticated using (true);
     insert into auth.oauth_clients values ('${CLIENT}', ' Chat
 GPT ');
     create table public.permission (granted boolean); insert into public.permission values (true);
@@ -81,6 +87,9 @@ GPT ');
   const sql = read('migrations/325_agent_bazaar_entry.sql')
   await db.exec(sql)
   await db.exec(sql)
+  const security = read('migrations/326_agent_security.sql')
+  await db.exec(security)
+  await db.exec(security)
   return db
 }
 
@@ -128,6 +137,13 @@ function clientFor(db) {
 const count = async (db, table) => (await db.query(`select count(*)::int as n from public.${table}`)).rows[0].n
 const INPUT = { payment: 'cash', items: [{ ingredient: 'piyoz', quantity: 10, unit: 'kg', totalPaid: 35000 }, { ingredient: 'SABZI', quantity: 500, unit: 'g', totalPaid: 4000 }] }
 
+/** An agent that behaves: the preview first, then the same details with its code. */
+const confirming = call => async input => {
+  if (!input.confirmed) return call(input)
+  const preview = await call({ ...input, confirmed: undefined })
+  return call({ ...input, previewCode: preview.previewCode })
+}
+
 test('an agent token can write through one function only, and only through the MCP server', async t => {
   const db = await setup()
   t.after(() => db.close())
@@ -162,8 +178,8 @@ test('a purchase is shown first, saved once after a yes, and its image is sent',
   t.after(() => db.close())
   const sent = []
   let delivery = { ok: true, status: 'sent' }
-  const add = input => addBazaarPurchase({ dbClient: clientFor(db), profile: { id: OWNER } }, input,
-    { today: TODAY, notify: async (...args) => { sent.push(args); return delivery } })
+  const add = confirming(input => addBazaarPurchase({ dbClient: clientFor(db), profile: { id: OWNER } }, input,
+    { today: TODAY, secret, notify: async (...args) => { sent.push(args); return delivery } }))
 
   const preview = await add(INPUT)
   assert.equal(preview.saved, false)
@@ -196,7 +212,7 @@ test('unclear input is refused with what to ask, and nothing is saved', async t 
   const db = await setup()
   t.after(() => db.close())
   const client = clientFor(db)
-  const add = (input, dbClient = client) => addBazaarPurchase({ dbClient, profile: { id: OWNER } }, { ...INPUT, date: TODAY, confirmed: true, ...input }, { today: TODAY, notify: async () => ({ ok: true }) })
+  const add = (input, dbClient = client) => confirming(given => addBazaarPurchase({ dbClient, profile: { id: OWNER } }, given, { today: TODAY, secret, notify: async () => ({ ok: true }) }))({ ...INPUT, date: TODAY, confirmed: true, ...input })
   const line = extra => ({ items: [{ ...INPUT.items[0], ...extra }] })
 
   await assert.rejects(add(line({ ingredient: 'Mango' })), /"Mango" is not in the ingredient list[\s\S]*Only an owner[\s\S]*Piyoz \(kg\)/)
@@ -215,6 +231,70 @@ test('unclear input is refused with what to ask, and nothing is saved', async t 
   const far = await add({ ...line({ totalPaid: 350000 }), confirmed: false, buyer: 'ali' })
   assert.match(far.purchase.items[0].warning, /far from usual/)
   assert.equal(far.purchase.buyer, 'Buyer Ali')
+})
+
+test('only the purchase that was shown can be saved', async t => {
+  const db = await setup()
+  t.after(() => db.close())
+  const add = (input, id = OWNER, key = secret) => addBazaarPurchase({ dbClient: clientFor(db), profile: { id } }, { ...INPUT, date: TODAY, ...input }, { today: TODAY, secret: key, notify: async () => ({ ok: true }) })
+  const { previewCode } = await add({})
+  const changed = { items: [{ ...INPUT.items[0], totalPaid: 350000 }, INPUT.items[1]] }
+  for (const attempt of [{}, { previewCode: 'guess' }, { previewCode, payment: 'card' }, { previewCode, ...changed }]) {
+    await assert.rejects(add({ ...attempt, confirmed: true }), /not the details the person saw/)
+  }
+  await assert.rejects(add({ previewCode, confirmed: true }, BUYER), /not the details/)
+  await assert.rejects(add({ previewCode, confirmed: true }, OWNER, 'other'), /not the details/)
+  assert.equal(await count(db, 'expenses'), 0)
+  assert.equal((await add({ previewCode, confirmed: true })).saved, true)
+  // The code of the first purchase does not open the way to a second one.
+  await assert.rejects(add({ previewCode, confirmed: true, secondIdenticalPurchase: true }), /not the details/)
+  assert.equal(await count(db, 'expenses'), 1)
+})
+
+test('an agent can add at most 10 purchases and 30 million in 24 hours; people are not limited', async t => {
+  const db = await setup()
+  t.after(() => db.close())
+  const save = (n, total, name = 'agent_save_bazaar_purchase', options) => asRequest(db, `select public.${name}($1::jsonb) as saved`, [JSON.stringify({
+    request_key: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, purchase_date: TODAY, payment_method: 'cash', buyer_profile_id: BUYER,
+    items: [{ product_key: 'piyoz', product_name: 'Piyoz', category: 'vegetables', unit: 'kg', quantity: 1, line_total: total }],
+  })], options)
+  await save(100, 90000000, 'save_bazaar_purchase', { claims: APP })
+  await assert.rejects(save(1, 30000001), /at most 10 purchases/)
+  for (let n = 1; n <= 10; n += 1) await save(n, 1000)
+  await assert.rejects(save(11, 1000), /at most 10 purchases/)
+  assert.equal(await count(db, 'expenses'), 11, 'a refused purchase leaves nothing behind')
+  assert.equal((await save(3, 1000))[0].saved.idempotent_replay, true)
+  await db.exec("update public.bazaar_purchases set created_at = now() - interval '25 hours'")
+  await save(11, 1000)
+})
+
+test('an owner sees connected agents and cuts one off; nobody else can', async t => {
+  const db = await setup()
+  t.after(() => db.close())
+  const OTHER = '00000000-0000-4000-8000-0000000000c2'
+  await db.exec(`
+    insert into auth.oauth_clients values ('${OTHER}', 'Claude');
+    insert into auth.sessions (user_id, oauth_client_id) values ('${BUYER}', '${CLIENT}'), ('${BUYER}', '${CLIENT}'), ('${BUYER}', '${OTHER}'), ('${BUYER}', null);
+    insert into auth.oauth_consents values ('${BUYER}', '${CLIENT}', null), ('${BUYER}', '${OTHER}', null);
+  `)
+  const list = 'select * from public.list_agent_connections()'
+  const cut = [`select public.disconnect_agent('${BUYER}', '${CLIENT}')`, []]
+  const app = { claims: APP, path: '/rpc/x' }
+  const rows = await asRequest(db, list, [], app)
+  assert.deepEqual(rows.map(row => [row.account_name, row.agent_name.replace(/\s+/g, ' ').trim()]).sort(), [['Buyer Ali', 'Chat GPT'], ['Buyer Ali', 'Claude']])
+
+  await assert.rejects(asRequest(db, list, []), /Only an owner/)
+  await assert.rejects(asRequest(db, ...cut, { path: '/rpc/disconnect_agent' }), /Only an owner|read-only/)
+  await db.exec(`update public.profiles set role = 'admin' where id = '${OWNER}'`)
+  await assert.rejects(asRequest(db, list, [], app), /Only an owner/)
+  await assert.rejects(asRequest(db, ...cut, app), /Only an owner/)
+  await db.exec(`update public.profiles set role = 'owner' where id = '${OWNER}'`)
+
+  await asRequest(db, ...cut, app)
+  assert.deepEqual((await db.query('select oauth_client_id as id from auth.sessions order by id')).rows, [{ id: OTHER }, { id: null }])
+  assert.deepEqual((await db.query('select client_id from auth.oauth_consents where revoked_at is null')).rows, [{ client_id: OTHER }])
+  assert.deepEqual((await db.query('select policyname from pg_policies where schemaname = $1', ['storage'])).rows, [{ policyname: 'Public can read menu images' }])
+  assert.match(read('src/pages/AdminSettings.jsx'), /isOwner && <AgentConnections/)
 })
 
 test('the tool tells agents that it writes, and what to do first', async () => {
