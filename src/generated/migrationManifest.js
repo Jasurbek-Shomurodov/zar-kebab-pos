@@ -1312,6 +1312,10 @@ export default {
   {
    "filename": "326_agent_security.sql",
    "sha256": "cc4f0e122953237e1dd1852db85171446c5720de94e54fa0899fc8351414162e"
+  },
+  {
+   "filename": "327_catering_income_sep_dec_2026.sql",
+   "sha256": "fe7a36669580f6142b03096bf37fe8f00e9e56d99383345e6798b4035ddd11db"
   }
  ],
  "functions": [
