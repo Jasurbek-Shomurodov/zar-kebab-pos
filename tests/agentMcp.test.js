@@ -150,7 +150,7 @@ test('an agent gets exactly the pages of its account in Team access', async () =
     loyalty: ['get_loyalty_cards'],
     expenses: ['get_data', 'get_salaries'],
     financial_analysis: [], // needs Accounting too
-    bazaar: ['get_bazaar_purchases'],
+    bazaar: ['add_bazaar_purchase', 'get_bazaar_purchases'],
     ingredients: ['get_ingredients'],
     inventory: ['get_inventory'],
     tech_cards: ['get_tech_cards'],
@@ -167,6 +167,7 @@ test('an agent gets exactly the pages of its account in Team access', async () =
   for (const [key, tools] of Object.entries(byPage)) {
     assert.deepEqual(await names('admin', [key]), [...always, ...tools].sort(), key)
   }
+  assert.deepEqual(await names('viewer', ['bazaar']), [...always, 'get_bazaar_purchases'].sort(), 'only owners and admins enter purchases')
   assert.deepEqual(await names('viewer', ['audit']), always, 'the database gives the audit log to owners and admins only')
 })
 

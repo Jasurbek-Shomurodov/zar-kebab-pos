@@ -4,15 +4,18 @@ import { AlertTriangle, Bot, Loader2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useApp } from '../store/AppContext'
 import { supabase } from '../lib/supabase'
+import { canEditFeature } from '../lib/permissions'
 import { canConnectAgent, isKnownAgentAddress, redirectHost } from '../lib/agentAccess'
 import { Shimmer } from '../components/PageShimmer'
 
 const L = {
   uz: {
     title: 'AI agentni ulash',
-    asks: '{name} Zar Kebab ma’lumotlarini o‘qimoqchi.',
+    asks: '{name} Zar Kebab POS’ga ulanmoqchi.',
     can: 'Hisobingiz POS’da ocha oladigan sahifalarni ko‘radi. Ruxsat bo‘lsa, bunga xodimlar maoshi, xarajatlar, foyda, retseptlar va mijozlar ismi ham kiradi.',
-    cannot: 'Hech narsani o‘zgartira olmaydi. Telefon raqamlari va email manzillari yuborilmaydi.',
+    cannot: 'Hech narsani o‘zgartira olmaydi.',
+    bazaar: 'Sizning nomingizdan yangi bozorlik qo‘sha oladi. Boshqa hech narsani o‘zgartira yoki o‘chira olmaydi.',
+    hidden: 'Telefon raqamlari va email manzillari yuborilmaydi.',
     shared: 'Agent o‘qigan ma’lumot uning kompaniyasiga yuboriladi. Faqat hozir o‘zingiz ulayotgan agentga ruxsat bering.',
     account: 'Hisob', returns: 'Qaytish manzili', approve: 'Ruxsat berish', deny: 'Rad etish',
     wrongTitle: 'Bu hisob mos emas',
@@ -24,9 +27,11 @@ const L = {
   },
   ru: {
     title: 'Подключение ИИ-агента',
-    asks: '{name} хочет читать данные Zar Kebab.',
+    asks: '{name} хочет подключиться к POS Zar Kebab.',
     can: 'Увидит те страницы, которые ваш аккаунт открывает в POS. При наличии доступа это и зарплаты сотрудников, расходы, прибыль, рецепты и имена клиентов.',
-    cannot: 'Ничего не сможет изменить. Номера телефонов и адреса почты не передаются.',
+    cannot: 'Ничего не сможет изменить.',
+    bazaar: 'Сможет добавлять новые закупки на базаре от вашего имени. Изменить или удалить ничего не сможет.',
+    hidden: 'Номера телефонов и адреса почты не передаются.',
     shared: 'Всё, что прочитает агент, получит его компания. Разрешайте только агенту, которого подключаете сейчас сами.',
     account: 'Аккаунт', returns: 'Адрес возврата', approve: 'Разрешить', deny: 'Отклонить',
     wrongTitle: 'Этот аккаунт не подходит',
@@ -38,9 +43,11 @@ const L = {
   },
   en: {
     title: 'Connect an AI agent',
-    asks: '{name} wants to read Zar Kebab data.',
+    asks: '{name} wants to connect to the Zar Kebab POS.',
     can: 'It can see the pages your account can open in the POS. With access, that includes staff salaries, expenses, profit, recipes and customer names.',
-    cannot: 'It cannot change anything. Phone numbers and email addresses are not sent.',
+    cannot: 'It cannot change anything.',
+    bazaar: 'It can add new bazaar purchases in your name. It cannot change or delete anything else.',
+    hidden: 'Phone numbers and email addresses are not sent.',
     shared: 'Whatever the agent reads goes to its company. Approve only an agent you are connecting yourself right now.',
     account: 'Account', returns: 'Returns to', approve: 'Allow', deny: 'Deny',
     wrongTitle: 'This account cannot be used',
@@ -169,7 +176,8 @@ export default function AgentAccess() {
             <p className="mt-3 text-sm font-medium [overflow-wrap:anywhere]">{l.asks.replace('{name}', () => request.client?.name || 'AI')}</p>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm">
               <li>{l.can}</li>
-              <li>{l.cannot}</li>
+              <li>{canEditFeature(profile, 'bazaar') ? l.bazaar : l.cannot}</li>
+              <li>{l.hidden}</li>
               <li>{l.shared}</li>
             </ul>
             <dl className="mt-3 divide-y divide-[#e4e1de]">

@@ -37,6 +37,7 @@ test('image-rendering functions ship only the Noto Sans TTFs fontconfig reads', 
     'api/telegram/employee-notification.js',
     'api/telegram/daily-salary.js',
     'api/google-reviews/run.js',
+    'api/assistant/index.js', // the bazaar image for purchases entered by an agent
   ]
   for (const name of fontUsers) {
     assert.equal(

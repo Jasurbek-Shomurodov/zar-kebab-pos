@@ -55,6 +55,7 @@ const EXPENSE_COPY = {
     vendor: 'Yetkazuvchi yoki oluvchi',
     description: 'Izoh',
     addedBy: 'Kiritgan',
+    viaAgent: 'AI agent orqali',
     normalTotal: 'Odatiy narx bo‘yicha jami',
     difference: 'Farq',
     paid: 'To‘langan',
@@ -68,6 +69,7 @@ const EXPENSE_COPY = {
     vendor: 'Поставщик или получатель',
     description: 'Описание',
     addedBy: 'Добавил(а)',
+    viaAgent: 'через ИИ-агента',
     normalTotal: 'Итого по обычной цене',
     difference: 'Разница',
     paid: 'Оплачено',
@@ -81,6 +83,7 @@ const EXPENSE_COPY = {
     vendor: 'Supplier or recipient',
     description: 'Description',
     addedBy: 'Added by',
+    viaAgent: 'via AI agent',
     normalTotal: 'Normal-price total',
     difference: 'Difference',
     paid: 'Paid',
@@ -135,6 +138,8 @@ export function buildInvestorExpenseGroupMessage(expense, language = 'ru', month
   if (expense?.actor_name || expense?.created_by_name) {
     lines.push(`${copy.addedBy}: ${escapeTelegramHtml(expense.actor_name || expense.created_by_name)}`)
   }
+  // Entered through the MCP server (325): the name is what the agent calls itself.
+  if (expense?.added_via) lines.push(`🤖 ${copy.viaAgent}: <b>${escapeTelegramHtml(expense.added_via)}</b>`)
   if (bazaarPurchase) {
     const normalized = normalizeBazaarPurchase(bazaarPurchase)
     for (const [index, item] of normalized.items.entries()) {

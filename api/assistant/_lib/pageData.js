@@ -130,7 +130,7 @@ export async function loadLoyalty(dbClient, input) {
 export async function loadBazaar(dbClient, input) {
   const period = periodOf(input, MAX_ORDER_RANGE_DAYS)
   const purchases = (await rows(() => dbClient.from('bazaar_purchases')
-    .select('id,purchase_date,payment_method,buyer_name,notes,total_amount,bazaar_purchase_items(id,product_key,product_name,category,quantity,unit,line_total,sort_order,notes)')
+    .select('id,purchase_date,payment_method,buyer_name,notes,total_amount,added_via,bazaar_purchase_items(id,product_key,product_name,category,quantity,unit,line_total,sort_order,notes)')
     .gte('purchase_date', period.from).lte('purchase_date', period.to))).map(normalizeBazaarPurchase)
   const products = new Map()
   for (const item of purchases.flatMap(purchase => purchase.items)) {
@@ -154,6 +154,7 @@ export async function loadBazaar(dbClient, input) {
         payment: purchase.payment_method,
         total: getBazaarPurchaseTotal(purchase),
         note: purchase.notes || null,
+        addedByAgent: purchase.added_via || null,
         items: purchase.items.map(item => ({ product: item.product_name, quantity: number(item.quantity), unit: item.unit, total: number(item.line_total) })),
       })),
   }

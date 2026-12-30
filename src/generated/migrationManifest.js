@@ -1304,6 +1304,10 @@ export default {
   {
    "filename": "324_agent_guard_restaurant_tables.sql",
    "sha256": "64d43d69b0795f26d9a1433abd0124e22f495be6e2040262c9efba5a417dc26c"
+  },
+  {
+   "filename": "325_agent_bazaar_entry.sql",
+   "sha256": "bfbf6cc2a8edc091f1ba03efe0153c8f693b24e504ee78d55b3dab8d96cc2040"
   }
  ],
  "functions": [
@@ -2324,8 +2328,8 @@ export default {
   },
   {
    "name": "restrict_agent_tokens",
-   "filename": "319_agent_tokens_read_only.sql",
-   "md5": "fcdecfe6898f67f851c52648d93832d7"
+   "filename": "325_agent_bazaar_entry.sql",
+   "md5": "74c24b9df9984be1544ea067183a5469"
   },
   {
    "name": "agent_request_allowed",
@@ -2336,6 +2340,11 @@ export default {
    "name": "agent_token_is_read_only",
    "filename": "319_agent_tokens_read_only.sql",
    "md5": "63f8e453409506a2d44db2373a7fdde7"
+  },
+  {
+   "name": "agent_save_bazaar_purchase",
+   "filename": "325_agent_bazaar_entry.sql",
+   "md5": "d1cc3970a0b69cc8c11d436d77d5f27b"
   }
  ]
 }

@@ -87,6 +87,7 @@ const PURCHASE_COLUMNS = `
   entry_source,
   created_by,
   created_by_name,
+  added_via,
   created_at,
   updated_at,
   bazaar_purchase_items (
@@ -122,6 +123,7 @@ const EN = {
   entryHint: 'One entry should use one payment method. Add another entry when payment methods differ.',
   purchaseDate: 'Purchase date',
   buyer: 'Buyer',
+  viaAgent: 'Added by AI agent',
   selectBuyer: 'Select an employee',
   payment: 'Payment method',
   notes: 'Entry notes',
@@ -258,7 +260,7 @@ const LABELS = {
     entry: 'Yangi yozuv', history: 'Tarix', analytics: 'Tahlil', ingredientCatalog: 'Masalliqlar va odatiy narxlar',
     newEntry: 'Yangi bozor yozuvi', editEntry: 'Bozor yozuvini tahrirlash',
     entryHint: 'Bitta yozuvda bitta to‘lov turidan foydalaning. To‘lov turi boshqacha bo‘lsa, alohida yozuv qo‘shing.',
-    purchaseDate: 'Xarid sanasi', buyer: 'Xarid qilgan', selectBuyer: 'Xodimni tanlang',
+    purchaseDate: 'Xarid sanasi', buyer: 'Xarid qilgan', viaAgent: 'AI agent qo‘shgan', selectBuyer: 'Xodimni tanlang',
     payment: 'To‘lov turi', notes: 'Umumiy izoh', notesPlaceholder: 'Bozor xaridi haqida ixtiyoriy izoh',
     products: 'Kelgan mahsulotlar', productsHint: 'Miqdor va to‘langan summa asosiy ma’lumot. Birlik narxi avtomatik hisoblanadi.',
     priceFarWarning: 'Bu narx taxminiy narxdan ancha farq qiladi va masalliq tannarxi bo‘ladi. Miqdor va summani tekshiring.',
@@ -302,7 +304,7 @@ const LABELS = {
     entry: 'Новая запись', history: 'История', analytics: 'Аналитика', ingredientCatalog: 'Ингредиенты и обычные цены',
     newEntry: 'Новая запись базара', editEntry: 'Изменить запись базара',
     entryHint: 'В одной записи используйте один способ оплаты. Для другого способа создайте новую запись.',
-    purchaseDate: 'Дата покупки', buyer: 'Закупщик', selectBuyer: 'Выберите сотрудника',
+    purchaseDate: 'Дата покупки', buyer: 'Закупщик', viaAgent: 'Добавил ИИ-агент', selectBuyer: 'Выберите сотрудника',
     payment: 'Способ оплаты', notes: 'Общее примечание', notesPlaceholder: 'Необязательный контекст закупки',
     products: 'Поступившие продукты', productsHint: 'Количество и оплаченная сумма — источник истины. Цена за единицу считается автоматически.',
     priceFarWarning: 'Цена сильно отличается от оценочной и станет себестоимостью ингредиента. Проверьте количество и сумму.',
@@ -1489,6 +1491,7 @@ function BazaarHistory({
                   <div className="min-w-0">
                     <p className="font-semibold text-[#22201d]">{formatLongDate(purchase.purchase_date, lang, purchase.purchase_date)}</p>
                     <p className="ws-caption">{purchase.created_by_name || '—'} · {l.itemCount}: {items.length}</p>
+                    {purchase.added_via && <p className="ws-caption">{l.viaAgent}: {purchase.added_via}</p>}
                   </div>
                   <p className="whitespace-nowrap text-sm font-semibold text-[#22201d] tabular-nums"><RollingText text={formatCurrency(total)} /></p>
                 </div>
@@ -1554,6 +1557,7 @@ function BazaarHistory({
                           <p className="max-w-[220px] truncate font-medium text-[#22201d]">
                             {purchase.created_by_name || '—'}
                           </p>
+                          {purchase.added_via && <p className="ws-caption whitespace-nowrap">{l.viaAgent}: {purchase.added_via}</p>}
                           <p className="whitespace-nowrap text-sm font-semibold text-[#22201d] tabular-nums"><RollingText text={formatCurrency(total)} /></p>
                           <span className="ws-badge">
                             <MethodIcon />{bazaarPaymentMethodLabel(purchase.payment_method, lang)}

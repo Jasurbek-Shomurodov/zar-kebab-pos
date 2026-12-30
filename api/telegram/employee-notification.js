@@ -1646,6 +1646,11 @@ async function retractSalaryEventMessages(supabase, eventType, eventId) {
   }
 }
 
+function shortenText(value, limit) {
+  const characters = [...String(value || '')]
+  return characters.length > limit ? `${characters.slice(0, limit - 1).join('')}…` : characters.join('')
+}
+
 async function notifyInvestorExpense(supabase, user, expenseId) {
   const normalizedExpenseId = String(expenseId || '').trim()
   if (!normalizedExpenseId) {
@@ -1724,6 +1729,7 @@ async function notifyInvestorExpense(supabase, user, expenseId) {
           id,
           purchase_date,
           total_amount,
+          added_via,
           bazaar_purchase_items (
             id,
             product_name,
@@ -1752,7 +1758,12 @@ async function notifyInvestorExpense(supabase, user, expenseId) {
         target.language,
       )
       const caption = buildInvestorExpenseGroupMessage(
-        claimed.data,
+        // Telegram refuses a photo whose caption is over 1024 characters.
+        {
+          ...claimed.data,
+          description: shortenText(claimed.data.description, 500),
+          added_via: bazaarPurchase.added_via,
+        },
         target.language,
         monthTotal,
       )

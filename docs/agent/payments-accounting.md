@@ -72,9 +72,9 @@ Migrations `097`, `160`–`163`, `182`.
 - Lines snapshot normal unit price, scaled total, variance (`paid - normal`, positive = above normal); UI/Investor show both.
 - Catalog deletes archive; saved lines stay editable (`317`).
 - Ingredient writes reconcile before retry.
-- ISO dates; server totals. Create retries reuse a request UUID.
+- ISO dates; server totals. Retries reuse a request UUID. Agents add: `325`.
 - Save/edit/delete atomically keeps one linked `products_bazaar` `expenses` row, never a duplicate.
 - Normalize only g→kg, ml→l; never mix counts with weights/volumes.
-- Bazaar history loads only on `/admin/bazaar`.
+- History loads only on `/admin/bazaar`.
 - `210`: see [salary orders](salary-orders.md).
 
