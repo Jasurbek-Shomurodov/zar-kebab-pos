@@ -1,4 +1,14 @@
 {
+  "routes": [
+    {
+      "src": "^/(?!sb/|api/|\\.well-known/|robots\\.txt$).*$",
+      "has": [
+        { "type": "host", "value": "admin.zarkebab.uz" },
+        { "type": "header", "key": "user-agent", "value": ".*(GPTBot|ClaudeBot|anthropic-ai|[Mm]eta-[Ee]xternal[Aa]gent|FacebookBot|Bytespider|TikTokSpider|CCBot|Amazonbot|Google-CloudVertexBot|Reflectionbot|cohere-training|AI2Bot|Diffbot|AhrefsBot|SemrushBot|MJ12bot|DotBot|BLEXBot|DataForSeoBot|Barkrowler|omgili|ImagesiftBot|Timpibot).*" }
+      ],
+      "mitigate": { "action": "deny" }
+    }
+  ],
   "functions": {
     "api/telegram/webhook.js": {
       "includeFiles": "{node_modules/@img/sharp-libvips-linux-x64/**,node_modules/notosans-fontface/fonts/NotoSans-{Regular,Italic,SemiBold,Bold,ExtraBold}.ttf}",
