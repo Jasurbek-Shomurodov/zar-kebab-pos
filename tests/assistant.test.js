@@ -324,3 +324,25 @@ test('quota endpoint needs a session and the assistant keeps no service-role dat
   // The language travels in a header so switching it never refetches the quota or resets the chat.
   assert.doesNotMatch(page, /context:/)
 })
+
+test('models come from the keys alone: Gemini, then Groq, and none without a key', async () => {
+  const provider = async env => {
+    const assistant = createZarAssistant({ env, createUserClient: fakeUserClient().create, quotaStore: { load: async () => [], record: async () => {} }, onError: () => {} })
+    return (await assistant.handle(new Request('http://localhost/api/assistant', { headers: { Authorization: 'Bearer t' } }))).json()
+  }
+  const keys = { GEMINI_API_KEY: 'g', GROQ_API_KEY: 'q', ANTHROPIC_API_KEY: 'a' }
+  const both = await provider(keys)
+  assert.equal(both.provider, 'gemini+groq')
+  assert.deepEqual(both.quota.models.slice(-2).map(({ model }) => model), ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'])
+  assert.deepEqual(await provider({ ...keys, ASSISTANT_PROVIDER: 'anthropic', ASSISTANT_MODEL: 'claude-opus-5-5' }), both, 'the old settings change nothing')
+  assert.equal((await provider({ GEMINI_API_KEY: 'g' })).provider, 'gemini')
+  assert.equal((await provider({})).model, null)
+
+  const unconfigured = createZarAssistant({ env: {}, createUserClient: fakeUserClient().create, onError: () => {} })
+  assert.deepEqual(await (await unconfigured.handle(chatRequest({ Authorization: 'Bearer t' }))).json(), { error: 'NOT_CONFIGURED' })
+
+  // `npm run dev` passes on only the keys vite.config.js lists.
+  const listed = read('vite.config.js')
+  for (const key of Object.keys(keys)) assert.match(listed, new RegExp(`'${key}'`))
+  assert.doesNotMatch(listed, /ASSISTANT_/)
+})

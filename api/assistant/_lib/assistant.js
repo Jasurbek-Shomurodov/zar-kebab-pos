@@ -1,6 +1,6 @@
 import { agentClientId } from '../../_lib/agentToken.js'
 import { createClient } from '@supabase/supabase-js'
-import { AssistantError, createAssistantHandler, providerFromEnv } from 'hoggish-assistant/server'
+import { AssistantError, assistantModels, createAssistantHandler } from 'hoggish-assistant/server'
 import { createSupabaseQuotaStore } from 'hoggish-assistant/supabase'
 import { restaurantTodayStr } from '../../../src/lib/analytics.js'
 import { allowedDatasets } from '../../../src/lib/assistant/datasets.js'
@@ -29,7 +29,7 @@ export function userClient(env, authorization, extraHeaders = {}) {
 }
 
 /**
- * Daily Gemini request counts (migration 251, same table as the library's
+ * Daily Gemini and Groq request counts (migration 251, same table as the library's
  * sql/assistant_model_usage.sql). The service role is used for this table
  * only, never for restaurant data. Built per call so keys added after start-up
  * (Vite loads them late) are picked up.
@@ -89,7 +89,7 @@ export async function authorizeAssistantRequest(request, { createUserClient, all
 export function createZarAssistant({
   env = process.env,
   createUserClient = authorization => userClient(env, authorization),
-  provider = () => providerFromEnv(env),
+  provider = () => assistantModels(env, { task: 'chat' }),
   quotaStore = serviceQuotaStore(env),
   onError,
 } = {}) {

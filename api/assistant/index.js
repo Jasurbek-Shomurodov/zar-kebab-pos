@@ -13,7 +13,7 @@ async function mcpServer() {
 }
 
 /**
- * GET: today's shared Gemini quota. POST: one streamed answer (NDJSON).
+ * GET: today's shared free quota (Gemini, Groq). POST: one streamed answer (NDJSON).
  * With ?mcp=server|metadata: the read-only MCP server for outside AI agents.
  */
 export default function handler(req, res) {

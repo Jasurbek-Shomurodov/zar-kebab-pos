@@ -35,5 +35,5 @@ Read this guide for the `/admin/assistant` chat page, its data tools, Excel expo
 
 ## Providers
 
-- `providerFromEnv`: `ASSISTANT_PROVIDER=gemini` with Zar Kebab's own `GEMINI_API_KEY` (free chain, own quota), or `anthropic` with `ANTHROPIC_API_KEY`. Keys live in Vercel env and `.env.local` only.
-- The library walks the free Gemini chain on 429/404/5xx. No per-model timeout: a silent model stalls the answer until `maxDuration` (120 s).
+- The library chooses the models (`assistantModels`, task `chat`) by key: `GEMINI_API_KEY` (free, first), `GROQ_API_KEY` (backup), `ANTHROPIC_API_KEY` (paid, only as the only key). A set key may get restaurant figures (owner, 2027-01-01). Kept in Vercel env and `.env.local` only.
+- On 429/404/5xx or 30 s of silence the next model answers.
