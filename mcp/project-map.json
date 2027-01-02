@@ -27,9 +27,9 @@
     },
     {
       "name": "account deletion with immutable audit history",
-      "aliases": ["delete user database error", "Team confirm deletion fails"],
-      "path": "migrations/204_preserve_audit_actor_on_account_deletion.sql",
-      "symbol": "accounting_record_audit"
+      "aliases": ["delete user database error", "Team confirm deletion fails", "account used in KPI rule cannot be deleted"],
+      "path": "migrations/329_keep_actor_ids_on_account_deletion.sql",
+      "symbol": "employee_kpi_rules_order_opener_profile_id_fkey"
     },
     {
       "name": "custom ingredient categories",

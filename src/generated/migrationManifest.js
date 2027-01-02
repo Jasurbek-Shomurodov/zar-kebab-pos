@@ -1320,6 +1320,10 @@ export default {
   {
    "filename": "328_owner_profit_carry_forward.sql",
    "sha256": "58a958c1e2cf9f084583dccbfdd41cde62de41ff19187dcb1d24db3b9048af82"
+  },
+  {
+   "filename": "329_keep_actor_ids_on_account_deletion.sql",
+   "sha256": "2757d51cbfaa35774d2df53211bc5aca75c9c5b8d5d2bd7e031508967d9b3aa8"
   }
  ],
  "functions": [

@@ -67,6 +67,7 @@ const L = {
     cancel:      'Bekor qilish',
     deleteHint:  'Hisob butunlay o‘chiriladi. Eski buyurtmalardagi ismlar saqlanadi; qayta ro‘yxatdan o‘tsa, yangi so‘rov sifatida chiqadi.',
     deleteError: 'Foydalanuvchini o‘chirib bo‘lmadi',
+    deleteKpiInUse: names => `Bu akkaunt bo‘yicha KPI hisoblanadi: ${names}. Avval «Xodimlar» bo‘limida KPI uchun boshqa akkaunt tanlang yoki KPI’ni o‘chiring. O‘zgarish kuchga kirgach, akkauntni o‘chirish mumkin.`,
     deleted:     'Foydalanuvchi o‘chirildi',
     access:      'Kirish huquqlari',
     accessHelp:  'Bu foydalanuvchi uchun kerakli funksiyalarni yoqing yoki o‘chiring.',
@@ -119,6 +120,7 @@ const L = {
     cancel:      'Отмена',
     deleteHint:  'Аккаунт будет удалён полностью. Имена в старых заказах сохранятся; повторная регистрация создаст новую заявку.',
     deleteError: 'Не удалось удалить пользователя',
+    deleteKpiInUse: names => `По этому аккаунту считается KPI: ${names}. Сначала выберите другой аккаунт для KPI в разделе «Сотрудники» или отключите KPI. Удалить аккаунт можно после того, как изменение вступит в силу.`,
     deleted:     'Пользователь удалён',
     access:      'Доступы',
     accessHelp:  'Включите или выключите нужные функции для этого пользователя.',
@@ -171,6 +173,7 @@ const L = {
     cancel:      'Cancel',
     deleteHint:  'This permanently removes the account. Old order names stay preserved; registering again creates a new request.',
     deleteError: 'Could not delete user',
+    deleteKpiInUse: names => `This account is used to count KPI for: ${names}. First choose another KPI account in Employees or turn KPI off. You can delete the account once that change takes effect.`,
     deleted:     'User deleted',
     access:      'Feature access',
     accessHelp:  'Enable or disable the features this specific user should have.',
@@ -362,7 +365,11 @@ export default function AdminUsers() {
     const { error } = await deleteProfile(user.id)
     if (error) {
       console.error('[team] account deletion failed:', error)
-      setNotice({ tone: 'error', key: 'deleteError', userId: user.id })
+      if (error.code === 'kpi_account_in_use') {
+        setNotice({ tone: 'error', key: 'deleteKpiInUse', args: [(error.employees || []).join(', ')], userId: user.id })
+      } else {
+        setNotice({ tone: 'error', key: 'deleteError', userId: user.id })
+      }
       setDeleting(null)
       return
     }

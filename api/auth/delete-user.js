@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { getBearerToken, json, methodNotAllowed, readJson } from '../telegram/_lib/http.js'
+import { addSalaryDateDays, getTashkentDate } from '../telegram/_lib/salaryMessages.js'
 
 const PRIMARY_OWNER_EMAIL = 'dangerhoggish@gmail.com'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -53,6 +54,52 @@ export function authorizeTeamMemberDeletion(requester, target, targetId, expecte
   }
   if (expectedStatus && target.status !== expectedStatus) {
     throw Object.assign(new Error(`User is no longer ${expectedStatus}.`), { status: 409 })
+  }
+}
+
+// Employees whose own-order KPI still counts this account's orders on a day that is
+// not finalized yet. Deleting the account clears orders.opened_by, and a finalized
+// KPI day is immutable, so that bonus would be lost for good. Eligibility mirrors
+// generate_daily_kpi_bonuses (migration 254).
+export function kpiEmployeesUsingAccount({ accountId, rules, employees, lastFinalizedDate }) {
+  const nextDate = lastFinalizedDate ? addSalaryDateDays(lastFinalizedDate, 1) : ''
+  return employees.filter(employee => {
+    if (nextDate && employee.ended_at && employee.ended_at < nextDate) return false
+    if (nextDate && employee.deleted_at && getTashkentDate(new Date(employee.deleted_at)) <= nextDate) return false
+    const own = rules
+      .filter(rule => rule.salary_profile_id === employee.id)
+      .sort((a, b) => b.effective_from.localeCompare(a.effective_from)
+        || b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id))
+    // The rule in force on the next open day, plus every later one.
+    const currentIndex = nextDate ? own.findIndex(rule => rule.effective_from <= nextDate) : -1
+    const relevant = currentIndex < 0 ? own : own.slice(0, currentIndex + 1)
+    return relevant.some(rule => rule.is_enabled
+      && rule.sales_basis === 'employee_opened_orders'
+      && (rule.order_opener_profile_id || employee.profile_id) === accountId)
+  }).map(employee => employee.employee_name)
+}
+
+export async function assertAccountNotEarningKpi(supabase, accountId) {
+  const [rules, employees, runs] = await Promise.all([
+    supabase.from('employee_kpi_rules')
+      .select('id,salary_profile_id,effective_from,created_at,is_enabled,sales_basis,order_opener_profile_id')
+      .order('effective_from', { ascending: false }),
+    supabase.from('employee_salary_profiles').select('id,employee_name,profile_id,ended_at,deleted_at'),
+    supabase.from('employee_daily_kpi_runs').select('business_date').order('business_date', { ascending: false }).limit(1),
+  ])
+  const failed = [rules, employees, runs].find(result => result.error)
+  if (failed) throw Object.assign(new Error(failed.error.message), { status: 500 })
+
+  const names = kpiEmployeesUsingAccount({
+    accountId,
+    rules: rules.data || [],
+    employees: employees.data || [],
+    lastFinalizedDate: runs.data?.[0]?.business_date || '',
+  })
+  if (names.length) {
+    throw Object.assign(new Error('This account still counts KPI for an employee.'), {
+      status: 409, code: 'kpi_account_in_use', employees: names,
+    })
   }
 }
 
@@ -143,12 +190,16 @@ export default async function handler(req, res) {
     const [targetId] = targetIds
     const target = profiles?.find(profile => profile.id === targetId)
     authorizeTeamMemberDeletion(requester, target, targetId, expectedStatus)
+    await assertAccountNotEarningKpi(supabase, targetId)
 
     const { error: deleteError } = await supabase.auth.admin.deleteUser(targetId)
     if (deleteError) throw Object.assign(new Error(deleteError.message), { status: deleteError.status || 500 })
 
     return json(res, 200, { ok: true })
   } catch (error) {
-    return json(res, error.status || 400, { error: error.message || 'Could not delete user.' })
+    return json(res, error.status || 400, {
+      error: error.message || 'Could not delete user.',
+      ...(error.code === 'kpi_account_in_use' ? { code: error.code, employees: error.employees } : {}),
+    })
   }
 }

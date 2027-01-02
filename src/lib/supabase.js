@@ -77,7 +77,9 @@ export async function deleteProfile(userId, { expectedStatus = '' } = {}) {
       body: JSON.stringify({ userId, ...(expectedStatus ? { expectedStatus } : {}) }),
     })
     const body = await response.json().catch(() => ({}))
-    if (!response.ok) return { error: new Error(body.error || 'Could not delete user.') }
+    if (!response.ok) {
+      return { error: Object.assign(new Error(body.error || 'Could not delete user.'), { code: body.code, employees: body.employees }) }
+    }
     return { error: null }
   } catch (error) {
     return { error }

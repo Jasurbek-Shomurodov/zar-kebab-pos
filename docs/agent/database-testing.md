@@ -80,7 +80,7 @@
 - `202`/`232`: today-only deletion (owner: old unpaid too), KPI cleanup; apply before UI. `tests/orderDeletion.test.js`.
 - `203`/`213`: KPI start/opening cutoff; apply before UI. Tests: `tests/timeBasedKpi.test.js`.
 - `226`: closed-day KPI, no absence skip. Tests: `tests/closedOrderKpiDay.test.js`.
-- `204`: keep audit actors on account deletion. Tests: `tests/accountDeletionAudit.test.js`.
+- `204`/`329`: keep actor IDs on account deletion. Tests: `tests/accountDeletion*.test.js`.
 - `205`: Take Away/Delivery/Game Club schedules; apply before UI. Tests: `tests/gameClubCategorySchedule.test.js`.
 - `207`–`209`: rate date guard, audits, owner-only DELETE. Apply before UI. Tests: `tests/salaryRateDateWindow.test.js`, `tests/salaryRateHistory.test.js`.
 - `210` salary-orders.md; `314` inventory.md; `315` closed; `317`/`318` before UI; `319`/`324`–`326` agents; `320` clients
